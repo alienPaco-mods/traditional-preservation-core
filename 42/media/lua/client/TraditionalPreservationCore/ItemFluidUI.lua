@@ -59,7 +59,8 @@ end
 
 -- A vessel's row in menu: One or All of the pieces into it.
 local function vesselRow(menu, playerObj, piecesMenu, pot, pieces, label)
-    local asFluid = { fluid = piecesMenu.fluid, pieceMl = piecesMenu.pieceMl, hoursLeft = piecesMenu.hoursLeft }
+    local asFluid = { fluid = piecesMenu.fluid, pieceMl = piecesMenu.pieceMl, hoursLeft = piecesMenu.hoursLeft,
+        share = piecesMenu.share }
     local room = ItemFluid.roomFor(pot, piecesMenu.fluid, piecesMenu.pieceMl)
     return PiecesUI.row(menu, { label = label(math.min(room, #pieces)), room = room, pieces = pieces,
         refusal = piecesMenu.refusal and piecesMenu.refusal(playerObj), help = piecesMenu.help, noRoom = piecesMenu.noRoom },
@@ -74,6 +75,7 @@ end
 --   items      { full type = true }: the pieces (any of them goes in as the same fluid)
 --   fluid      what a piece becomes            pieceMl  the ml of one piece
 --   hoursLeft  function(item): the hours until a piece would go off
+--   share      optional function(item): a part piece's share of pieceMl (0 to 1); whole pieces without it
 --   vessels    { full type = true }: what they go into
 --   label      function(vessel, count): a vessel's row, count the pieces that fit in it now
 --   help       a row's hover                   noRoom   the hover of a vessel with no room

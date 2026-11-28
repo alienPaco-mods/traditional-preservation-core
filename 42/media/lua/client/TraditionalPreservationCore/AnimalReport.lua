@@ -4,10 +4,15 @@
 -- thirst, stress and acceptance of the player, its size and meat gene (butchering scales by both), then its milk, pregnancy, wool and young where it has them. Vanilla's
 -- own numbers as its Info window reads them. Only animals loaded at the save are in it (the squares round the player),
 -- so a pen far off is missing, not empty. For the long save's log: _pzdev/longsave_snapshot.py copies it into the
--- log's repo as animals.txt.
-local AnimalDays = require "TraditionalPreservationCore/AnimalDays"
+-- log's repo as animals.txt. A mod adds its own words on an animal with AnimalReport.addLine(fn): fn(animal) gives
+-- text or nil (Fish & Meat's AnimalDays, the days it kept).
 
 local AnimalReport = {}
+
+local lineMakers = {}
+function AnimalReport.addLine(fn)
+    table.insert(lineMakers, fn)
+end
 
 AnimalReport.FILE = "TraditionalPreservationAnimals_%s.txt"   -- in ~/Zomboid/Lua, by the save's folder name
 AnimalReport.INDENT = "  "
@@ -84,10 +89,9 @@ local function animalLines(animal, playerObj)
         string.format("size %.2f, meat gene %.2f", animal:getAnimalSize(), animal:getMeatRatio()),
     }
     local more = {}
-    local kept = AnimalDays.recordOf(animal)
-    if kept and ((kept.kept or 0) > 0 or (kept.keptPregnancy or 0) > 0 or (kept.trimmedPregnancy or 0) > 0) then
-        table.insert(more, string.format("days kept by TP: %d of age, %d of pregnancy", kept.kept or 0, kept.keptPregnancy or 0)
-            .. ((kept.trimmedPregnancy or 0) > 0 and string.format(" (%d taken back)", kept.trimmedPregnancy) or ""))
+    for _, makeLine in ipairs(lineMakers) do
+        local text = makeLine(animal)
+        if text then table.insert(more, text) end
     end
     if animal:hasUdder() and animal:isFemale() and not animal:isBaby() then
         table.insert(more, string.format("milk %.1f / %.1f L (%s, up to %.1f)", data:getMilkQuantity(),

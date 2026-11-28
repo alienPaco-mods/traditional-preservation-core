@@ -203,8 +203,8 @@ function ItemFluid.look(item, now)
 end
 
 -- Puts pieces into a vessel as fluid, as many as fit. hoursLeft has, for each piece, the hours until it would have
--- gone off. Returns how many went in.
-function ItemFluid.addPieces(item, fluid, pieceMl, hoursLeft, now)
+-- gone off; shares (or nil: whole pieces) each piece's share of pieceMl. Returns how many went in.
+function ItemFluid.addPieces(item, fluid, pieceMl, hoursLeft, now, shares)
     local count = math.min(#hoursLeft, ItemFluid.roomFor(item, fluid, pieceMl))
     if count <= 0 then return 0 end
     ItemFluid.look(item, now)
@@ -215,7 +215,7 @@ function ItemFluid.addPieces(item, fluid, pieceMl, hoursLeft, now)
     ItemFluid.putPieces(itemFluid, taken, now)
     modData[ItemFluid.KEY] = itemFluid
     local container = item:getFluidContainer()
-    addFluid(container, fluid, count * pieceMl / CauldronFluid.ML_PER_L)
+    addFluid(container, fluid, CauldronFluid.piecesMl(count, pieceMl, shares) / CauldronFluid.ML_PER_L)
     container:setCanPlayerEmpty(ItemFluid.canEmpty(fluid))
     return count
 end
@@ -226,7 +226,9 @@ function ItemFluid.piecesInto(item)
         item = item,
         here = function(character) return character:getInventory():containsRecursive(item) end,
         room = function(asFluid) return ItemFluid.roomFor(item, asFluid.fluid, asFluid.pieceMl) end,
-        put = function(asFluid, hoursLeft, now) return ItemFluid.addPieces(item, asFluid.fluid, asFluid.pieceMl, hoursLeft, now) end,
+        put = function(asFluid, hoursLeft, now, shares)
+            return ItemFluid.addPieces(item, asFluid.fluid, asFluid.pieceMl, hoursLeft, now, shares)
+        end,
     }
 end
 

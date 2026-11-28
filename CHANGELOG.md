@@ -1,5 +1,30 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.79
+- **Core holds no vanilla balance** (user, 2026-11-28; DEVGUIDE "The shared core"): AnimalDays (`AnimalDays.lua`,
+  `AnimalDaysWorld.lua`, test_animal_days) and its sandbox option *Animals keep their days* moved to Fish & Meat
+  0.4.102, unchanged; its records keep their save key. The animal report stays here and takes a mod's own line on
+  an animal through `AnimalReport.addLine(fn)` (Fish & Meat's days kept). A long save's option reads on again under
+  Fish & Meat's page (its default).
+
+- **Pieces in as a fluid take a share each** (Dairy's part butter, 2026-11-28): `asFluid.share = function(item)`
+  (0 to 1, from `CauldronUI.addPieces` / `ItemFluidUI.addPieces`' `share`) scales each piece's pieceMl through
+  `TPPutPieces`, `ItemFluid.addPieces`, `CauldronFluid.putPieces` (`CauldronFluid.piecesMl`); room is still counted in
+  whole pieces. Without it every piece is whole, as before (Fish & Meat's fat, FV's tomatoes). test_item_fluid.
+
+- **Sinks join the appliances table-top stations keep off** (user, 2026-11-28): any fixture vanilla can pipe water
+  to (tile flag `waterPiped`), built or put down. test_core.
+
+## 0.1.78
+- **`Recipes.rewriteFluids`** (2026-11-27): swaps a recipe's fluid line for a new one at `OnInitWorld` (rewrite(line)
+  gives it, or nil to leave the line), in the same place in both input lists; `Recipes.addFluids` is built on it,
+  behaving as before. test_recipes.
+- **`Pour.queue(character, source, target, litres)`** (Dairy's churn, 2026-11-28): queues vanilla's pour between two
+  fluid containers, as its transfer window does, so the Pour handlers ride along.
+- **FluidAgeing's swap unlocks a locked container** for the add (an input-locked container adds nothing): Dairy's
+  churn, locked while it holds buttermilk, keeps its buttermilk as it sours.
+- `tools/station_icons.py`: the churn's outline (`TPStation_Churn.png`, Dairy).
+
 ## 0.1.77
 - **Look for Clay** on the shovel menu (user, 2026-11-27): with a shovel and an empty sack, opens vanilla's ground
   cursor for clay at once (green where clay can be dug within 10 tiles of the character, red where not, grey further out; a click digs), where vanilla's Take some Clay

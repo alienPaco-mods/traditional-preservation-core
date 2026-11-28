@@ -172,4 +172,11 @@ check("emptied (TPEmptyFluid), it forgets the butter and is unsealed", changedMi
 local loose = pot("Base.Pot")
 check("an item held by nothing isn't replaced", Action.replaceItem(loose, instanceItem("X")) == nil)
 
+-- Pieces in as a fluid at their share (a part butter): whole pieces without shares.
+local CauldronFluid = require "TraditionalPreservationCore/CauldronFluid"
+check("whole pieces: 250 ml each", CauldronFluid.piecesMl(3, 250, nil) == 750)
+check("a third of a piece: a third of its ml", near(CauldronFluid.piecesMl(2, 250, { 1, 1 / 3 }), 250 + 250 / 3))
+check("only the pieces that went in count", CauldronFluid.piecesMl(1, 250, { 1, 0.5 }) == 250)
+check("a share is never over a whole piece", CauldronFluid.piecesMl(1, 250, { 2 }) == 250)
+
 H.done()

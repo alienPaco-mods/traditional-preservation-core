@@ -6,6 +6,8 @@
 --   Pour.after(name, fn)   fn(action) after it
 -- Handlers run as nested wraps would: of the befores the last added runs first, of the afters the first added.
 -- Pour.owner(fluidObject) is the item or world object a pour's source or target belongs to.
+-- Pour.queue(character, source, target, litres) queues vanilla's pour between two FluidContainers, as its transfer
+-- window does, so every handler here rides along.
 -- Wrapped through Wrap (late, guarded).
 require "Fluids/ISFluidTransferAction"
 local Wrap = require "TraditionalPreservationCore/Wrap"
@@ -53,6 +55,14 @@ end
 function Pour.owner(fluidObject)
     local owner = fluidObject and fluidObject:getOwner()
     if instanceof(owner, "InventoryItem") or instanceof(owner, "IsoObject") then return owner end
+end
+
+-- Queues vanilla's pour of litres from source to target (FluidContainers: an item's, or a world object's the
+-- character already stands by).
+function Pour.queue(character, source, target, litres)
+    require "Fluids/ISFluidContainer"
+    local from, to = ISFluidContainer:new(source), ISFluidContainer:new(target)
+    ISTimedActionQueue.add(ISFluidTransferAction:new(character, from, from:getFluidObject(), to, to:getFluidObject(), litres))
 end
 
 return Pour

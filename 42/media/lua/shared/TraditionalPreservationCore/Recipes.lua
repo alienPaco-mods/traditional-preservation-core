@@ -68,9 +68,10 @@ local function swapIn(list, old, new)
     list:set(at, new)
 end
 
--- Widens every fluid line of the recipe (fullName, "Base.MakeCakeBatter") that names a fluid in extra. Returns the
--- number of lines changed; tag names the mod in the log.
-function Recipes.addFluids(fullName, extra, tag)
+-- Rewrites every fluid line of the recipe (fullName, "Base.MakeCakeBatter") that rewrite(line) gives a new line for
+-- (a line as the script writes it, without the leading "-": "fluid 1.5 [Cream] mode:mixture"; nil leaves it). Returns
+-- the number of lines changed; tag names the mod in the log. Same rules as addFluids.
+function Recipes.rewriteFluids(fullName, rewrite, tag)
     local recipe = ScriptManager.instance:getCraftRecipe(fullName)
     if not recipe then
         print("[" .. tag .. "] Could not find " .. fullName)
@@ -80,21 +81,27 @@ function Recipes.addFluids(fullName, extra, tag)
     for i = 0, inputs:size() - 1 do
         local item = inputs:get(i)
         local fluid = item:hasConsumeFromItem() and item:getConsumeFromItemScript()
-        local wider = fluid and Recipes.widenLine(fluid:getOriginalLine(), extra)
-        if wider then
+        local newLine = fluid and rewrite(fluid:getOriginalLine())
+        if newLine then
             -- Loaded alone, the pair goes on the end of both lists: the item line on inputs (the fluid hangs off it),
             -- both on the lines the recipe window counts by.
-            recipe:Load(recipe:getName(), "{ inputs { " .. item:getOriginalLine() .. ", -" .. wider .. ", } }")
+            recipe:Load(recipe:getName(), "{ inputs { " .. item:getOriginalLine() .. ", -" .. newLine .. ", } }")
             local newItem = inputs:get(inputs:size() - 1)
             local newFluid = newItem:getConsumeFromItemScript()
             swapIn(inputs, item, newItem)
             swapIn(lines, item, newItem)
             swapIn(lines, fluid, newFluid)
             changed = changed + 1
-            log(tag, "%s now takes %s", fullName, wider)
+            log(tag, "%s now takes %s", fullName, newLine)
         end
     end
     return changed
+end
+
+-- Widens every fluid line of the recipe (fullName, "Base.MakeCakeBatter") that names a fluid in extra. Returns the
+-- number of lines changed; tag names the mod in the log.
+function Recipes.addFluids(fullName, extra, tag)
+    return Recipes.rewriteFluids(fullName, function(line) return Recipes.widenLine(line, extra) end, tag)
 end
 
 -- Widens every plain item line (no fluid hanging off it) of a mod's recipe that names an item in extra, so a recipe can

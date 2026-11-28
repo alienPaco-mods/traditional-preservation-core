@@ -162,6 +162,11 @@ every mod's translation files for a literal `%`.
 
 ## The shared core
 
+**Core holds no vanilla balance.** Whatever changes vanilla's own items, animals or recipes (milk going off, butter
+going rancid, animals keeping their days, a vanilla recipe's inputs) lives in the mod that owns it (Dairy, Fish & Meat),
+never here: Salt, Yeast or Vinegar run alone with Core and none of the larger balance changes. Core keeps machinery
+that does nothing until a mod registers with it (FluidAgeing's kinds, PlaceKeeping's foods, the wraps' handlers).
+
 This folder is itself a mod, **TP Core** (id `TraditionalPreservationCore`), that every TP mod requires. Its Lua is
 `42/media/lua/shared/TraditionalPreservationCore/Weather.lua` (places, temperatures, the season's means, ledgers, a run's record started with `startRun`), `.../Station.lua`, `.../Container.lua` (a bucket
 that comes back as the bucket it was), `.../Recipes.lua` (craft recipes: more fluids for a vanilla recipe's fluid
@@ -174,8 +179,8 @@ vanilla's eat action), `.../Handcraft.lua` (the one wrap of `ISHandcraftAction.p
 wrap of `ISFluidTransferAction`), `.../Drink.lua` (fluids that ease food sickness, the one wrap of
 `ISDrinkFluidAction.updateEat`) and `.../Cooldown.lua` (cooldowns kept on a player), with `42/media/lua/client/TraditionalPreservationCore/UI.lua` (text, menus and window popups; the one name callers use, passing on `Placement.lua`, where stations may be put down or picked up), `InfoWindow.lua` (with `PieceList.lua`, its scrolling list),
 `FireUI.lua`, `CauldronUI.lua`, `SmokehouseUI.lua`, `FluidAgeingUI.lua`, `FluidTreatUI.lua` (the treat menu),
-`SeasonUI.lua`, `PlaceKeepingUI.lua` (looks at kept food), `DryingClothUI.lua` (the cloth's menu and the Drying Cloth window), `ItemTooltip.lua` (the one wrap of the item tooltip's draw: `ItemTooltip.add(fn, { sameLine })` for a line of a mod's own), `KeepingTooltip.lua` (a food kept by place: how long it keeps where it is, `KeepingTooltip.add(types, lines)` and `keeperLines(keeper, item, factor)`, and for any container of a FluidAgeing fluid `fluidLines(item)` from `FluidAgeing.forecast(owner, now, place)`; TP Core's sandbox option *Keeping in item tooltips*), `StationReport.lua` (on each save, `~/Zomboid/Lua/TraditionalPreservationStations_<save>.txt`: what every loaded station's info window shows, read from its render; every info window adds itself with `StationReport.add(class, stationOf)` beside its class, `stationOf(isoObject)` giving the station it opens on, one for a station of several tiles), `AnimalReport.lua` (on each save beside it, `~/Zomboid/Lua/TraditionalPreservationAnimals_<save>.txt`: every loaded animal by its pen, with vanilla's numbers from its Info window, and the days `AnimalDays` kept for it) and `Transfer.lua` (the one wrap of vanilla's `transferItem`: a mod that needs to
-see items moved adds `Transfer.before` or `Transfer.after` instead of wrapping it again), and the server's `FireWorld.lua`, `SmokehouseWorld.lua`, `FluidAgeingWorld.lua`, `FrostWorld.lua`, `DryingClothWorld.lua`, `AnimalDaysWorld.lua` (every ten minutes, `AnimalDays.keepAll` on every loaded animal: shared `AnimalDays.lua` keeps each animal's age and pregnancy by the calendar in the world's mod data, `TraditionalPreservationCoreAnimalDays`, moves vanilla's age forward through `AnimalData.setAge` and `growUp` when it falls behind, and sets the pregnancy day to the calendar day from conception with `setPregnancyTime`, both ways; sandbox *Animals keep their days*) and `Loot.lua` (a mod's item into vanilla's loot lists). A mod that uses it says so in its mod.info:
+`SeasonUI.lua`, `PlaceKeepingUI.lua` (looks at kept food), `DryingClothUI.lua` (the cloth's menu and the Drying Cloth window), `ItemTooltip.lua` (the one wrap of the item tooltip's draw: `ItemTooltip.add(fn, { sameLine })` for a line of a mod's own), `KeepingTooltip.lua` (a food kept by place: how long it keeps where it is, `KeepingTooltip.add(types, lines)` and `keeperLines(keeper, item, factor)`, and for any container of a FluidAgeing fluid `fluidLines(item)` from `FluidAgeing.forecast(owner, now, place)`; TP Core's sandbox option *Keeping in item tooltips*), `StationReport.lua` (on each save, `~/Zomboid/Lua/TraditionalPreservationStations_<save>.txt`: what every loaded station's info window shows, read from its render; every info window adds itself with `StationReport.add(class, stationOf)` beside its class, `stationOf(isoObject)` giving the station it opens on, one for a station of several tiles), `AnimalReport.lua` (a mod adds its own line on an animal with `AnimalReport.addLine(fn)`, Fish & Meat's AnimalDays; on each save beside it, `~/Zomboid/Lua/TraditionalPreservationAnimals_<save>.txt`: every loaded animal by its pen, with vanilla's numbers from its Info window, and the days `AnimalDays` kept for it) and `Transfer.lua` (the one wrap of vanilla's `transferItem`: a mod that needs to
+see items moved adds `Transfer.before` or `Transfer.after` instead of wrapping it again), and the server's `FireWorld.lua`, `SmokehouseWorld.lua`, `FluidAgeingWorld.lua`, `FrostWorld.lua`, `DryingClothWorld.lua` and `Loot.lua` (a mod's item into vanilla's loot lists). A mod that uses it says so in its mod.info:
 
 ```
 require=\TraditionalPreservationCore
@@ -346,6 +351,8 @@ local Weather = require "TraditionalPreservationCore/Weather"
      `heat = true`, made by `scaldHeat` and `scaldHold`). One state at a time: heat leaves a fluid in a state as it
      is, a treatment by hand replaces the heat state. `FluidAgeing.inState(fluidAge, name)` asks.
    - `Recipes.addFluids(recipe, extra, tag)`: more fluids for a vanilla recipe's fluid line.
+   - `Recipes.rewriteFluids(recipe, rewrite, tag)`: a vanilla recipe's fluid line swapped whole (rewrite(line) gives the
+     new line or nil); addFluids is built on it.
      `Recipes.addItems(recipe, extra, tag)`: more items for a plain item line, so a mod's recipe takes another mod's
      item only when that mod is on (check the item with `getScriptManager():FindItem` first). A script never names
      another mod's item: Fish & Meat's Potted Meat takes Dairy's Clarified Butter this way.
@@ -377,10 +384,11 @@ local Weather = require "TraditionalPreservationCore/Weather"
      **`Action.removeItem(item)`** takes an item out of whatever holds it (a bag too); **`Action.replaceItem(old, new)`** puts new where old is, in a container or on the ground. `Fire.redraw(fire)`
      redraws a Stone Hearth after an action changed it (nothing where the World doesn't run).
    - Pieces into something as a fluid (Fish & Meat's fat, Dairy's butter): one action, **`TPPutPieces`**, takes a
-     destination (`Cauldron.piecesInto(fire)`, `ItemFluid.piecesInto(item)`: here, room, put, station, after; what goes in is `asFluid` = { fluid, pieceMl, hoursLeft }), and one
+     destination (`Cauldron.piecesInto(fire)`, `ItemFluid.piecesInto(item)`: here, room, put, station, after; what goes in is `asFluid` = { fluid, pieceMl, hoursLeft, share }: share optional, function(item) 0 to 1, a part piece's
+     share of pieceMl, Dairy's butter by its uses), and one
      row, **`PiecesUI.row`**: with more than one fitting it opens One (the piece nearest to going off,
      `PiecesUI.oldestFirst`) and All (n). The cauldron's rules are `CauldronFluid.pieceRoom`, `putPieces`, its menu
-     `CauldronUI.addPieces({ title, icon, pieceMl, hoursLeft, fluidRows, help, noRoom, refusal })`; a pot's are
+     `CauldronUI.addPieces({ title, icon, pieceMl, hoursLeft, share, fluidRows, help, noRoom, refusal })`; a pot's are
      `ItemFluid`'s, its menu `ItemFluidUI.addPieces` (with `vesselTitle`, a row on the pot's own menu too). The mod registers its fluids (`turnsHot`, `goesOff`, `staysIn`) and adds its notes.
    - A recipe made several times from one vessel (Yeast's cultures from a pot of Potato Water or Hop Tea):
      **`RecipeUI.oneOrAll({ recipe, fluid, litres })`** turns vanilla's Craft row on the vessel's right-click menu
@@ -404,7 +412,10 @@ local Weather = require "TraditionalPreservationCore/Weather"
    - `Handcraft.around(before, after)` / `Handcraft.after(after)`: handlers on the one wrap of the hand craft
      action, for a mod that gives something back for what a craft used up.
    - `Pour.before(name, fn)` / `Pour.after(name, fn)` (name is `start`, `stop` or `complete`) and `Pour.owner`:
-     handlers on the one wrap of the fluid transfer, for what rides along with a fluid.
+     handlers on the one wrap of the fluid transfer, for what rides along with a fluid. `Pour.queue(character,
+     source, target, litres)` queues vanilla's pour between two FluidContainers (Dairy's churn: Pour Off, cream dragged
+     onto its tank), so these handlers ride along. FluidAgeing's swap unlocks an input-locked container for its add
+     (Dairy's churn is locked while it holds buttermilk).
    - `Drink.cure(fluid, { foodSickness, cooldown, hours })`: a fluid that eases food sickness, so much a litre
      drunk, only while the drinker has some (as vanilla's food). A fluid script's `foodSicknessChange` never reaches
      the drinker (ENGINE_NOTES), so the one wrap of the drink action measures it. With a cooldown, a drink cures only
@@ -486,12 +497,13 @@ each one below against the new vanilla Lua:
 
 | Wrapped vanilla function | Where | Why |
 |---|---|---|
-| `ISMoveableSpriteProps.canPlaceMoveable` | core `Placement` (one wrap for every rule): `UI.outdoorOnly` (Salt), `UI.notInRooms` (Fish, the Smokehouse), `UI.keepDoorsFree` (every TP station), `UI.offAppliances` (Dairy's crock) | Outdoor stations can't be carried indoors (or into a room); a station with a door (`Doors.register`) needs its front tile free, and none is put down in front of one's door (the build menu asks `TraditionalPreservationCore.doorFits`, `OnIsValid`); table-top stations refuse stoves, fridges, freezers, washers and dryers (vanilla lets an IsTableTop tile onto any IsTable square; its build ghost asks only on a solid square, so the build recipe asks `TraditionalPreservationCore.offAppliances`) |
+| `ISMoveableSpriteProps.canPlaceMoveable` | core `Placement` (one wrap for every rule): `UI.outdoorOnly` (Salt), `UI.notInRooms` (Fish, the Smokehouse), `UI.keepDoorsFree` (every TP station), `UI.offAppliances` (Dairy's crock and Setting Pan) | Outdoor stations can't be carried indoors (or into a room); a station with a door (`Doors.register`) needs its front tile free, and none is put down in front of one's door (the build menu asks `TraditionalPreservationCore.doorFits`, `OnIsValid`); table-top stations refuse stoves, fridges, freezers, washers and dryers (vanilla lets an IsTableTop tile onto any IsTable square; its build ghost asks only on a solid square, so the build recipe asks `TraditionalPreservationCore.offAppliances`) |
 | `ISAddItemInRecipe.complete`, `ISAddItemInRecipe.checkName` | Fish `...Evolved` | Single-icon stand-ins in a dish's ingredient list; stock pot names |
 | `ISHandcraftAction.performRecipe` | core `Handcraft` only; handlers: Salt `...Shaker`, Vinegar `...Bottles`, Fish & Meat `...Stock` | Empty shakers and the right bottles come back; a boiled bone smashes into boiled pieces (without giving vanilla's Smash Bone an OnCreate, which would replace another mod's) |
 | `ISMoveableSpriteProps.canPickUpMoveable`, `.getInfoPanelFlagsPerTile` | core `UI.keepInPlace` (`Placement.lua`; Vinegar, the Stone Hearth, the kraut barrel, the Salting Tub, Dairy's pot and crock) | A station holding liquid, a running batch, a hose or anything kept in its movableData can't be picked up, nor a Stone Hearth that is lit, banked or holds fluid, and the cursor says why. No station moves mid-process: each process has its time and place |
 | `ISFluidTransferAction.start`, `stop`, `complete` | core `Pour` only; handlers: core `FluidAgeingWorld`, Dairy `World` | Poured fluid takes the source's age (older wins) and both ends are looked at as it ends, so names change at once (core); poured milk carries its heat record (`tpdCarry`) over, mixed by volume (Dairy) |
 | `ISInventoryTransferAction.transferItem` | core `Transfer` only; handlers: core `FluidAgeingUI`, core `PlaceKeepingUI`, Dairy `UI`, Fish & Meat `UI`, Salt `BrineUI` | Looked at while still on the heat: hot milk scalds (core); kept food moved counts its time where it was (core, Dairy's butter); milk off a stove or fire keeps a heat record (Dairy); a crock moved counts its time (Fish & Meat); a bucket of brine into the heat becomes the boiling item and back (Salt) |
+| `ISBuildPanel.refreshList` | Dairy `ButterUI` | Vanilla's churn bucket left out of the Build menu's list (hidden as needing learning, it is still listed under the sandbox's See not learnt recipes): while vanilla's refresh runs, the panel's logic is a stand-in whose `getAllBuildableRecipes` drops it |
 | `ISToolTipInv.render` | core `ItemTooltip` (Salt `BrineUI`, every mod's `KeepingTooltip.add`) | Lines of TP's own in an item's tooltip, the item's Tooltip text for the one draw: a bucket of brine and the boiling item show their strength and the salt they boil to; a food kept by place how long it keeps there |
 | `ISMilkAnimal.milk` | core `FluidAgeingWorld` | A container whose milk is all gone forgets its age before new milk goes in |
 | `ISWidgetInput.updateValues` | core `ChargeUI` (Fish & Meat's filler) | A charged line (`Charge`) shows its real amount (*n/12 Uses*, *n/12*) with the consumed icon; other lines pass straight through |

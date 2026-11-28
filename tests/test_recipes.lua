@@ -76,6 +76,20 @@ check("lines too", #lines == 4 and lines[1] == bowl and lines[2] == inputs[2] an
 check("a second world changes nothing", Recipes.addFluids("Base.MakeCakeBatter", SOUR, "T") == 0 and #loaded == 1)
 check("a missing recipe is skipped", Recipes.addFluids("Base.Nothing", SOUR, "T") == 0)
 
+-- A fluid line rewritten whole: the churn takes cream instead of milk.
+local churnMilk = script("fluid 5.0 [CowMilk;SheepMilk] mode:mixture")
+local churnJug = script("item 1 [*]", churnMilk)
+local churn = { name = "churn_butter", inputs = jlist({ churnJug }), lines = jlist({ churnJug, churnMilk }) }
+churn.getName, churn.getInputs, churn.getIoLines, churn.Load = recipe.getName, recipe.getInputs, recipe.getIoLines, recipe.Load
+ScriptManager = { instance = { getCraftRecipe = function(_, name) return name == "Base.churn_butter" and churn or nil end } }
+local function toCream(line)
+    return line:find("CowMilk", 1, true) and "fluid 1.5 [Cream] mode:mixture" or nil
+end
+check("rewrite: one line changed", Recipes.rewriteFluids("Base.churn_butter", toCream, "T") == 1)
+check("rewrite: the new line in the old one's place", churn.inputs.items[1].fluid.line == "fluid 1.5 [Cream] mode:mixture"
+    and #churn.lines.items == 2 and churn.lines.items[2] == churn.inputs.items[1].fluid)
+check("rewrite: nil leaves a line alone", Recipes.rewriteFluids("Base.churn_butter", toCream, "T") == 0)
+
 -- Item lines: a recipe takes another mod's fat
 local pot = script("item 1 [Base.Pot] mode:destroy")
 local fat = script("item 1 [Base.Lard;Mod.Tallow] flags[ItemCount] mode:destroy")

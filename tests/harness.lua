@@ -365,7 +365,7 @@ function H.checkConsole(path, name)
 end
 
 -- Checks a mod's generated Tiles.lua against its entity scripts: every sprite a script names is a tile the
--- builder made, and every station sprite has a script. Run from the mod folder.
+-- builder made, and every station sprite has a script (or its first facing has, a placeable item's). Run from the mod folder.
 function H.checkTiles(Tiles)
     local sheets = {}
     for _, sheet in ipairs(Tiles.SHEETS) do sheets[sheet.prefix] = sheet.tiles end
@@ -387,9 +387,15 @@ function H.checkTiles(Tiles)
     end
     files:close()
     H.check("every sprite the scripts name is a tile the builder made" .. (bad[1] and " (" .. table.concat(bad, ", ") .. ")" or ""), #bad == 0)
+    -- A placeable item names only its first facing (WorldObjectSprite): the others are its group's, turned to in place.
+    local function firstFacing(name)
+        local prefix, index = string.match(name, "^(.-_%d%d_)(%d+)$")
+        local faces = Tiles.FACE_COUNT or 1
+        return prefix and prefix .. (tonumber(index) - tonumber(index) % faces) or name
+    end
     local missing = {}
     for _, name in ipairs(Tiles.STATIONS) do
-        if not named[name] then table.insert(missing, name) end
+        if not named[name] and not named[firstFacing(name)] then table.insert(missing, name) end
     end
     H.check("every station sprite has a script" .. (missing[1] and " (" .. table.concat(missing, ", ") .. ")" or ""), #missing == 0)
     local outdoor = true

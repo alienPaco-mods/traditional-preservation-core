@@ -189,6 +189,31 @@ def kraut_barrel():
     return img
 
 
+def setting_pan():
+    """A wide, shallow milk pan: a broad mouth, the wall flaring out from a narrow foot, two lugs."""
+    img, d = blank()
+    ring(d, [10, 50, 118, 82])                                             # the wide mouth
+    ln(d, [(14, 70), (34, 100)])                                           # the flaring wall
+    ln(d, [(114, 70), (94, 100)])
+    d.arc([34, 92, 94, 108], 0, 180, fill=INK, width=LW)                   # the foot
+    ln(d, [(4, 64), (12, 66)], LW - 1)                                     # the lugs
+    ln(d, [(116, 66), (124, 64)], LW - 1)
+    return img
+
+
+def churn():
+    """A tall dash churn narrowing to its open mouth, three hoops, the dasher's handle standing out of it."""
+    img, d = blank()
+    ln(d, [(38, 46), (28, 120)])                                           # the staves' sides, wider at the foot
+    ln(d, [(90, 46), (100, 120)])
+    ring(d, [38, 38, 90, 54])                                              # the open mouth
+    d.arc([28, 112, 100, 128], 0, 180, fill=INK, width=LW)                 # the foot
+    for hy, x0, x1 in ((62, 36, 92), (86, 33, 95), (108, 30, 98)):
+        d.arc([x0, hy - 7, x1, hy + 7], 0, 180, fill=INK, width=LW - 2)
+    ln(d, [(64, 46), (64, 6)], LW - 1)                                     # the dasher's handle
+    return img
+
+
 def fermenting_shelf():
     img, d = blank()
     ln(d, [(4, 82), (124, 82)])                                            # the board
@@ -257,7 +282,7 @@ STATIONS = [
     ("DryingCloth", "Core", drying_cloth), ("StoneHearth", "Core", stone_hearth), ("Smokehouse", "Core", smokehouse),
     ("SaltingTub", "FishMeat", salting_tub), ("DryingFrame", "FishMeat", drying_frame),
     ("HangingBeam", "FishMeat", hanging_beam), ("Gantry", "FishMeat", gantry),
-    ("CulturingPot", "Dairy", culturing_pot), ("StarterCultureCrock", "Dairy", starter_crock),
+    ("CulturingPot", "Dairy", culturing_pot), ("StarterCultureCrock", "Dairy", starter_crock), ("Churn", "Dairy", churn), ("SettingPan", "Dairy", setting_pan),
     ("KrautBarrel", "FruitVegetables", kraut_barrel), ("FermentingShelf", "Yeast", fermenting_shelf),
     ("LeachingVat", "Salt", leaching_vat), ("MaltingFloor", "Vinegar", malting_floor),
     ("FermentationVessel", "Vinegar", fermentation_vessel), ("OrleansVinegarCask", "Vinegar", vinegar_cask),

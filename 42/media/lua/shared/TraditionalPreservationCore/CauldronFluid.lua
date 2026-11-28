@@ -232,12 +232,20 @@ function CauldronFluid.pieceRoom(cauldron, fluid, pieceMl)
     return math.floor(CauldronFluid.cauldronRoom(cauldron, fluid, CauldronFluid.CAULDRON_ML) / pieceMl)
 end
 
+-- The ml of the first count pieces: pieceMl each, times its share (shares nil: whole pieces). Room is counted in whole
+-- pieces, so part pieces only ever fit.
+function CauldronFluid.piecesMl(count, pieceMl, shares)
+    local ml = 0
+    for index = 1, count do ml = ml + pieceMl * math.min(math.max(shares and shares[index] or 1, 0), 1) end
+    return ml
+end
+
 -- Puts pieces in, as many as fit, at room heat. hoursLeft has, for each piece, the hours until it would have gone
--- off. Returns how many went in.
-function CauldronFluid.putPieces(cauldron, fluid, pieceMl, hoursLeft, now)
+-- off; shares (or nil: whole pieces) each piece's share of pieceMl. Returns how many went in.
+function CauldronFluid.putPieces(cauldron, fluid, pieceMl, hoursLeft, now, shares)
     local count = math.min(#hoursLeft, CauldronFluid.pieceRoom(cauldron, fluid, pieceMl))
     if count <= 0 then return 0 end
-    CauldronFluid.pourInto(cauldron, fluid, count * pieceMl, CauldronFluid.ROOM_C, now)
+    CauldronFluid.pourInto(cauldron, fluid, CauldronFluid.piecesMl(count, pieceMl, shares), CauldronFluid.ROOM_C, now)
     for index = 1, count do CauldronFluid.offBy(cauldron, now + math.max(hoursLeft[index], 0)) end
     return count
 end

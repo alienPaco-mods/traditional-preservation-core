@@ -111,11 +111,13 @@ local joined = AnimalReport.text(player)
 check("zones joined into one pen report as one, named by its north-west zone", joined:find("== Ranch North: 3 animals", 1, true) ~= nil
     and joined:find("== Ranch:", 1, true) == nil and joined:find("(10 x 10), Ranch North\n", 1, true) ~= nil)
 DesignationZoneAnimal.getAllDZones = function(_, z) return jlist({ z }) end
-ModData.getOrCreate("TraditionalPreservationCoreAnimalDays")[tostring(bull.getAnimalID())] = { kept = 4, keptPregnancy = 0 }
-check("an animal whose days TP kept says so", AnimalReport.text(player):find("days kept by TP: 4 of age, 0 of pregnancy", 1, true) ~= nil)
-ModData.getOrCreate("TraditionalPreservationCoreAnimalDays")[tostring(bull.getAnimalID())] = { kept = 4, keptPregnancy = 1, trimmedPregnancy = 3 }
-check("and the pregnancy days it took back", AnimalReport.text(player):find("days kept by TP: 4 of age, 1 of pregnancy (3 taken back)", 1, true) ~= nil)
-ModData.getOrCreate("TraditionalPreservationCoreAnimalDays")[tostring(bull.getAnimalID())] = nil
+-- A mod's own line on an animal (Fish & Meat's AnimalDays adds the days it kept).
+local modLine = false
+AnimalReport.addLine(function(a) return modLine and a == bull and "a mod's line" or nil end)
+check("no mod line, nothing added", AnimalReport.text(player):find("a mod's line", 1, true) == nil)
+modLine = true
+check("a mod's line goes on the animal's last line", AnimalReport.text(player):find("a mod's line", 1, true) ~= nil)
+modLine = false
 -- Two pens of the same name stay apart: a second "Ranch" pen elsewhere.
 local other = { getName = function() return "Ranch" end, getX = function() return 5600 end, getY = function() return 5600 end,
     getZ = function() return 0 end, getW = function() return 10 end, getH = function() return 10 end,

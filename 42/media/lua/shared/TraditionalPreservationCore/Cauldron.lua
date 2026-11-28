@@ -67,8 +67,8 @@ function Cauldron.piecesInto(fire)
         here = function() return fire:getSquare() ~= nil end,
         room = function(asFluid) return CauldronFluid.pieceRoom(Cauldron.cauldronModData(fire:getModData()), asFluid.fluid, asFluid.pieceMl) end,
         -- Brought up to the minute first, so the pieces mix with the cauldron as it is now.
-        put = function(asFluid, hoursLeft, now)
-            return CauldronFluid.putPieces(Cauldron.of(fire), asFluid.fluid, asFluid.pieceMl, hoursLeft, now)
+        put = function(asFluid, hoursLeft, now, shares)
+            return CauldronFluid.putPieces(Cauldron.of(fire), asFluid.fluid, asFluid.pieceMl, hoursLeft, now, shares)
         end,
         after = function() Fire.redraw(fire) end,
     }

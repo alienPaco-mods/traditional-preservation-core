@@ -329,10 +329,14 @@ function FluidAgeing.fluidKindIn(container)
     end
 end
 
--- adjustSpecificFluidAmount sets the amount (dropping the fluid at 0), so a swap is: read, zero, add the other.
+-- adjustSpecificFluidAmount sets the amount (dropping the fluid at 0), so a swap is: read, zero, add the other. A
+-- container locked against pouring in (Dairy's churn holding buttermilk) adds nothing, so it is unlocked for the add.
 local function swap(container, fluidKind, from, to, amount)
     container:adjustSpecificFluidAmount(fluidOf(fluidKind, from), 0)
+    local locked = container.isInputLocked ~= nil and container:isInputLocked()
+    if locked then container:setInputLocked(false) end
     container:addFluid(to, amount)
+    if locked then container:setInputLocked(true) end
 end
 
 -- The name a fluid goes by at a stage: a fresh fluid's twin once turned, its spoiled fluid once spoiled; while fresh,

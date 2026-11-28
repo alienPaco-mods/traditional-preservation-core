@@ -2,10 +2,11 @@
 -- oldest first (Fish & Meat's Put Fat in the Cauldron, Dairy's Put Butter in the Cauldron and in a Pot; PiecesUI makes
 -- the rows). Where they go is the destination's say, so one action serves every one:
 --   into = { here(character): it is still there to put into, room(asFluid): how many fit now,
---            put(asFluid, hoursLeft, now): puts that many (hoursLeft per piece), returns how many went in,
+--            put(asFluid, hoursLeft, now, shares): puts that many (hoursLeft and share per piece), returns how many went in,
 --            station: the station or fire to face, or nil; item: the vessel, for a carried one; after(): optional }
 -- Cauldron.piecesInto(fire) and ItemFluid.piecesInto(item) make them.
--- asFluid: { fluid, pieceMl, hoursLeft = function(item) the hours until it would go off }.
+-- asFluid: { fluid, pieceMl, hoursLeft = function(item) the hours until it would go off, share = optional function(item)
+-- 0 to 1: a part piece's share of pieceMl (Dairy's butter partly used, or churned small); a whole piece without it }.
 require "TimedActions/ISBaseTimedAction"
 
 TPPutPieces = ISBaseTimedAction:derive("TPPutPieces")
@@ -38,9 +39,12 @@ function TPPutPieces:start()
 end
 
 function TPPutPieces:complete()
-    local pieces, hoursLeft = piecesHere(self), {}
-    for index, item in ipairs(pieces) do hoursLeft[index] = self.asFluid.hoursLeft(item) end
-    local count = self.into.put(self.asFluid, hoursLeft, getGameTime():getWorldAgeHours())
+    local pieces, hoursLeft, shares = piecesHere(self), {}, {}
+    for index, item in ipairs(pieces) do
+        hoursLeft[index] = self.asFluid.hoursLeft(item)
+        shares[index] = self.asFluid.share and self.asFluid.share(item) or 1
+    end
+    local count = self.into.put(self.asFluid, hoursLeft, getGameTime():getWorldAgeHours(), shares)
     for index = 1, count do Action.removeItem(pieces[index]) end
     if self.into.after then self.into.after() end
     return count > 0

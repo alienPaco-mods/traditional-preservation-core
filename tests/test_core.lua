@@ -549,10 +549,14 @@ check("notInRooms: refuses a room", ISMoveableSpriteProps.canPlaceMoveable({ spr
 
 -- offAppliances: an object is instanceof its .class; containers by type.
 instanceof = function(object, class) return object.class == class end
+IsoFlagType = IsoFlagType or {}
+IsoFlagType.waterPiped = IsoFlagType.waterPiped or "waterPiped"
 local function thing(class, ...)
-    local types = { ... }
+    local types, flags = { ... }, {}
+    if types[1] == "sink" then types, flags = {}, { waterPiped = true } end
     return { class = class, getContainerCount = function() return #types end,
-             getContainerByIndex = function(_, i) return { getType = function() return types[i + 1] end } end }
+             getContainerByIndex = function(_, i) return { getType = function() return types[i + 1] end } end,
+             getSprite = function() return { getProperties = function() return { has = function(_, flag) return flags[flag] == true end } end } end }
 end
 local function squareWith(...)
     local list = { ... }
@@ -566,6 +570,7 @@ for _, case in ipairs({
     { "a chest freezer", thing("IsoObject", "freezer") },
     { "a fridge-freezer", thing("IsoObject", "fridge", "freezer") },
     { "a washer", thing("IsoClothingWasher") },
+    { "a sink", thing("IsoObject", "sink") },
 }) do
     placed = false
     check("offAppliances: refuses " .. case[1], ISMoveableSpriteProps.canPlaceMoveable(crock, nil, squareWith(thing("IsoObject"), case[2])) == false and not placed)

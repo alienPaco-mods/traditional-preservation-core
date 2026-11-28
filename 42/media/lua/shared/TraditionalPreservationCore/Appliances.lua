@@ -1,4 +1,4 @@
--- Traditional Preservation core: stoves, fridges and washers, which table-top stations keep off. Used by the build
+-- Traditional Preservation core: stoves, fridges and washers, and sinks, which table-top stations keep off. Used by the build
 -- menu (TraditionalPreservationCore.offAppliances) and by putting a moveable down (UI.offAppliances).
 require "TraditionalPreservationCore/Doors"
 
@@ -7,11 +7,14 @@ local Appliances = {}
 local CLASSES = { "IsoStove", "IsoClothingWasher", "IsoClothingDryer", "IsoCombinationWasherDryer" }
 local COLD_CONTAINERS = { fridge = true, freezer = true }
 
--- A stove, a fridge or freezer, or a washer or dryer: something that heats, chills or shakes what stands on it.
+-- A stove, a fridge or freezer, or a washer or dryer: something that heats, chills or shakes what stands on it; or a
+-- sink (any fixture vanilla can pipe water to, tile flag waterPiped), whose basin is no shelf.
 function Appliances.is(isoObject)
     for _, class in ipairs(CLASSES) do
         if instanceof(isoObject, class) then return true end
     end
+    local sprite = isoObject:getSprite()
+    if sprite and sprite:getProperties():has(IsoFlagType.waterPiped) then return true end
     for index = 0, isoObject:getContainerCount() - 1 do
         local container = isoObject:getContainerByIndex(index)
         if container and COLD_CONTAINERS[container:getType()] then return true end

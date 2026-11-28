@@ -13,7 +13,6 @@ ISLootWindowObjectControlHandler_TPFireTend = ISLootWindowObjectControlHandler:d
 local Handler = ISLootWindowObjectControlHandler_TPFireTend
 
 local TITLES = { bank = "ContextMenu_TraditionalPreservationCore_BankFire", stoke = "ContextMenu_TraditionalPreservationCore_StokeFire" }
-local HELP = { bank = "IGUI_TraditionalPreservationCore_BankHelp", stoke = "IGUI_TraditionalPreservationCore_StokeHelp" }
 
 -- "bank" for a lit fire, "stoke" for a banked one, nil for anything else.
 local function modeOf(isoObject)
@@ -28,7 +27,7 @@ end
 function Handler:getControl()
     local mode = modeOf(self.object) or "bank"
     self.control = self:getButtonControl(getText(TITLES[mode]))
-    self.control:setTooltip(getText(HELP[mode]))
+    self.control:setTooltip(FireUI.fireHelp(self.object, mode))
     return self.control
 end
 

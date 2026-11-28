@@ -56,6 +56,14 @@ function FireUI.fireIcon(fire, mode)
     return lookOf(fire).fire[mode]
 end
 
+local FIRE_HELP = { bank = "IGUI_TraditionalPreservationCore_BankHelp", stoke = "IGUI_TraditionalPreservationCore_StokeHelp" }
+
+-- Bank / Stoke's hover ("bank" or "stoke"): the fitted attachment's words (display.help) or the cauldron's.
+function FireUI.fireHelp(fire, mode)
+    local help = lookOf(fire).help
+    return getText(help and help[mode] or FIRE_HELP[mode])
+end
+
 local function addFireOption(menu, playerObj, fire)
     if not Fire.isBurning(fire) then return end
     local banked = Fire.isBanked(fire)
@@ -63,7 +71,7 @@ local function addFireOption(menu, playerObj, fire)
     local option = menu:addOption(getText(banked and "ContextMenu_TraditionalPreservationCore_StokeFire"
         or "ContextMenu_TraditionalPreservationCore_BankFire"), playerObj, onFireAction, fire, mode)
     option.iconTexture = getTexture(FireUI.fireIcon(fire, mode))
-    tooltipFor(option, getText(banked and "IGUI_TraditionalPreservationCore_StokeHelp" or "IGUI_TraditionalPreservationCore_BankHelp"))
+    tooltipFor(option, FireUI.fireHelp(fire, mode))
 end
 
 -- Vanilla gives every fire its own submenu, named after the tile (ISBBQMenu): ours go in there too, so there is one
@@ -105,7 +113,7 @@ end)
 local FireWindow -- below
 
 -- Kits: an attachment's fit and a connection's kits are both { items = { {full type or a list of any, count} }, tool
--- (an ItemTag's name, kept), toolText (its text key, else TOOL_NAMES) }.
+-- (an ItemTag's name, kept; optional), toolText (its text key, else TOOL_NAMES) }.
 
 local function itemList(items)
     local names = {}
@@ -124,14 +132,14 @@ end
 -- What of a kit is in reach, in one look through every container: its items by full type (not favourites: they are
 -- used up), and an unbroken tool (a favourite too: it is kept).
 local function kitInReach(playerObj, kit)
-    local found, tool, tag = {}, nil, ItemTag[kit.tool]
+    local found, tool, tag = {}, nil, kit.tool and ItemTag[kit.tool]
     for _, need in ipairs(kit.items) do
         for _, fullType in ipairs(Action.needTypes(need)) do found[fullType] = {} end
     end
     UI.findItems(playerObj, function(item)
         local items = found[item:getFullType()]
         if items and not item:isFavorite() then table.insert(items, item) end
-        if not tool and item:hasTag(tag) and not item:isBroken() then tool = item end
+        if tag and not tool and item:hasTag(tag) and not item:isBroken() then tool = item end
         return false
     end, true)
     return found, tool
@@ -152,7 +160,7 @@ local function bringKit(playerObj, kit, withItems)
             end
         end
     end
-    ISInventoryPaneContextMenu.transferIfNeeded(playerObj, tool)
+    if tool then ISInventoryPaneContextMenu.transferIfNeeded(playerObj, tool) end
 end
 
 -- A kit's hover lines: its help (a text key, or nil), what it needs, the tool kept, what is missing; and whether
@@ -165,7 +173,7 @@ local function kitLines(playerObj, kit, help)
     local lines = {}
     if help then table.insert(lines, getText(help)) end
     table.insert(lines, say("IGUI_TraditionalPreservationCore_KitNeeds", itemList(kit.items)))
-    table.insert(lines, say("IGUI_TraditionalPreservationCore_KitTool", kitToolName(kit)))
+    if kit.tool then table.insert(lines, say("IGUI_TraditionalPreservationCore_KitTool", kitToolName(kit))) end
     local short = itemList(missing)
     if noTool then short = short ~= "" and (short .. ", " .. kitToolName(kit)) or kitToolName(kit) end
     if short ~= "" then table.insert(lines, say("IGUI_TraditionalPreservationCore_KitMissing", short)) end
@@ -464,7 +472,7 @@ function FireUI.bandButtons(window, fire)
         local mode = banked and "stoke" or "bank"
         table.insert(buttons, { title = getText(banked and "ContextMenu_TraditionalPreservationCore_StokeFire"
                 or "ContextMenu_TraditionalPreservationCore_BankFire"), icon = banked and STOKE_ICON or BANK_ICON,
-            enabled = true, tooltip = getText(banked and "IGUI_TraditionalPreservationCore_StokeHelp" or "IGUI_TraditionalPreservationCore_BankHelp"),
+            enabled = true, tooltip = FireUI.fireHelp(fire, mode),
             onClick = function() onFireAction(playerObj, fire, mode) end })
     end
     table.insert(buttons, lightOrOut(window, fire))

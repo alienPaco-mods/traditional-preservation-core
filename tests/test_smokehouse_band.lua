@@ -26,6 +26,9 @@ local stoneHearth = { getFuelAmount = function() return hearth.fuel end }
 Fire.isBanked = function() return hearth.banked end
 Fire.isBurning = function() return hearth.burning end
 Fire.fuelHours = function() return hearth.fuel / 60 end
+-- A plain Stone Hearth: nothing fitted, its kind's words on Bank / Stoke (FireUI.fireHelp).
+Fire.attachmentOf = function() return nil end
+Fire.kindOf = function() return { display = {} } end
 local joined = stoneHearth
 Smokehouse.joinedStoneHearth = function() return joined end
 local window = { playerObj = {} }

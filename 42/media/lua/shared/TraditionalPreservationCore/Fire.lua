@@ -154,7 +154,7 @@ end
 -- function gets the attachment's own state (part) and the fireplace; fireModData is the fire's.
 --   name                                  its text key
 --   fit                                   what Fit takes: { items = { {full type, count} }, tool (an ItemTag's
---                                         name, kept), ticks, removeTicks, xp = { perk, amount }, lost = { full type
+--                                         name, kept; none if left out), ticks, removeTicks, xp = { perk, amount }, lost = { full type
 --                                         = true }, anim, prop (Action.playKit: how the work looks; Build if
 --                                         none) }; Remove gives the items back, all but lost ones
 --   fitHelp, fitIcon                      client: Fit's tooltip line (a text key) and Fit / Remove's icon path
@@ -169,9 +169,13 @@ end
 --   heats(part, fire, now, fireModData, airC, place)  brings what it holds up to now, by the fire and the air of the
 --                                         place the fire stands in (Weather.placeOf)
 --   onFire(part, fire, now, fireModData)    after each refresh, the look and glow set
+--   kettle                                optional: what it holds a fluid in (CauldronFluid.CAULDRON's shape: ml,
+--                                         litTau, outTau, bankedC, bankedTau); TPCauldronWork pours in and out of it
 --   display                               how the fitted fire shows, { icon, title (a text key: its submenu and
 --                                         Info window), info (the Info row's text key), fire = { bank, stoke }
---                                         (Bank / Stoke's icons) }; the fire's kind's display if left out
+--                                         (Bank / Stoke's icons), help = { bank, stoke } (optional: Bank / Stoke's
+--                                         hover, text keys; the cauldron's words if left out) }; the fire's kind's
+--                                         display if left out
 --   status(part)                          client: the menu's first row, text and icon
 --   menu(menu, playerObj, fire, part)     client: its rows, after Bank / Stoke
 --   holds(fireView, holdings)             client: adds what it holds to the Info window's Holds (Holds.lua),
@@ -394,6 +398,20 @@ function Fire.fireModDataNow(fire)
     return Fire.fireModData(fire:getModData())
 end
 
+-- What the fitted attachment holds its fluid in, when it has a kettle (the cauldron, Dairy's vat): its state as saved
+-- (not brought up to now: for checks that run often), the kettle and the attachment; nil when none is fitted.
+function Fire.kettleOf(fire)
+    local attachment, state = Fire.attachmentOf(fire)
+    if not attachment or not attachment.kettle then return nil end
+    return state, attachment.kettle, attachment
+end
+
+-- The same, brought up to now first (Fire.fireModDataNow).
+function Fire.kettleNow(fire)
+    Fire.fireModDataNow(fire)
+    return Fire.kettleOf(fire)
+end
+
 -- Redraws a fire now (FireWorld.refresh) where the World runs, e.g. after a pour or a fit.
 function Fire.redraw(fire)
     if Fire.World then Fire.World.refresh(fire) end
@@ -433,7 +451,7 @@ end
 
 passOn("FireConnect", { "connect", "connection", "connections", "connectedTo", "joinOf", "takesSmoke", "connectionOf",
     "join", "unjoin", "connectRefusalOf", "connectRefusal", "kitMissing", "kitBack", "flueSideTo", "flueSquare" })
-passOn("Fireside", { "fireC", "isFirePlace", "firePlace", "near", "fittedNear", "placeOf", "catchUp",
+passOn("Fireside", { "fireC", "isFirePlace", "firePlace", "near", "fittedNear", "kettlesNear", "placeOf", "catchUp",
     "notePlace", "noteFire" })
 
 return Fire

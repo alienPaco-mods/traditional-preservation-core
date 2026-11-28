@@ -18,6 +18,14 @@ CauldronFluid.OUT_TAU = 2.0           -- hours, for 10 L once the fire is out: t
 CauldronFluid.FLOOR_ML = 1000         -- a splash heats as fast as a litre
 CauldronFluid.BANKED_C = 50           -- the cauldron's heat over banked embers
 
+-- A kettle: what a fire's attachment holds its fluid in, with its size (ml) and how it heats: litTau and outTau as
+-- LIT_TAU and OUT_TAU, bankedC as BANKED_C, and bankedTau how fast it moves towards bankedC (the cauldron's is OUT_TAU:
+-- it settles there as slowly as it cools). Every rule below that needs one takes it last and falls back to the
+-- cauldron's (CAULDRON), so a mod's own (Dairy's copper vat) heats by its own numbers. Over a lit fire every kettle
+-- heats towards MAX_C, or boils water.
+CauldronFluid.CAULDRON = { ml = CauldronFluid.CAULDRON_ML, litTau = CauldronFluid.LIT_TAU, outTau = CauldronFluid.OUT_TAU,
+    bankedC = CauldronFluid.BANKED_C, bankedTau = CauldronFluid.OUT_TAU }
+
 -- Water is let boil: over a lit fire it heats towards WATER_FIRE_C and holds at BOIL_C. Tainted water kept at the
 -- boil for BOIL_HOURS turns clean (BOILED). Every other fluid is kept off the boil, at MAX_C.
 CauldronFluid.BOIL_C = 100
@@ -69,8 +77,10 @@ function CauldronFluid.itemHeat(celsius)
     return 1 + (celsius - CauldronFluid.ROOM_C) * CauldronFluid.HEAT_PER_DEGREE
 end
 
-function CauldronFluid.cauldronTau(ml, lit)
-    local base = lit and CauldronFluid.LIT_TAU or CauldronFluid.OUT_TAU
+-- The time constant for ml in the kettle over a lit fire (lit), banked embers (banked) or none.
+function CauldronFluid.cauldronTau(ml, lit, kettle, banked)
+    kettle = kettle or CauldronFluid.CAULDRON
+    local base = lit and kettle.litTau or banked and kettle.bankedTau or kettle.outTau
     return base * (math.max(ml, CauldronFluid.FLOOR_ML) / CauldronFluid.TAU_ML) ^ (1 / 3)
 end
 
@@ -80,8 +90,8 @@ function CauldronFluid.boils(cauldron)
 end
 
 -- The heat the cauldron heats towards while the fire burns, lit or banked.
-function CauldronFluid.fireTarget(cauldron, banked)
-    if banked then return CauldronFluid.BANKED_C end
+function CauldronFluid.fireTarget(cauldron, banked, kettle)
+    if banked then return (kettle or CauldronFluid.CAULDRON).bankedC end
     return CauldronFluid.boils(cauldron) and CauldronFluid.WATER_FIRE_C or CauldronFluid.MAX_C
 end
 
@@ -215,21 +225,22 @@ end
 
 -- How much of ml of a fluid (a name, or parts) fits, or 0 with the reason: one fluid at a time, unless they blend
 -- or one taints the other.
-function CauldronFluid.cauldronRoom(cauldron, fluid, ml)
+function CauldronFluid.cauldronRoom(cauldron, fluid, ml, kettle)
     if (cauldron.ml or 0) > 0 and not CauldronFluid.taintedBy(cauldron, fluid) then
         for name in pairs(type(fluid) == "table" and fluid or { [fluid] = true }) do
             if not CauldronFluid.blends(cauldron.fluid, name) then return 0, "Mixed" end
         end
     end
-    local room = CauldronFluid.CAULDRON_ML - (cauldron.ml or 0)
+    local room = (kettle or CauldronFluid.CAULDRON).ml - (cauldron.ml or 0)
     if room <= 0 then return 0, "Full" end
     return math.min(ml, room)
 end
 
 -- Pieces that go in as a fluid (Fish & Meat's raw fat, Dairy's butter): each is pieceMl of fluid, and the lot goes
 -- off when its oldest piece would have (goesOff, offBy). How many fit now: none if the cauldron holds anything else.
-function CauldronFluid.pieceRoom(cauldron, fluid, pieceMl)
-    return math.floor(CauldronFluid.cauldronRoom(cauldron, fluid, CauldronFluid.CAULDRON_ML) / pieceMl)
+function CauldronFluid.pieceRoom(cauldron, fluid, pieceMl, kettle)
+    kettle = kettle or CauldronFluid.CAULDRON
+    return math.floor(CauldronFluid.cauldronRoom(cauldron, fluid, kettle.ml, kettle) / pieceMl)
 end
 
 -- The ml of the first count pieces: pieceMl each, times its share (shares nil: whole pieces). Room is counted in whole
@@ -242,18 +253,18 @@ end
 
 -- Puts pieces in, as many as fit, at room heat. hoursLeft has, for each piece, the hours until it would have gone
 -- off; shares (or nil: whole pieces) each piece's share of pieceMl. Returns how many went in.
-function CauldronFluid.putPieces(cauldron, fluid, pieceMl, hoursLeft, now, shares)
-    local count = math.min(#hoursLeft, CauldronFluid.pieceRoom(cauldron, fluid, pieceMl))
+function CauldronFluid.putPieces(cauldron, fluid, pieceMl, hoursLeft, now, shares, kettle)
+    local count = math.min(#hoursLeft, CauldronFluid.pieceRoom(cauldron, fluid, pieceMl, kettle))
     if count <= 0 then return 0 end
-    CauldronFluid.pourInto(cauldron, fluid, CauldronFluid.piecesMl(count, pieceMl, shares), CauldronFluid.ROOM_C, now)
+    CauldronFluid.pourInto(cauldron, fluid, CauldronFluid.piecesMl(count, pieceMl, shares), CauldronFluid.ROOM_C, now, kettle)
     for index = 1, count do CauldronFluid.offBy(cauldron, now + math.max(hoursLeft[index], 0)) end
     return count
 end
 
 -- Pours a fluid (a name, or parts) in; the temperatures mix by volume, and a tainting fluid makes the lot itself.
 -- Returns the ml taken (0 with a reason when refused).
-function CauldronFluid.pourInto(cauldron, fluid, ml, fluidC, now)
-    local taken, reason = CauldronFluid.cauldronRoom(cauldron, fluid, ml)
+function CauldronFluid.pourInto(cauldron, fluid, ml, fluidC, now, kettle)
+    local taken, reason = CauldronFluid.cauldronRoom(cauldron, fluid, ml, kettle)
     if taken <= 0 then return 0, reason end
     local tainted = CauldronFluid.taintedBy(cauldron, fluid)
     if tainted then cauldron.fluid, fluid = tainted, tainted end
@@ -316,8 +327,8 @@ end
 
 -- Hours of a fire under the cauldron, lit or banked: water stops at BOIL_C, and the time it spends there counts
 -- towards boiling tainted water clean.
-local function heat(cauldron, hours, banked)
-    local target, tau = CauldronFluid.fireTarget(cauldron, banked), CauldronFluid.cauldronTau(cauldron.ml, not banked)
+local function heat(cauldron, hours, banked, kettle)
+    local target, tau = CauldronFluid.fireTarget(cauldron, banked, kettle), CauldronFluid.cauldronTau(cauldron.ml, not banked, kettle, banked)
     countHot(cauldron, target, hours, tau)
     if target <= CauldronFluid.BOIL_C then
         cauldron.tempC = CauldronFluid.cool(cauldron.tempC, target, hours, tau)
@@ -348,20 +359,20 @@ local function stretch(cauldron, from, to, step)
 end
 
 -- Brings the cauldron up to now by the fire's state (Fire.fireModData: fireUntil, banked; nil for no fire): heating
--- while the fire burns (to fireUntil), cooling to roomC after. Over banked embers it settles at BANKED_C, as slowly
--- as it cools: the fire is low and the stone holds the heat.
-function CauldronFluid.advance(cauldron, now, roomC, fire)
+-- while the fire burns (to fireUntil), cooling to roomC after. Over banked embers it settles at the kettle's bankedC
+-- at the kettle's bankedTau (the cauldron's BANKED_C, as slowly as it cools: the fire is low and the stone holds the heat).
+function CauldronFluid.advance(cauldron, now, roomC, fire, kettle)
     if (cauldron.ml or 0) <= 0 then return end
     local hour = cauldron.lastHour or now
     local fireUntil = fire and fire.fireUntil
     goOff(cauldron, hour)
     if fireUntil and fireUntil > hour then
         local stop = math.min(fireUntil, now)
-        stretch(cauldron, hour, stop, function(hours) heat(cauldron, hours, fire.banked) end)
+        stretch(cauldron, hour, stop, function(hours) heat(cauldron, hours, fire.banked, kettle) end)
         hour = stop
     end
     if now > hour then
-        local tau = CauldronFluid.cauldronTau(cauldron.ml, false)
+        local tau = CauldronFluid.cauldronTau(cauldron.ml, false, kettle)
         stretch(cauldron, hour, now, function(hours)
             countHot(cauldron, roomC, hours, tau)
             cauldron.tempC = CauldronFluid.cool(cauldron.tempC, roomC, hours, tau)
@@ -392,12 +403,12 @@ function CauldronFluid.heldHours(cauldron)
 end
 
 -- Hours until the cauldron is hot if the fire burns on; 0 if it is already, nil if it is empty or the fire banked.
-function CauldronFluid.hoursToHot(cauldron, banked)
+function CauldronFluid.hoursToHot(cauldron, banked, kettle)
     if (cauldron.ml or 0) <= 0 then return nil end
     if cauldron.tempC >= CauldronFluid.HOT_C then return 0 end
     if banked then return nil end
-    return hoursTo(cauldron.tempC, CauldronFluid.HOT_C, CauldronFluid.fireTarget(cauldron),
-        CauldronFluid.cauldronTau(cauldron.ml, true))
+    return hoursTo(cauldron.tempC, CauldronFluid.HOT_C, CauldronFluid.fireTarget(cauldron, false, kettle),
+        CauldronFluid.cauldronTau(cauldron.ml, true, kettle))
 end
 
 -- Hooks: other mods' say on fluid going in and out of the cauldron. Each is a list of functions, called in order.

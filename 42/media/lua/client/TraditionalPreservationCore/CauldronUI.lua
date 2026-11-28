@@ -1,8 +1,9 @@
--- Traditional Preservation core: the cauldron's menu rows and its fire's Info rows (Stone Hearth Info), given to Fire.attach as any mod's
--- attachment would give its own. The status row says what it holds; Pour into Cauldron takes a container of one fluid
--- (or a blend), Fill from Cauldron and Empty Cauldron only when it holds something; mods' rows (CauldronUI.addMenu) go
--- between. The fire's Info holds it as a tank with its heat bar (when it steams under), then its notes and mods'
--- (CauldronUI.addNotes).
+-- Traditional Preservation core: a kettle's menu rows and its fire's Info rows (Stone Hearth Info), given to Fire.attach
+-- as any mod's attachment would give its own: the cauldron's here, a mod's own kettle (Dairy's copper vat) through
+-- CauldronUI.kettle with its words, icons and size. The status row says what it holds; Pour into takes a container of
+-- one fluid (or a blend), Fill from and Empty only when it holds something; mods' rows (CauldronUI.addMenu, the
+-- cauldron's only) go between. The fire's Info holds it as a tank with its heat bar (when it steams under), then its
+-- notes and mods' (CauldronUI.addNotes).
 require "TimedActions/TPCauldronWork"
 local UI = require "TraditionalPreservationCore/UI"
 local Fire = require "TraditionalPreservationCore/Fire"
@@ -14,9 +15,6 @@ require "TraditionalPreservationCore/Cauldron"
 local CauldronUI = {}
 
 local say = UI.say
-local CAULDRON_ICON = "media/textures/Item_TPCauldron.png"
-local CAULDRON_FULL_ICON = "media/textures/Item_TPCauldronFull.png"
-local IRON_COLOUR = { 0.42, 0.42, 0.44 }   -- the bar with nothing to colour it: the cauldron's iron
 
 local litresText, degrees, fluidName, hoursText = UI.litres, UI.degrees, UI.fluidName, UI.hoursText
 local tooltipFor, disableWith, findItems = UI.tooltip, UI.disable, UI.findItems
@@ -42,10 +40,9 @@ local function holds(cauldron)
     return table.concat(names, " + ")
 end
 
-local function cauldronStatus(cauldron)
-    if mlOf(cauldron) <= 0 then return getText("IGUI_TraditionalPreservationCore_CauldronEmpty") end
-    return say("IGUI_TraditionalPreservationCore_CauldronStatus", litresText(cauldron.ml), litresText(CauldronFluid.CAULDRON_ML),
-        holds(cauldron), degrees(cauldron.tempC))
+local function cauldronStatus(kettleUI, cauldron)
+    if mlOf(cauldron) <= 0 then return getText(kettleUI.words.empty) end
+    return say(kettleUI.words.status, litresText(cauldron.ml), litresText(kettleUI.kettle.ml), holds(cauldron), degrees(cauldron.tempC))
 end
 
 -- The option's submenu: one option per item, labelled by label(item), drawn as the inventory draws it (a bucket shows
@@ -65,10 +62,11 @@ end
 -- Every container with a fluid in it. A mix, or a fluid that doesn't go with the cauldron's, shows in red with the
 -- reason. One that taints the cauldron's, or is tainted by it, says the lot will be tainted (unless the sandbox keeps
 -- the taint from the player), and that it boils clean again when it does.
-local function addPourInMenu(menu, playerObj, fire, cauldron)
-    local option = menu:addOption(getText("ContextMenu_TraditionalPreservationCore_PourIntoCauldron"))
-    option.iconTexture = getTexture(CAULDRON_ICON)
-    if mlOf(cauldron) >= CauldronFluid.CAULDRON_ML then return disableWith(option, getText("IGUI_TraditionalPreservationCore_CauldronFull")) end
+local function addPourInMenu(kettleUI, menu, playerObj, fire, cauldron)
+    local words = kettleUI.words
+    local option = menu:addOption(getText(words.pourInto))
+    option.iconTexture = getTexture(kettleUI.icon)
+    if mlOf(cauldron) >= kettleUI.kettle.ml then return disableWith(option, getText(words.full)) end
     local items = findItems(playerObj, function(item)
         local container = item:getFluidContainer()
         return container ~= nil and not container:isEmpty()
@@ -83,16 +81,16 @@ local function addPourInMenu(menu, playerObj, fire, cauldron)
         local parts = CauldronFluid.partsIn(row.item:getFluidContainer())
         local refusal
         if not parts then
-            refusal = getText("IGUI_TraditionalPreservationCore_NotOneFluid")
-        elseif select(2, CauldronFluid.cauldronRoom(cauldron, parts, 1)) == "Mixed" then
-            refusal = say("IGUI_TraditionalPreservationCore_CauldronMixed", holds(cauldron))
+            refusal = getText(words.notOneFluid)
+        elseif select(2, CauldronFluid.cauldronRoom(cauldron, parts, 1, kettleUI.kettle)) == "Mixed" then
+            refusal = say(words.mixed, holds(cauldron))
         end
         local tainted = not refusal and CauldronFluid.taintedBy(cauldron, parts)
         if refusal then
             option.notAvailable = true
             tooltipFor(option, refusal)
         elseif tainted and not UI.hidesTaint(tainted) then
-            local lines = { say("IGUI_TraditionalPreservationCore_CauldronTaints", fluidName(tainted)) }
+            local lines = { say(words.taints, fluidName(tainted)) }
             if CauldronFluid.BOILED[tainted] then table.insert(lines, getText("IGUI_TraditionalPreservationCore_CauldronBoilAgain")) end
             tooltipFor(option, table.concat(lines, " <LINE> "))
         end
@@ -100,9 +98,9 @@ local function addPourInMenu(menu, playerObj, fire, cauldron)
 end
 
 -- Empty containers, and those holding the cauldron's fluid (or one that blends with it) with room left.
-local function addFillMenu(menu, playerObj, fire, cauldron)
-    local option = menu:addOption(getText("ContextMenu_TraditionalPreservationCore_FillFromCauldron"))
-    option.iconTexture = getTexture(CAULDRON_FULL_ICON)
+local function addFillMenu(kettleUI, menu, playerObj, fire, cauldron)
+    local option = menu:addOption(getText(kettleUI.words.fillFrom))
+    option.iconTexture = getTexture(kettleUI.fullIcon)
     if not CauldronFluid.poursOut(cauldron) then return disableWith(option, say("IGUI_TraditionalPreservationCore_CauldronStaysIn", holds(cauldron))) end
     local items = findItems(playerObj, function(item)
         local container = item:getFluidContainer()
@@ -116,20 +114,19 @@ local function addFillMenu(menu, playerObj, fire, cauldron)
 end
 
 -- Pours the cauldron away, whatever it holds: rotten milk would otherwise go out a container at a time.
-local function addEmptyOption(menu, playerObj, fire, cauldron)
-    local option = menu:addOption(getText("ContextMenu_TraditionalPreservationCore_EmptyCauldron"), playerObj, onCauldronAction,
-        fire, false, "empty")
-    option.iconTexture = getTexture(CAULDRON_ICON)
+local function addEmptyOption(kettleUI, menu, playerObj, fire, cauldron)
+    local option = menu:addOption(getText(kettleUI.words.emptyIt), playerObj, onCauldronAction, fire, false, "empty")
+    option.iconTexture = getTexture(kettleUI.icon)
     tooltipFor(option, say("IGUI_TraditionalPreservationCore_EmptyCauldronHelp", litresText(cauldron.ml), holds(cauldron)))
 end
 
 -- Steaming already, or when it will be while the fire burns on.
 -- Under the heat: steaming, or in how long while a lit fire burns on; nothing banked or out of reach.
-local function steamText(fireView)
+local function steamText(kettleUI, fireView)
     local cauldron = fireView.part
     if CauldronFluid.isHot(cauldron) then return getText("IGUI_TraditionalPreservationCore_HeatSteaming") end
     if fireView.banked then return nil end
-    local hotIn = fireView.lit and CauldronFluid.hoursToHot(cauldron)
+    local hotIn = fireView.lit and CauldronFluid.hoursToHot(cauldron, false, kettleUI.kettle)
     if hotIn and hotIn <= fireView.burnHours then return say("IGUI_TraditionalPreservationCore_HeatSteamsIn", hoursText(hotIn)) end
     return nil
 end
@@ -143,7 +140,8 @@ local function copyOf(record)
     return copy
 end
 
-local function pourJudge(cauldron, items)
+local function pourJudge(kettleUI, cauldron, items)
+    local words, kettle = kettleUI.words, kettleUI.kettle
     local trial, take, refused = copyOf(cauldron), {}, nil
     local before = mlOf(cauldron)
     local now = getGameTime():getWorldAgeHours()
@@ -152,22 +150,22 @@ local function pourJudge(cauldron, items)
         local parts = container and CauldronFluid.partsIn(container)
         local why
         if not container or container:isEmpty() then
-            why = getText("IGUI_TraditionalPreservationCore_CauldronDropTakes")
+            why = getText(words.dropTakes)
         elseif not parts then
-            why = getText("IGUI_TraditionalPreservationCore_NotOneFluid")
+            why = getText(words.notOneFluid)
         else
-            local taken, reason = CauldronFluid.pourInto(trial, parts, container:getAmount() * CauldronFluid.ML_PER_L, CauldronFluid.ROOM_C, now)
+            local taken, reason = CauldronFluid.pourInto(trial, parts, container:getAmount() * CauldronFluid.ML_PER_L, CauldronFluid.ROOM_C,
+                now, kettle)
             if taken <= 0 then
-                why = reason == "Mixed" and say("IGUI_TraditionalPreservationCore_CauldronMixed", holds(trial))
-                    or getText("IGUI_TraditionalPreservationCore_CauldronFull")
+                why = reason == "Mixed" and say(words.mixed, holds(trial)) or getText(words.full)
             end
         end
         if why then refused = refused or why else table.insert(take, item) end
     end
     local added = mlOf(trial) - before
     local lines = { #take > 0 and say("IGUI_TraditionalPreservationCore_CauldronDropPour", litresText(added), tostring(#take))
-        or refused or getText("IGUI_TraditionalPreservationCore_CauldronDropTakes") }
-    return { take = take, lines = lines, refused = #take < #items and refused or nil, adds = added / CauldronFluid.CAULDRON_ML }
+        or refused or getText(words.dropTakes) }
+    return { take = take, lines = lines, refused = #take < #items and refused or nil, adds = added / kettle.ml }
 end
 
 -- One pour a container, a walk to the fire first.
@@ -177,36 +175,44 @@ local function pourDropped(playerObj, fire, take)
     for _, item in ipairs(take) do ISTimedActionQueue.add(TPCauldronWork:new(playerObj, fire, item, "pourIn")) end
 end
 
--- The cauldron as a tank (its fluid's colour, the iron's when empty) with its heat bar; when it steams under.
+-- The kettle as a tank (its fluid's colour, the metal's when empty) with its heat bar; when it steams under.
 -- Containers dragged onto it pour in.
-local function cauldronHolds(fireView, holdings)
-    local cauldron, ml = fireView.part, mlOf(fireView.part)
-    table.insert(holdings, { kind = "tank", name = getText("IGUI_TraditionalPreservationCore_InfoCauldron"),
-        amount = say("IGUI_TraditionalPreservationCore_InfoLitres", litresText(ml), litresText(CauldronFluid.CAULDRON_ML)),
+local function cauldronHolds(kettleUI, fireView, holdings)
+    local cauldron, ml, size = fireView.part, mlOf(fireView.part), kettleUI.kettle.ml
+    table.insert(holdings, { kind = "tank", name = getText(kettleUI.words.tank),
+        amount = say("IGUI_TraditionalPreservationCore_InfoLitres", litresText(ml), litresText(size)),
         state = ml > 0 and holds(cauldron) or getText("IGUI_TraditionalPreservationCore_InfoNothing"),
-        share = ml / CauldronFluid.CAULDRON_ML, colour = CauldronFluid.liquidColour(cauldron) or IRON_COLOUR,
-        under = ml > 0 and steamText(fireView) or nil,
+        share = ml / size, colour = CauldronFluid.liquidColour(cauldron) or kettleUI.colour,
+        under = ml > 0 and steamText(kettleUI, fireView) or nil,
         -- FireUI is required here, not at the top: it adds its menu handler when loaded, after this file's.
         heat = require("TraditionalPreservationCore/FireUI").heatOf(ml > 0 and cauldron.tempC or nil, true),
-        drop = { judge = function(items) return pourJudge(cauldron, items) end,
+        drop = { judge = function(items) return pourJudge(kettleUI, cauldron, items) end,
             drop = function(take) pourDropped(fireView.playerObj, fireView.fire, take) end },
         -- A right click: Fill from the Cauldron into the container you choose (user, 2026-11-22).
         menu = function(context)
-            if mlOf(cauldron) > 0 then addFillMenu(context, fireView.playerObj, fireView.fire, cauldron) end
+            if mlOf(cauldron) > 0 then addFillMenu(kettleUI, context, fireView.playerObj, fireView.fire, cauldron) end
         end })
 end
 
-local MENUS, NOTES = {}, {}
+local MENUS = {}
+
+-- Each kettle's Info notes from mods, by attachment id (CauldronUI.addNotes); made the first time either side asks, so
+-- the order the files load in doesn't matter.
+local NOTES = {}
+local function notesOf(id)
+    NOTES[id] = NOTES[id] or {}
+    return NOTES[id]
+end
 
 -- fn(menu, playerObj, fire, cauldron) adds a mod's own rows to the cauldron's menu, after Pour into Cauldron.
 function CauldronUI.addMenu(fn)
     table.insert(MENUS, fn)
 end
 
--- fn(fireView, notes) adds lines to the fire's Info notes, after the cauldron's own; fireView.part is the cauldron's modData
--- (FireUI.notes has the rest of fireView).
-function CauldronUI.addNotes(fn)
-    table.insert(NOTES, fn)
+-- fn(fireView, notes) adds lines to the fire's Info notes, after the kettle's own: the cauldron's, or the kettle of
+-- attachment id's (CauldronUI.kettle); fireView.part is its modData (FireUI.notes has the rest of fireView).
+function CauldronUI.addNotes(fn, id)
+    table.insert(notesOf(id or Cauldron.ID), fn)
 end
 
 -- A menu row putting pieces in the cauldron as a fluid (PiecesUI, TPPutPieces), with a sub-row for each fluid carried,
@@ -242,34 +248,72 @@ function CauldronUI.addPieces(piecesMenu)
     end)
 end
 
-local function cauldronNotes(fireView, notes)
+local function cauldronNotes(kettleUI, fireView, notes)
+    local words = kettleUI.words
     if mlOf(fireView.part) <= 0 then
-        table.insert(notes, getText("IGUI_TraditionalPreservationCore_CauldronHelpEmpty"))
+        table.insert(notes, getText(words.helpEmpty))
     elseif not fireView.lit then
-        table.insert(notes, getText("IGUI_TraditionalPreservationCore_CauldronHelpOut"))
+        table.insert(notes, getText(words.helpOut))
     end
-    if fireView.banked then table.insert(notes, getText("IGUI_TraditionalPreservationCore_CauldronHelpBanked")) end
-    if mlOf(fireView.part) < CauldronFluid.CAULDRON_ML then table.insert(notes, getText("IGUI_TraditionalPreservationCore_CauldronDragHint")) end
-    for _, fn in ipairs(NOTES) do fn(fireView, notes) end
+    if fireView.banked then table.insert(notes, getText(words.helpBanked)) end
+    if mlOf(fireView.part) < kettleUI.kettle.ml then table.insert(notes, getText(words.dragHint)) end
+    for _, fn in ipairs(notesOf(kettleUI.id)) do fn(fireView, notes) end
 end
 
-Fire.attach({
+local KETTLE_WORDS = { "status", "empty", "pourInto", "fillFrom", "emptyIt", "full", "mixed", "notOneFluid", "taints",
+    "dropTakes", "dragHint", "tank", "helpEmpty", "helpOut", "helpBanked" }
+
+-- Registers a kettle's rows on its attachment (Fire.attach). kettleUI: { id, kettle (CauldronFluid.CAULDRON's shape),
+-- icon and fullIcon (texture paths: the menu rows, empty and holding), colour (the tank's when empty, { r, g, b }),
+-- fitIcon, display (Fire.attach's), words = { a text key for each of KETTLE_WORDS: status (%1 / %2 L %3, %4 C),
+-- empty, pourInto, fillFrom, emptyIt (the menu rows), full, mixed (%1 what it holds), notOneFluid, taints (%1 the
+-- fluid), dropTakes, dragHint, tank (its name in Holds), helpEmpty, helpOut, helpBanked (Info notes) },
+-- menus = optional { fn(menu, playerObj, fire, part) } }. Mods add its Info notes with CauldronUI.addNotes(fn, id).
+function CauldronUI.kettle(kettleUI)
+    assert(kettleUI.id and kettleUI.kettle and kettleUI.words, "CauldronUI.kettle: needs id, kettle and words")
+    for _, word in ipairs(KETTLE_WORDS) do
+        assert(kettleUI.words[word], "CauldronUI.kettle " .. tostring(kettleUI.id) .. ": no words." .. word)
+    end
+    return Fire.attach({
+        id = kettleUI.id,
+        fitIcon = kettleUI.fitIcon,
+        display = kettleUI.display,
+        status = function(cauldron)
+            return cauldronStatus(kettleUI, cauldron), mlOf(cauldron) > 0 and kettleUI.fullIcon or kettleUI.icon
+        end,
+        menu = function(menu, playerObj, fire, cauldron)
+            addPourInMenu(kettleUI, menu, playerObj, fire, cauldron)
+            for _, fn in ipairs(kettleUI.menus or {}) do fn(menu, playerObj, fire, cauldron) end
+            if mlOf(cauldron) > 0 then
+                addFillMenu(kettleUI, menu, playerObj, fire, cauldron)
+                addEmptyOption(kettleUI, menu, playerObj, fire, cauldron)
+            end
+        end,
+        holds = function(fireView, holdings) cauldronHolds(kettleUI, fireView, holdings) end,
+        notes = function(fireView, notes) cauldronNotes(kettleUI, fireView, notes) end,
+    })
+end
+
+CauldronUI.kettle({
     id = Cauldron.ID,
+    kettle = CauldronFluid.CAULDRON,
+    icon = "media/textures/Item_TPCauldron.png",
+    fullIcon = "media/textures/Item_TPCauldronFull.png",
+    colour = { 0.42, 0.42, 0.44 },   -- the bar with nothing to colour it: the cauldron's iron
     fitIcon = "media/textures/Item_TPCauldronFit.png",
     display = { icon = "media/textures/Item_TPStoneHearthCauldron.png", title = "IGUI_CraftingWindow_TPStoneHearthCauldron",
         infoText = "ContextMenu_TraditionalPreservationCore_StoneHearthCauldronInfo",
         fire = { bank = "media/textures/Item_TPStoneHearthCauldronBanked.png", stoke = "media/textures/Item_TPStoneHearthCauldronLit.png" } },
-    status = function(cauldron) return cauldronStatus(cauldron), mlOf(cauldron) > 0 and CAULDRON_FULL_ICON or CAULDRON_ICON end,
-    menu = function(menu, playerObj, fire, cauldron)
-        addPourInMenu(menu, playerObj, fire, cauldron)
-        for _, fn in ipairs(MENUS) do fn(menu, playerObj, fire, cauldron) end
-        if mlOf(cauldron) > 0 then
-            addFillMenu(menu, playerObj, fire, cauldron)
-            addEmptyOption(menu, playerObj, fire, cauldron)
-        end
-    end,
-    holds = cauldronHolds,
-    notes = cauldronNotes,
+    words = { status = "IGUI_TraditionalPreservationCore_CauldronStatus", empty = "IGUI_TraditionalPreservationCore_CauldronEmpty",
+        pourInto = "ContextMenu_TraditionalPreservationCore_PourIntoCauldron",
+        fillFrom = "ContextMenu_TraditionalPreservationCore_FillFromCauldron",
+        emptyIt = "ContextMenu_TraditionalPreservationCore_EmptyCauldron", full = "IGUI_TraditionalPreservationCore_CauldronFull",
+        mixed = "IGUI_TraditionalPreservationCore_CauldronMixed", notOneFluid = "IGUI_TraditionalPreservationCore_NotOneFluid",
+        taints = "IGUI_TraditionalPreservationCore_CauldronTaints", dropTakes = "IGUI_TraditionalPreservationCore_CauldronDropTakes",
+        dragHint = "IGUI_TraditionalPreservationCore_CauldronDragHint", tank = "IGUI_TraditionalPreservationCore_InfoCauldron",
+        helpEmpty = "IGUI_TraditionalPreservationCore_CauldronHelpEmpty", helpOut = "IGUI_TraditionalPreservationCore_CauldronHelpOut",
+        helpBanked = "IGUI_TraditionalPreservationCore_CauldronHelpBanked" },
+    menus = MENUS,
 })
 
 return CauldronUI

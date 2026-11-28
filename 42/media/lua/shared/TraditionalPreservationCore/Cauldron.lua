@@ -50,12 +50,13 @@ Cauldron.attachment = Fire.attach({
         if (cauldron.ml or 0) > 0 then return false, "Full" end
         return true
     end,
+    kettle = CauldronFluid.CAULDRON,
     look = CauldronFluid.look,
     sprite = StoneHearth.cauldronSprite,
     overlay = StoneHearth.liquidOverlay,
     -- Heated as the fire was until now, cooled to the air after; its fluid aged where the Stone Hearth stands.
     heats = function(cauldron, fire, now, fireModData, airC, place)
-        CauldronFluid.advance(cauldron, now, airC, fireModData)
+        CauldronFluid.advance(cauldron, now, airC, fireModData, CauldronFluid.CAULDRON)
         FluidAgeing.updateCauldron(cauldron, now, place, CauldronFluid.heldHours(cauldron))
     end,
 })

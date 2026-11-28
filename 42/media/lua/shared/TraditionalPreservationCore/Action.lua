@@ -30,19 +30,21 @@ function Action.pourDuration(character, litres, mostLitres)
     return Action.duration(character, Action.POUR_BASE + math.floor(math.min(litres, mostLitres) * Action.POUR_PER_LITRE))
 end
 
--- Whether the character carries a tool with the ItemTag of that name, in a bag or not.
+-- Whether the character carries a tool with the ItemTag of that name, in a bag or not; true when a kit names none.
 function Action.hasTool(character, tag)
+    if not tag then return true end
     return character:getInventory():containsTagRecurse(ItemTag[tag])
 end
 
 -- Plays a kit's work (a fit's or a connection's kit): its anim, a CharacterActionAnims name or a vanilla action's
 -- PerformingAction value ("MakeWithBrick_Low", vanilla's masonry), "Build" if none; with prop (a full type), the
--- kit's tool in the right hand (the one carried) and prop's model in the left, as vanilla's Make_With_Brick.
+-- kit's tool in the right hand (the one carried; none if it names none) and prop's model in the left, as vanilla's
+-- Make_With_Brick.
 function Action.playKit(action, kit)
     local anim = kit.anim or "Build"
     action:setActionAnim(CharacterActionAnims[anim] or anim)
     if not kit.prop then return end
-    local tool = action.character:getInventory():getFirstTagRecurse(ItemTag[kit.tool])
+    local tool = kit.tool and action.character:getInventory():getFirstTagRecurse(ItemTag[kit.tool]) or nil
     local script = getScriptManager():FindItem(kit.prop)
     action:setOverrideHandModels(tool, script and script:getStaticModel() or nil)
 end

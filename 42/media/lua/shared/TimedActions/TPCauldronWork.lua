@@ -1,11 +1,11 @@
--- Traditional Preservation core: the hand jobs at a fire's cauldron. "pourIn" empties a container of one plain
+-- Traditional Preservation core: the hand jobs at a fire's kettle (the cauldron, or a mod's: any attachment with a
+-- kettle, CauldronFluid.CAULDRON's shape, which this works on by its own size). "pourIn" empties a container of one plain
 -- fluid into the cauldron, as much as fits; "fillFrom" fills an empty container, or one of the same fluid, from it;
 -- "empty" pours whatever the cauldron holds away (rotten milk above all), and takes no item.
 -- The cauldron holds one fluid at a time, or fluids that blend (CauldronFluid.blend). Mods follow the fluid with CauldronFluid.hook
 -- (heatOf, taken, filled).
 require "TimedActions/ISBaseTimedAction"
 local Fire = require "TraditionalPreservationCore/Fire"
-local Cauldron = require "TraditionalPreservationCore/Cauldron"
 local CauldronFluid = require "TraditionalPreservationCore/CauldronFluid"
 local Action = require "TraditionalPreservationCore/Action"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
@@ -33,9 +33,17 @@ local function canFillFrom(container, cauldron)
 end
 TPCauldronWork.canFillFrom = canFillFrom
 
--- The cauldron's state as saved, not brought up to now (isValid and getDuration run often).
+-- The fitted kettle's state as saved, not brought up to now (isValid and getDuration run often), and its kettle; an
+-- empty table when nothing with a kettle is fitted any more.
 local function savedCauldron(self)
-    return Cauldron.cauldronModData(self.fire:getModData())
+    local cauldron, kettle = Fire.kettleOf(self.fire)
+    return cauldron or {}, kettle
+end
+
+-- The same, brought up to now first (Fire.kettleNow).
+local function cauldronNow(self)
+    local cauldron, kettle = Fire.kettleNow(self.fire)
+    return cauldron or {}, kettle
 end
 
 -- An empty cauldron keeps no age record: the next fluid starts its own.
@@ -49,10 +57,11 @@ function TPCauldronWork:isValid()
     end
     if not self.fire:getSquare() or not self.character:getInventory():containsRecursive(self.item) then return false end
     local container = self.item:getFluidContainer()
-    local cauldron = savedCauldron(self)
+    local cauldron, kettle = savedCauldron(self)
+    if not kettle then return false end
     if self.mode == "pourIn" then
         local parts = CauldronFluid.partsIn(container)
-        return parts ~= nil and CauldronFluid.cauldronRoom(cauldron, parts, 1) > 0
+        return parts ~= nil and CauldronFluid.cauldronRoom(cauldron, parts, 1, kettle) > 0
     end
     return canFillFrom(container, cauldron)
 end
@@ -68,7 +77,8 @@ end
 
 function TPCauldronWork:complete()
     -- Brought up to the minute first, so poured fluid mixes with the cauldron as it is now.
-    local cauldron = Cauldron.of(self.fire)
+    local cauldron, kettle = cauldronNow(self)
+    if not kettle then return true end
     local now = getGameTime():getWorldAgeHours()
     if self.mode == "empty" then
         CauldronFluid.take(cauldron)
@@ -82,7 +92,7 @@ function TPCauldronWork:complete()
         local heat = CauldronFluid.heatOf(self.item, now, self.character)
         local age = FluidAgeing.sourceFluidAge(self.item, now)
         local had = cauldron.ml or 0
-        local taken = parts and CauldronFluid.pourInto(cauldron, parts, mlIn(container), heat, now) or 0
+        local taken = parts and CauldronFluid.pourInto(cauldron, parts, mlIn(container), heat, now, kettle) or 0
         if taken > 0 then
             container:removeFluid(taken / 1000)
             CauldronFluid.tookFrom(self.item, taken)

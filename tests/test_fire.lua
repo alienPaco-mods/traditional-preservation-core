@@ -394,6 +394,9 @@ check("Connect's refusals, the first that applies, joined and door in the kind's
     and Fire.connectRefusalOf({ side = "Left", fitted = true, refusals = words }) == "IGUI_TraditionalPreservationCore_ConnectFitted")
 local short, noTool = Fire.kitMissing(trench, { ["Base.FlatStone"] = 1 }, false)
 check("a kit's shortfall and its tool", #short == 2 and short[1][2] == 2 and short[2][2] == 2 and noTool)
+local _, noToolNeeded = Fire.kitMissing({ items = { { "Base.FlatStone", 1 } } }, { ["Base.FlatStone"] = 1 }, false)
+check("a kit that names no tool needs none (Dairy's copper vat)", noToolNeeded == false
+    and require("TraditionalPreservationCore/Action").hasTool(nil, nil) == true)
 local back = Fire.kitBack(trench)
 check("Disconnect gives back only the kit's back items", #back == 1 and back[1][1] == "Base.FlatStone" and back[1][2] == 3)
 for face, sides in pairs(require("TraditionalPreservationCore/FireConnect").FLUE_SIDES) do

@@ -143,7 +143,7 @@ function FireConnect.kitMissing(kit, counts, hasTool)
         local short = need[2] - have
         if short > 0 then table.insert(missing, { need[1], short }) end
     end
-    return missing, not hasTool
+    return missing, kit.tool ~= nil and not hasTool
 end
 
 -- What Disconnect gives back of a kit: { {full type, count} }.

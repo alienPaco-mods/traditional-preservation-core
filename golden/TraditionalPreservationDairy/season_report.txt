@@ -83,6 +83,34 @@ live grains that come out. '-' means it wasn't ready after 72 hours.
 | Dec | - | - | 24.0 / 137 | - | - | 18.5 / 137 | 24.0 / 137 | 45.3 / 131 | - |
 
 Ledger at the end
+creamDeepAiredRoom   9030.151540516
+creamDeepAiredRoomRate 0.682887185
+creamDeepBasement    14022.000764933
+creamDeepBasementRate 0.809895582
+creamDeepCovered     8872.909406115
+creamDeepCoveredRate 0.899697499
+creamDeepEarthedClamp 12243.265096631
+creamDeepEarthedClampRate 0.773777156
+creamDeepOpen        8872.909406115
+creamDeepOpenRate    0.899697499
+creamDeepSheltered   9244.563064919
+creamDeepShelteredRate 0.669910713
+creamDeepStrawClamp  12046.614733241
+creamDeepStrawClampRate 0.761835706
+creamRiseAiredRoom   11949.333333318
+creamRiseAiredRoomRate 1.000000000
+creamRiseBasement    15119.999999981
+creamRiseBasementRate 1.000000000
+creamRiseCovered     11587.499999985
+creamRiseCoveredRate 1.000000000
+creamRiseEarthedClamp 14359.833333315
+creamRiseEarthedClampRate 1.000000000
+creamRiseOpen        11587.499999985
+creamRiseOpenRate    1.000000000
+creamRiseSheltered   12337.333333318
+creamRiseShelteredRate 1.000000000
+creamRiseStrawClamp  14159.166666649
+creamRiseStrawClampRate 1.000000000
 cultureAiredRoom     3795.104718356
 cultureAiredRoomRate 0.290267689
 cultureBasement      1759.955297588

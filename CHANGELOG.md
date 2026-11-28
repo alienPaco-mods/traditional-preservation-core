@@ -1,5 +1,20 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.80
+- **Kettles: an attachment can hold a fluid by its own size and heat** (2026-11-28, for Dairy's copper cheese vat).
+  `CauldronFluid.CAULDRON` is the cauldron's kettle (`ml`, `litTau`, `outTau`, `bankedC`, `bankedTau`); every rule that
+  needs a size or heat (`cauldronRoom`, `pieceRoom`, `putPieces`, `pourInto`, `advance`, `hoursToHot`, `fireTarget`,
+  `cauldronTau`) takes one last and falls back to it. A banked fire moves a kettle towards `bankedC` at its own
+  `bankedTau` (the cauldron's is `OUT_TAU`, as before). `Fire.attach` takes `kettle`; `TPCauldronWork` pours in and out
+  of whatever kettle is fitted. `CauldronUI.kettle{ id, kettle, icon, fullIcon, colour, fitIcon, display, words,
+  menus, notes }` registers a kettle's menu rows and its tank in the Stone Hearth window with its own words; the
+  cauldron is the first. An attachment's `display.help = { bank, stoke }` gives Bank / Stoke their hover
+  (`FireUI.fireHelp`). A fit's `tool` is optional: a kit that names none needs none (`Action.hasTool`,
+  `Fire.kitMissing`, the Fit hover and `Action.playKit`). `Fire.kettleOf(fire)` / `Fire.kettleNow(fire)` give the
+  fitted kettle's state, kettle and attachment, `Fire.kettlesNear(square)` the fires with one; `CauldronUI.addNotes(fn,
+  id)` adds a mod's Info notes to a kettle by its attachment id (the cauldron's if left out). The cauldron plays
+  exactly as before. test_fire, test_smokehouse_band.
+
 ## 0.1.79
 - **Core holds no vanilla balance** (user, 2026-11-28; DEVGUIDE "The shared core"): AnimalDays (`AnimalDays.lua`,
   `AnimalDaysWorld.lua`, test_animal_days) and its sandbox option *Animals keep their days* moved to Fish & Meat

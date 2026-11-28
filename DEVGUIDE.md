@@ -292,9 +292,17 @@ local Weather = require "TraditionalPreservationCore/Weather"
      that can't be filled out (Fish & Meat's raw fat is all three). `CauldronUI.addMenu(fn)` and `CauldronUI.addNotes(fn)`
      put a mod's rows on the Stone Hearth (Cauldron)'s menu and its lines in the Stone Hearth window (`fireView.part` is the
      cauldron's modData; `FireUI.notes(fireView)` builds every Info note, so a test can read them).
-   - **Attachments** (`Fire.attach{ id, name, fit, canRemove, look, sprite, overlay, heats, onFire, display, status, menu, rows, notes }`):
+   - **Attachments** (`Fire.attach{ id, name, fit, canRemove, kettle, look, sprite, overlay, heats, onFire, display, status, menu, rows, notes }`):
      what is fitted on a fire, one at a time; the Forged Cauldron (`Cauldron.lua`, `CauldronUI.lua`,
-     its simmer in `FireWorld`) is the first, written against the registry alone. Calling `attach` again with the
+     its simmer in `FireWorld`) is the first, written against the registry alone. A **kettle** is what an attachment
+     holds a fluid in, with its size and heat (`CauldronFluid.CAULDRON`'s shape: `ml`, `litTau`, `outTau`, `bankedC`,
+     `bankedTau`): every CauldronFluid rule that needs one takes it last and falls back to the cauldron's,
+     `TPCauldronWork` pours in and out of the fitted one, and `CauldronUI.kettle{ id, kettle, icon, fullIcon, colour,
+     fitIcon, display, words, menus }` gives it the cauldron's menu rows and tank with its own words (Dairy's copper
+     vat); `CauldronUI.addNotes(fn, id)` adds Info notes to it. `Fire.kettleOf(fire)` / `Fire.kettleNow(fire)` give the
+     fitted kettle (state, kettle, attachment) and `Fire.kettlesNear(square)` the fires with one, for a mod that takes
+     from whichever is fitted (Dairy's pot and crock). `display.help = { bank, stoke }` words Bank / Stoke for it
+     (`FireUI.fireHelp`); a fit's `tool` is optional. Calling `attach` again with the
      same id adds fields, so rules go in shared Lua and the menu in client Lua. Its modData is its own table under its
      id in `tpFire` (`Fire.partModData(modData, id)`; the cauldron's is `Cauldron.cauldronModData(modData)`, and
      `Cauldron.of(fire)` brings it up to now). `Fire.attachmentOf(fire)` gives the attachment and its modData;

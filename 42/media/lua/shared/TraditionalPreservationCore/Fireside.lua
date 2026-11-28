@@ -57,6 +57,12 @@ function Fireside.fittedNear(square, id)
     return Fireside.near(square, function(isoObject) return Fire.isFitted(isoObject, id) end)
 end
 
+-- Fires with a kettle fitted (any attachment that has one: the cauldron, Dairy's vat) within FIRE_RADIUS tiles,
+-- nearest first.
+function Fireside.kettlesNear(square)
+    return Fireside.near(square, function(isoObject) return Fire.isFire(isoObject) and Fire.kettleOf(isoObject) ~= nil end)
+end
+
 -- The opt-in place: by a fire (or by banked embers), else below ground, under a roof or in the open. The fire, if any, comes second.
 function Fireside.placeOf(isoObject)
     local square = isoObject and isoObject:getSquare()

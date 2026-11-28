@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.75)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.81)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -157,6 +157,17 @@ look, so a container opened just now is up to date. Sandbox **Keeping in item to
 (Core), on) turns it off for a harder game, where the place is yours to judge. `ItemTooltip.lua` is the one wrap of
 the tooltip's draw (Salt's brine strength goes through it too); `KeepingTooltip.lua` the keeping lines, from
 `PlaceKeeping`'s read-only `keeper.forecast(item, place, factor)`.
+
+## Brine: Stir In Salt
+
+**Brine** is salt dissolved in water, the fluid Salt's springs and leaching make too (Core holds it, so other mods can
+use it with or without Salt: Dairy's cheeses will soak in it). Right-click a container holding clean water (or a weak
+brine), its submenu: **Stir In Salt**, **One** (a litre) or **All** (as many litres as the water and your salt allow).
+Each litre of water takes **5 uses of salt** (a vanilla shaker holds 10, Salt's Evaporated Salt 5, a Bag of Salt 50:
+any salt in reach, part-used first) and becomes a litre of Brine; Salt's boil gives a litre of Brine back as one
+Evaporated Salt, so nothing is gained or lost either way. Tainted water and anything else are refused, so what it makes
+is clean. Strength reads as Salt names it, by litres of Brine in 10 L: under 5 weak, 5 to 7 brine, 8 or 9 strong, 10
+saturated.
 
 ## Fluids that go off
 

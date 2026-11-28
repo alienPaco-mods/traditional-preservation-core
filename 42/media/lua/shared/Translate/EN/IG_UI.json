@@ -182,5 +182,10 @@
   "IGUI_TraditionalPreservationCore_KeepRots": "Rotten in %1 here",
   "IGUI_TraditionalPreservationCore_KeepSealed": "Sealed: doesn't age until it is opened",
   "IGUI_TraditionalPreservationCore_KitOr": " or ",
-  "IGUI_TraditionalPreservationCore_LookForClayHelp": "Shows where clay can be dug within 10 tiles of you: green tiles are clay, red are not, grey are too far to tell. Click a green tile to dig it into an empty sack. Clay lies only on some lake and river shores."
+  "IGUI_TraditionalPreservationCore_LookForClayHelp": "Shows where clay can be dug within 10 tiles of you: green tiles are clay, red are not, grey are too far to tell. Click a green tile to dig it into an empty sack. Clay lies only on some lake and river shores.",
+  "IGUI_TraditionalPreservationCore_BrineHelp": "Dissolve salt into the water to make brine: %1 uses of salt for each litre. Boiled down, a litre of brine gives the same salt back.",
+  "IGUI_TraditionalPreservationCore_BrineTakes": "Turns %1 L of the water into brine with %2 uses of salt (%3 carried).",
+  "IGUI_TraditionalPreservationCore_BrineNotClean": "Only clean water takes salt for brine.",
+  "IGUI_TraditionalPreservationCore_BrineNoWater": "Needs at least a litre of clean water.",
+  "IGUI_TraditionalPreservationCore_BrineNoSalt": "Needs %1 uses of salt for a litre of brine: %2 carried."
 }

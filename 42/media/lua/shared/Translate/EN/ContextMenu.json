@@ -26,5 +26,6 @@
   "ContextMenu_TraditionalPreservationCore_PutOutFire": "Put Out the Fire",
   "ContextMenu_TraditionalPreservationCore_SpreadCloth": "Spread Drying Cloth",
   "ContextMenu_TraditionalPreservationCore_PickUpCloth": "Pick Up Drying Cloth",
-  "ContextMenu_TraditionalPreservationCore_LookForClay": "Look for Clay"
+  "ContextMenu_TraditionalPreservationCore_LookForClay": "Look for Clay",
+  "ContextMenu_TraditionalPreservationCore_StirInSalt": "Stir In Salt"
 }

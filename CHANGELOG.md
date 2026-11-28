@@ -1,5 +1,15 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.81
+- **Brine is Core's** (user, 2026-11-28; ROADMAP section 9, step 1 of the two Core stations): the fluid `Brine` and its
+  name moved here from Salt unchanged (`scripts/TraditionalPreservationCore_fluids.txt`, `Fluids.json`), so a mod can
+  use it without Salt (Dairy's brined cheese, the Brine Barrel). Same name, colour (Khaki) and effects: saves and
+  Salt's code read it as before.
+- **Stir In Salt** (user, 2026-11-28): `Brine.lua`, `BrineUI.lua`, action `TPStirInSalt`. On a carried container of
+  clean water (or water and Brine), One or All: 5 uses of salt (`Uses`, ItemTag.SALT) turn a litre of the water into
+  Brine, the reverse of Salt's boil (a litre of Brine gives an Evaporated Salt, 5 uses). Tainted water and anything
+  else refused. test_brine, test_brine_menu. README heading brought to the version.
+
 ## 0.1.80
 - **Kettles: an attachment can hold a fluid by its own size and heat** (2026-11-28, for Dairy's copper cheese vat).
   `CauldronFluid.CAULDRON` is the cauldron's kettle (`ml`, `litTau`, `outTau`, `bankedC`, `bankedTau`); every rule that

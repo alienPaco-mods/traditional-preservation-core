@@ -1,0 +1,22 @@
+module Base
+{
+    /* Brine: salt dissolved in water, the salt share of a liquid, the rest water. Core's since 0.1.81, so a mod can use
+       it without the Salt mod (Dairy's cheeses soak in it; TP Core's salt and water makes it). Salt's springs and
+       leaching give it too: a spring's is 1 L of Brine to 9 of tainted water, a vat pass adds to it, and 1 L of Brine
+       boils to 1 salt (Salt's rules). Salty to drink, and thirst-making. The name stays Brine: saves and Salt's code
+       read it by name. */
+    fluid Brine
+    {
+        ColorReference = Khaki,
+        DisplayName = Fluid_Name_Brine,
+        Categories
+        {
+            Beverage,
+        }
+        Properties
+        {
+            ThirstChange = 40.0,
+            UnhappyChange = 20.0,
+        }
+    }
+}

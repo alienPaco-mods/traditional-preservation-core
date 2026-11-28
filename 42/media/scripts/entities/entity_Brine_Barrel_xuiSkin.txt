@@ -1,0 +1,12 @@
+module Base
+{
+    xuiSkin default
+    {
+        entity ES_BrineBarrel
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = BrineBarrel,
+            Icon = Item_BrineBarrel,
+        }
+    }
+}

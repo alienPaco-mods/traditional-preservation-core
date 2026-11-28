@@ -6,5 +6,6 @@
   "Tooltip_TraditionalPreservationCore_ForgedCauldron": "A 60 L cauldron of forged iron, greased and blacked. Fit it over a Stone Hearth's hole (its menu) with 2 metal pipes, a heavy chain, a large hook and pliers.",
   "Tooltip_craft_TPCauldronDesc": "A 60 L cauldron for the Stone Hearth: two sheets of iron beaten into a pot, a wire bail. Fit it from the Stone Hearth's menu.",
   "Tooltip_craft_TPDryingClothDesc": "A sheet spread on the floor, two stones on its corners. Things laid on it dry by the air where it lies: five lots at a time. Nothing dries in a shut room.",
-  "Tooltip_craft_saltingTubDesc": "Cures up to 50 weight or 35 pieces of raw fish or meat, never both at once, salted and pressed under a plank and a flat stone: 1 to 2 days, longer for bigger pieces; the long country cure of meat takes 10 to 21 days. Right-click it to put pieces in, salt them and take them out."
+  "Tooltip_craft_saltingTubDesc": "Cures up to 50 weight or 35 pieces of raw fish or meat, never both at once, salted and pressed under a plank and a flat stone: 1 to 2 days, longer for bigger pieces; the long country cure of meat takes 10 to 21 days. Right-click it to put pieces in, salt them and take them out.",
+  "Tooltip_craft_BrineBarrelDesc": "A standing barrel for sauerkraut or sauer turnips. Pack in 20 to 60 heads, salt and compress them under a stone, and leave them to sour."
 }

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds the TP Core art: the shared stations' tileset (42/media/*.tiles and texturepacks/*.pack), their build icons,
 the mod icon, the Stone Hearth's menu icons and the generated Tiles.lua. Also the Smokehouse (from tile CHAMBER), a
-2 x 2 shed painted by tools/smokehouse_tiles.py, with its overlays.
+2 x 2 shed painted by tools/smokehouse_tiles.py, with its overlays, the Salting Tub (salting_tub_tiles.py) and the
+Brine Barrel (brine_barrel_tiles.py).
 
 The Stone Hearth: a Stone Hearth with the Forged Cauldron fitted (design 2026-11-13, after Alpine cheese kettles on a
 crane). The Stone Hearth's knee-high block of split fieldstone, as vanilla's kilns are built, four fifths of a tile
@@ -201,6 +202,10 @@ CLOTH = 100
 # The Salting Tub (salting_tub_tiles.py; Fish & Meat's until 0.1.82): the empty tub and its weighted overlay (the board
 # and stones), one tile a face. What shows in a tub being packed is the overlay of the mod whose batch it is.
 TUB, TUB_WEIGHTED = 16, 18
+# The Brine Barrel (brine_barrel_tiles.py; Fruits and Vegetables' Kraut Barrel until 0.1.83): the empty barrel and its
+# weighted overlay (the cloth, board and stone), one tile a face. What shows in an open barrel is the overlay of the
+# mod whose batch it is.
+BARREL, BARREL_WEIGHTED = 20, 22
 SMOKE_LOOKS = ["Lit", "Banked"]
 HAM_A = -0.26             # across the front-left tile's end wall, between its corner and the door's post
 HAM_TOP = 98              # px up to the bone's knob; the nail is above it
@@ -1066,6 +1071,11 @@ for face_index, face in enumerate(FACES):
     TILE_PROPS[TUB + face_index] = [("BlocksPlacement", ""), ("CustomName", "Tub"), ("Facing", face), ("GroupName", "Salting"),
                                     ("IsMoveAble", ""), ("PickUpWeight", "100"), ("solidtrans", "")]
     TILE_PROPS[TUB_WEIGHTED + face_index] = [("Facing", face)]
+    # As Fruits and Vegetables had them, the group named for the barrel: a GroupName links the facings, so a moved
+    # barrel rotates.
+    TILE_PROPS[BARREL + face_index] = [("BlocksPlacement", ""), ("CustomName", "Barrel"), ("Facing", face), ("GroupName", "Brine"),
+                                       ("IsMoveAble", ""), ("PickUpWeight", "100"), ("solidtrans", "")]
+    TILE_PROPS[BARREL_WEIGHTED + face_index] = [("Facing", face)]
     for look in range(len(SMOKE_LOOKS)):
         for col in range(2):
             TILE_PROPS[CHAMBER_SMOKE + (face_index * 2 + look) * 2 + col] = [("Facing", face)]
@@ -1302,6 +1312,9 @@ def lua_tiles():
         "TUB": TUB,
         "TUB_WEIGHTED": TUB_WEIGHTED,
         "TUB_SPRITES": [prefix + str(TUB + offset) for offset in range(len(FACES))],
+        "BARREL": BARREL,
+        "BARREL_WEIGHTED": BARREL_WEIGHTED,
+        "BARREL_SPRITES": [prefix + str(BARREL + offset) for offset in range(len(FACES))],
         # The Smokehouse: the four tiles of each face (column by column, back row first), its stacks, the flue's
         # entry overlays (Pipe then Stones, each face, each row), the pieces by the door (ham, chicken, rabbit, each
         # face; which front tile each hangs on) and the vent's smoke (Lit, Banked, each face, each front tile).
@@ -1337,6 +1350,7 @@ def contact_sheet(tiles, path):
 
 def main():
     import salting_tub_tiles as salting_tub
+    import brine_barrel_tiles as brine_barrel
     import smokehouse_tiles as shed  # it imports this file for the shared painters, so only once this one is loaded
     media = Path(__file__).resolve().parent.parent / "42" / "media"
     pzart.write_lua_tiles(media, MOD, lua_tiles(), "tools/build_tileset.py")
@@ -1365,6 +1379,8 @@ def main():
     stone = salting_tub.boulder(GAME)
     for face, name in enumerate(FACES):
         tiles[TUB + face], tiles[TUB_WEIGHTED + face] = salting_tub.tub_tiles(face, name, stone)
+        assert BARREL + face not in tiles and BARREL_WEIGHTED + face not in tiles
+        tiles[BARREL + face], tiles[BARREL_WEIGHTED + face] = brine_barrel.barrel_tiles(face)
     pzart.write_pack(media / "texturepacks" / f"{NAME}.pack", tiles, NAME, TILESET, PAGE_SIZE)
     pzart.write_tiles(media / f"{NAME}.tiles", [(TILESET, COLUMNS, ROWS)], TILE_PROPS)
     # The Drying Cloth lies flat as a rug: a character standing on it is drawn over it (user, session 77).
@@ -1389,6 +1405,9 @@ def main():
     tub = tiles[TUB].copy()
     tub.alpha_composite(tiles[TUB_WEIGHTED])
     pzart.write_build_icon(tub, media / "textures" / "Item_SaltingTub.png")
+    barrel = tiles[BARREL].copy()
+    barrel.alpha_composite(tiles[BARREL_WEIGHTED])
+    pzart.write_build_icon(barrel, media / "textures" / "Item_BrineBarrel.png")
     # The mod list shows the cauldron steaming.
     pzart.write_mod_icon(tiles[CAULDRON_LOOKS["Steam"]], media.parent / "icon.png")
     if len(sys.argv) > 1:

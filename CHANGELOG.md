@@ -1,5 +1,22 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.83
+- **The Brine Barrel is Core's** (user, 2026-11-28; ROADMAP section 9, step c), Fruits and Vegetables' Kraut Barrel
+  moved as a refactor and renamed: nothing changes in play but the name. `BrineBarrel.lua` (the record
+  `tpBrineBarrel`, stages Empty / Packing / Fermenting / Ready / Spoiled / Brine, unpack, the seal and its kit: salt by
+  Uses, a cloth, a Plank and a Flat Stone, the press and Unseal, empty a spoiled one, the starter, draw, drain, pour,
+  the room to put back, the brine aging on its own once alone) with a registry: `BrineBarrel.kind{...}` for what a
+  barrel holds, its pieces, clock and brine (room left for Dairy's cheese soak, not built). `BrineBarrelWorld.lua`
+  (tracking, the last-seen place with fire places, as the Kraut Barrel had it; the cloth, board and stone, or the
+  kind's look), `BrineBarrelUI.lua` (the menu and Brine Barrel Info: the starter slot, the kind's cells, the brine
+  tank, the buttons; a kind's rows and pieces with `BrineBarrelUI.kind`, every text a word a mod may give:
+  `BrineBarrelUI.words`), action `TPBrineBarrel` (same durations), keep in place and doors free, the StationReport
+  line. The entity `TraditionalPreservationCore.Brine_Barrel` (same build), tiles 20-23 (the barrel and its weighted
+  overlay, `tools/brine_barrel_tiles.py`, pixel for pixel Fruits and Vegetables'), its build and station icons, its
+  names. Core's own words for a barrel with no mod giving any. test_brine_barrel.
+
+- Brine dragged onto the barrel's brine tank in Brine Barrel Info pours in, as Pour In Brine (empty or brine-only
+  barrel, the kind's brine only, until full; refused with the reason otherwise). `BrineBarrelUI.judgeBrine`.
 ## 0.1.82
 - **The Salting Tub is Core's** (user, 2026-11-28; ROADMAP section 9, step b), moved from Fish & Meat as a refactor:
   nothing changes in play. `SaltingTub.lua` (the record `tpSaltingTub`, stages, put / unpack / start / take / unseal,

@@ -1,8 +1,8 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.82)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.83)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
-TP Core is the mod every Traditional Preservation mod requires (Salt, Fish, Yeast, Vinegar, Dairy). It holds what they share: the weather record and the places a station can stand in, station tracking, popups and info windows, fluids that go off, seasoning a food after it is made, and the series' shared stations, the **Stone Hearth**, the **Forged Cauldron** fitted over it, the **Smokehouse** and the **Drying Cloth**. On its own it adds only those, and the cauldron's forge recipe.
+TP Core is the mod every Traditional Preservation mod requires (Salt, Fish, Yeast, Vinegar, Dairy). It holds what they share: the weather record and the places a station can stand in, station tracking, popups and info windows, fluids that go off, seasoning a food after it is made, and the series' shared stations, the **Stone Hearth**, the **Forged Cauldron** fitted over it, the **Smokehouse**, the **Drying Cloth**, the **Salting Tub** and the **Brine Barrel**. On its own it adds only those, and the cauldron's forge recipe.
 
 This file describes the mod as a player meets it. How to work on the code, the tests and the `tp` tool: `DEVGUIDE.md`.
 
@@ -110,6 +110,17 @@ Country Cure), as before. Everything is on its right-click menu and its **Saltin
 Unpack, salt and press it, take the cured pieces out, Unseal for the plank and stone back. A tub holding anything,
 or with its plank and stone on, can't be picked up. With no mod giving it anything to cure it can be built, but it
 takes nothing.
+
+## The Brine Barrel
+
+A standing barrel of about 50 L for keeping something under its brine, pressed down under a cloth, a plank and a flat
+stone (Build menu, Furniture, Carpentry 3: 6 planks, 10 nails, 4 twine; hammer and saw kept). It was Fruits and
+Vegetables' Kraut Barrel; it is TP Core's so other mods can use it too (ROADMAP section 9). What it holds, the mods
+give it: Fruits and Vegetables' sauerkraut and sauer turnips, as before. Everything is on its right-click menu and its
+**Brine Barrel Info** window: pack it, Unpack, Salt and Compress, take pieces out, Add Starter, Draw Starter, Drain
+Brine, Pour In Brine, Put Back, Unseal for the plank and stone back. Its time goes by the place it stands in, by a fire
+too. A barrel holding anything, brine included, or with its plank and stone on, can't be picked up. With no mod giving
+it anything it can be built, but it takes nothing.
 
 ## The Drying Cloth
 

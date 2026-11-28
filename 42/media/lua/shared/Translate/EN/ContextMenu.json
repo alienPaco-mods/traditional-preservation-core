@@ -35,5 +35,19 @@
   "ContextMenu_TraditionalPreservationCore_TubOne": "One",
   "ContextMenu_TraditionalPreservationCore_TubUnpack": "Unpack",
   "ContextMenu_TraditionalPreservationCore_TubTake": "Take Out (%1)",
-  "ContextMenu_TraditionalPreservationCore_TubUnseal": "Unseal"
+  "ContextMenu_TraditionalPreservationCore_TubUnseal": "Unseal",
+  "ContextMenu_TraditionalPreservationCore_BarrelInfo": "Brine Barrel Info",
+  "ContextMenu_TraditionalPreservationCore_BarrelOne": "One",
+  "ContextMenu_TraditionalPreservationCore_BarrelAll": "All (%1)",
+  "ContextMenu_TraditionalPreservationCore_BarrelUnpack": "Unpack the Barrel",
+  "ContextMenu_TraditionalPreservationCore_BarrelTake": "Take %1 (%2 left)",
+  "ContextMenu_TraditionalPreservationCore_BarrelEmpty": "Empty the Spoiled Barrel",
+  "ContextMenu_TraditionalPreservationCore_BarrelCompress": "Salt and Compress (%1 salt)",
+  "ContextMenu_TraditionalPreservationCore_BarrelAddStarter": "Add Starter (%1 L)",
+  "ContextMenu_TraditionalPreservationCore_BarrelDrawStarter": "Draw Starter (%1 L)",
+  "ContextMenu_TraditionalPreservationCore_BarrelDrainBrine": "Drain Brine (%1 L)",
+  "ContextMenu_TraditionalPreservationCore_BarrelPourBrine": "Pour In Brine",
+  "ContextMenu_TraditionalPreservationCore_BarrelPourFrom": "%1 (%2 L)",
+  "ContextMenu_TraditionalPreservationCore_BarrelPutBack": "Put Back %1",
+  "ContextMenu_TraditionalPreservationCore_BarrelUnseal": "Unseal"
 }

@@ -181,7 +181,7 @@ def starter_crock():
     return img
 
 
-def kraut_barrel():
+def brine_barrel():
     img, d = blank()
     stave_barrel(d, 18, 34, 110, 118, (58, 96))
     ln(d, [(36, 34), (92, 34)], LW - 2)                                    # the lid's boards
@@ -283,7 +283,7 @@ STATIONS = [
     ("SaltingTub", "Core", salting_tub), ("DryingFrame", "FishMeat", drying_frame),
     ("HangingBeam", "FishMeat", hanging_beam), ("Gantry", "FishMeat", gantry),
     ("CulturingPot", "Dairy", culturing_pot), ("StarterCultureCrock", "Dairy", starter_crock), ("Churn", "Dairy", churn), ("SettingPan", "Dairy", setting_pan),
-    ("KrautBarrel", "FruitVegetables", kraut_barrel), ("FermentingShelf", "Yeast", fermenting_shelf),
+    ("BrineBarrel", "Core", brine_barrel), ("FermentingShelf", "Yeast", fermenting_shelf),
     ("LeachingVat", "Salt", leaching_vat), ("MaltingFloor", "Vinegar", malting_floor),
     ("FermentationVessel", "Vinegar", fermentation_vessel), ("OrleansVinegarCask", "Vinegar", vinegar_cask),
 ]

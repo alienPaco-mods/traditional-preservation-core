@@ -1,0 +1,54 @@
+module TraditionalPreservationCore
+{
+    entity Brine_Barrel
+    {
+        /* No window: the batch lives in the barrel's movableData; pack, weigh down and take out from its right-click
+           menu, and its Info window shows how it is doing (BrineBarrel.lua, BrineBarrelUI.lua). What it holds, the mods
+           register: Fruits and Vegetables' kraut. TP Core's since 0.1.83 (Fruits and Vegetables' Kraut Barrel before),
+           as it was. */
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_BrineBarrel,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            isThumpable = false,
+            OnIsValid = TraditionalPreservationCore.doorFits,
+            face S
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_20,
+                }
+            }
+            face E
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_21,
+                }
+            }
+        }
+        /* Between the Salting Tub and the Vinegar Cask: a standing barrel of about 50 L. */
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureSmall,
+            time = 150,
+            SkillRequired = Woodwork:3,
+            xpAward = Woodwork:15,
+            category = Furniture,
+            Tags = Carpentry;Furniture,
+            Tooltip = Tooltip_craft_BrineBarrelDesc,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 1 tags[base:saw;base:smallsaw;base:crudesaw] mode:keep flags[MayDegradeLight],
+                item 6 [Base.Plank],
+                item 10 [Base.Nails],
+                item 4 [Base.Twine],
+            }
+        }
+    }
+}

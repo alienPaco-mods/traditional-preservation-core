@@ -280,7 +280,7 @@ def vinegar_cask():
 # Each station: its icon's name, the mod it belongs to, and its drawing.
 STATIONS = [
     ("DryingCloth", "Core", drying_cloth), ("StoneHearth", "Core", stone_hearth), ("Smokehouse", "Core", smokehouse),
-    ("SaltingTub", "FishMeat", salting_tub), ("DryingFrame", "FishMeat", drying_frame),
+    ("SaltingTub", "Core", salting_tub), ("DryingFrame", "FishMeat", drying_frame),
     ("HangingBeam", "FishMeat", hanging_beam), ("Gantry", "FishMeat", gantry),
     ("CulturingPot", "Dairy", culturing_pot), ("StarterCultureCrock", "Dairy", starter_crock), ("Churn", "Dairy", churn), ("SettingPan", "Dairy", setting_pan),
     ("KrautBarrel", "FruitVegetables", kraut_barrel), ("FermentingShelf", "Yeast", fermenting_shelf),

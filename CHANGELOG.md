@@ -1,5 +1,17 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.82
+- **The Salting Tub is Core's** (user, 2026-11-28; ROADMAP section 9, step b), moved from Fish & Meat as a refactor:
+  nothing changes in play. `SaltingTub.lua` (the record `tpSaltingTub`, stages, put / unpack / start / take / unseal,
+  the kit: salt by Uses, a Plank and a Flat Stone, Cooking XP 3 a piece) with a registry: `SaltingTub.kind{...}` for a
+  kind of batch and its start rows, `SaltingTub.joins(kindId, {...})` for another mod's item in a kind's batch (for
+  Dairy's stomach). `SaltingTubWorld.lua` (tracking, the place by `Weather.placeOf`, never a fire place; the board and
+  stones, or the kind's look), `SaltingTubUI.lua` (the menu and Salting Tub Info, every text a word a mod may give:
+  `SaltingTubUI.words`), action `TPSaltingTub` (put 50, unpack 150, start 250, take 40, unseal 100), keep in place and
+  doors free, the StationReport line. The entity `TraditionalPreservationCore.Salting_Tub` (same build), tiles 16-19
+  (the tub and its weighted overlay, `tools/salting_tub_tiles.py`, pixel for pixel Fish & Meat's), its build and
+  station icons, its names. Core's own words for a tub with no mod giving any. test_salting_tub.
+
 ## 0.1.81
 - **Brine is Core's** (user, 2026-11-28; ROADMAP section 9, step 1 of the two Core stations): the fluid `Brine` and its
   name moved here from Salt unchanged (`scripts/TraditionalPreservationCore_fluids.txt`, `Fluids.json`), so a mod can

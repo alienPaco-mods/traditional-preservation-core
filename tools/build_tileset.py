@@ -24,6 +24,7 @@ Usage: python3 tools/build_tileset.py [contact-sheet.png]
 Needs Pillow. Deterministic: a rerun with no change gives byte-identical files.
 """
 import math
+import os
 import random
 import sys
 from contextlib import contextmanager
@@ -38,6 +39,8 @@ from pzart import TILE_W, TILE_H, shrink  # noqa: E402
 from pzart import tint as shade  # noqa: E402
 
 MOD = "TraditionalPreservationCore"
+# The game's folder, for vanilla's art some tiles are drawn from (the Salting Tub's stones): TP_GAME, as tp has it.
+GAME = Path(os.environ.get("TP_GAME", Path.home() / ".local/share/Steam/steamapps/common/ProjectZomboid/projectzomboid"))
 NAME = "traditionalpreservationcore"
 TILESET = NAME + "_01"
 COLUMNS, ROWS = 8, 16
@@ -195,6 +198,9 @@ CHAMBER_PIECE_COLUMNS = [0, 1, 1]
 CHAMBER_SMOKE = CHAMBER_PIECES + len(CHAMBER_PIECE_KINDS) * 2
 # The Drying Cloth (cloth_art.py), one tile a face; what lies on it is each mod's own art.
 CLOTH = 100
+# The Salting Tub (salting_tub_tiles.py; Fish & Meat's until 0.1.82): the empty tub and its weighted overlay (the board
+# and stones), one tile a face. What shows in a tub being packed is the overlay of the mod whose batch it is.
+TUB, TUB_WEIGHTED = 16, 18
 SMOKE_LOOKS = ["Lit", "Banked"]
 HAM_A = -0.26             # across the front-left tile's end wall, between its corner and the door's post
 HAM_TOP = 98              # px up to the bone's knob; the nail is above it
@@ -1056,6 +1062,10 @@ for face_index, face in enumerate(FACES):
             TILE_PROPS[chamber_entry_index(kit_name, face_index, part)] = [("Facing", face)]
     for k in range(len(CHAMBER_PIECE_KINDS)):
         TILE_PROPS[CHAMBER_PIECES + face_index * len(CHAMBER_PIECE_KINDS) + k] = [("Facing", face)]
+    # As Fish & Meat had them: a GroupName links the facings, so a moved tub rotates.
+    TILE_PROPS[TUB + face_index] = [("BlocksPlacement", ""), ("CustomName", "Tub"), ("Facing", face), ("GroupName", "Salting"),
+                                    ("IsMoveAble", ""), ("PickUpWeight", "100"), ("solidtrans", "")]
+    TILE_PROPS[TUB_WEIGHTED + face_index] = [("Facing", face)]
     for look in range(len(SMOKE_LOOKS)):
         for col in range(2):
             TILE_PROPS[CHAMBER_SMOKE + (face_index * 2 + look) * 2 + col] = [("Facing", face)]
@@ -1289,6 +1299,9 @@ def lua_tiles():
         "BARE_LOOKS": BARE_LOOKS,
         "BARE_SPRITES": [prefix + str(base + offset) for base in BARE_LOOKS.values() for offset in range(len(FACES))],
         "BARE_GLOWS": BARE_GLOWS,
+        "TUB": TUB,
+        "TUB_WEIGHTED": TUB_WEIGHTED,
+        "TUB_SPRITES": [prefix + str(TUB + offset) for offset in range(len(FACES))],
         # The Smokehouse: the four tiles of each face (column by column, back row first), its stacks, the flue's
         # entry overlays (Pipe then Stones, each face, each row), the pieces by the door (ham, chicken, rabbit, each
         # face; which front tile each hangs on) and the vent's smoke (Lit, Banked, each face, each front tile).
@@ -1323,6 +1336,7 @@ def contact_sheet(tiles, path):
 
 
 def main():
+    import salting_tub_tiles as salting_tub
     import smokehouse_tiles as shed  # it imports this file for the shared painters, so only once this one is loaded
     media = Path(__file__).resolve().parent.parent / "42" / "media"
     pzart.write_lua_tiles(media, MOD, lua_tiles(), "tools/build_tileset.py")
@@ -1348,6 +1362,9 @@ def main():
     (media / "texturepacks").mkdir(parents=True, exist_ok=True)
     for face, name in enumerate(FACES):
         tiles[CLOTH + face] = cloth_art.paint_cloth(name)
+    stone = salting_tub.boulder(GAME)
+    for face, name in enumerate(FACES):
+        tiles[TUB + face], tiles[TUB_WEIGHTED + face] = salting_tub.tub_tiles(face, name, stone)
     pzart.write_pack(media / "texturepacks" / f"{NAME}.pack", tiles, NAME, TILESET, PAGE_SIZE)
     pzart.write_tiles(media / f"{NAME}.tiles", [(TILESET, COLUMNS, ROWS)], TILE_PROPS)
     # The Drying Cloth lies flat as a rug: a character standing on it is drawn over it (user, session 77).
@@ -1369,6 +1386,9 @@ def main():
         pzart.write_build_icon(icon, media / "textures" / f"Item_TPStoneHearth{kind}.png", MENU_ICON)
     pzart.write_build_icon(chamber_icon(shed), media / "textures" / "Item_SmokehouseChamber.png")
     pzart.write_build_icon(tiles[CLOTH], media / "textures" / "Item_TPDryingCloth.png")
+    tub = tiles[TUB].copy()
+    tub.alpha_composite(tiles[TUB_WEIGHTED])
+    pzart.write_build_icon(tub, media / "textures" / "Item_SaltingTub.png")
     # The mod list shows the cauldron steaming.
     pzart.write_mod_icon(tiles[CAULDRON_LOOKS["Steam"]], media.parent / "icon.png")
     if len(sys.argv) > 1:

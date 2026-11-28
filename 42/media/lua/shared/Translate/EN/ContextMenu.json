@@ -27,5 +27,13 @@
   "ContextMenu_TraditionalPreservationCore_SpreadCloth": "Spread Drying Cloth",
   "ContextMenu_TraditionalPreservationCore_PickUpCloth": "Pick Up Drying Cloth",
   "ContextMenu_TraditionalPreservationCore_LookForClay": "Look for Clay",
-  "ContextMenu_TraditionalPreservationCore_StirInSalt": "Stir In Salt"
+  "ContextMenu_TraditionalPreservationCore_StirInSalt": "Stir In Salt",
+  "ContextMenu_TraditionalPreservationCore_TubInfo": "Salting Tub Info",
+  "ContextMenu_TraditionalPreservationCore_TubPut": "Put %1 in the Tub",
+  "ContextMenu_TraditionalPreservationCore_TubPutNothing": "Put in the Tub",
+  "ContextMenu_TraditionalPreservationCore_TubAll": "All (%1)",
+  "ContextMenu_TraditionalPreservationCore_TubOne": "One",
+  "ContextMenu_TraditionalPreservationCore_TubUnpack": "Unpack",
+  "ContextMenu_TraditionalPreservationCore_TubTake": "Take Out (%1)",
+  "ContextMenu_TraditionalPreservationCore_TubUnseal": "Unseal"
 }

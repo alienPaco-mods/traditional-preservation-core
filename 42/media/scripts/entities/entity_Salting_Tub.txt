@@ -1,0 +1,52 @@
+module TraditionalPreservationCore
+{
+    entity Salting_Tub
+    {
+        /* No window: the batch lives in the tub's movableData; put in, salt and take out from its right-click menu, and
+           its Info window shows how it is doing (SaltingTub.lua, SaltingTubUI.lua). What it cures, the mods register:
+           Fish & Meat's fish and meat. TP Core's since 0.1.82 (Fish & Meat's before), as it was. */
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_SaltingTub,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            OnIsValid = TraditionalPreservationCore.doorFits,
+            isThumpable = false,
+            face S
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_16,
+                }
+            }
+            face E
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_17,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureSmall,
+            time = 100,
+            SkillRequired = Woodwork:2,
+            xpAward = Woodwork:10,
+            category = Furniture,
+            Tags = Carpentry;Furniture,
+            Tooltip = Tooltip_craft_saltingTubDesc,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 1 tags[base:saw;base:smallsaw;base:crudesaw] mode:keep flags[MayDegradeLight],
+                item 4 [Base.Plank],
+                item 6 [Base.Nails],
+                item 2 [Base.Twine],
+            }
+        }
+    }
+}

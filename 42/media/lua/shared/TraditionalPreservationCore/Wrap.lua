@@ -1,6 +1,7 @@
 -- Traditional Preservation core: every wrap of a vanilla function goes through here, once for all TP mods.
 --   Wrap.method(owner, name, handler)  owner is the global's name ("ISToolTipInv"), or a path to a table in one
---                                      ("Fishing.Utils"); handler(vanilla, ...) gets the
+--                                      ("Fishing.Utils"), or "_G" for a bare global function
+--                                      ("setAnimalBodyData"); handler(vanilla, ...) gets the
 --                                      call's own arguments (self first for a method) and calls vanilla(...) itself
 -- Two things keep TP out of other mods' way:
 -- - Late: a wrap goes in once every mod's Lua has loaded (OnGameStart; a dedicated server has no OnGameStart, so
@@ -51,8 +52,10 @@ local function guarded(where, vanilla, wrap)
     end
 end
 
--- The table an owner names: a global, or a path through globals' tables ("Fishing.Utils"); nil if any step is missing.
+-- The table an owner names: a global, a path through globals' tables ("Fishing.Utils"), or the globals themselves
+-- ("_G", for a bare global function); nil if any step is missing.
 local function ownerTable(path)
+    if path == "_G" then return _G end
     local owner = _G
     for step in string.gmatch(path, "[^%.]+") do
         if type(owner) ~= "table" then return nil end

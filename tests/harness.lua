@@ -43,7 +43,7 @@ H.VANILLA = {
     "Entity/TimedActions/ISHandcraftAction", "TimedActions/ISEatFoodAction", "Fluids/ISFluidTransferAction",
     "Entity/ISUI/CraftRecipe/ISWidgetInput", "TimedActions/Animals/ISGatherBloodFromAnimal",
     "Entity/TimedActions/ISItemSlotRemoveAction", "TimedActions/ISInventoryTransferAction", "TimedActions/ISDrinkFluidAction",
-    "Items/ProceduralDistributions", "ISUI/ISToolTipInv",
+    "Items/ProceduralDistributions", "ISUI/ISToolTipInv", "Definitions/animal/ButcheringUtil",
 }
 
 function H.preloadVanilla()
@@ -201,7 +201,8 @@ function H.player(at)
     local player = { given = {} }
     -- What AddItem gives back takes the setters a console calls on a new item.
     local function given(fullType)
-        return { fullType = fullType, setBurnt = function(self, burnt) self.burnt = burnt end }
+        return { fullType = fullType, modData = {}, setBurnt = function(self, burnt) self.burnt = burnt end,
+            getModData = function(self) return self.modData end }
     end
     local inventory = { AddItem = function(_, fullType) table.insert(player.given, fullType) return given(fullType) end }
     function player:getInventory() return inventory end

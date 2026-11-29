@@ -27,7 +27,8 @@ SaltingTub.WEIGHTED = Tiles.TUB_WEIGHTED
 -- The kinds, in the order registered, and by id; each method (start row) by its id.
 local KINDS, KIND_BY_ID, METHOD_BY_ID = {}, {}, {}
 
--- Registers a kind of batch. kind: { id (the batch's kind, saved in tub.kind), capacity = { weight, pieces },
+-- Registers a kind of batch. kind: { id (the batch's kind, saved in tub.kind), owner (the mod's name, optional: its
+-- kinds' start rows show together on a tub of any of them; the id when not given), capacity = { weight, pieces },
 -- pattern (its cells' texture in the window, optional), takes(item) (true for an item of this kind), listed(item)
 -- (optional: false keeps a carried item out of the menu's rows), refusal(item) (why it can't go in any tub, a word, or nil),
 -- packedWeight(item) (what it weighs in the tub), piece(item, hour) (its record: tubWeight, salt and anything the kind
@@ -49,6 +50,7 @@ function SaltingTub.kind(kind)
         METHOD_BY_ID[method.id] = method
     end
     kind.joins = {}
+    kind.owner = kind.owner or kind.id
     table.insert(KINDS, kind)
     KIND_BY_ID[kind.id] = kind
     return kind
@@ -56,7 +58,10 @@ end
 
 -- Lets another mod's item into a kind's batch (Dairy's stomach in a batch of meat): join { id, takes(item),
 -- refusal(item), packedWeight(item), piece(item, hour) (with what the kind's rules read off a piece: its timing),
--- unpacked(piece), output(taken, now) }. Its pieces cure with the kind's, by the kind's clock; the longest sets the time.
+-- unpacked(piece), output(taken, now), kind (optional: the id of the joining mod's own kind, whose piece record is the
+-- same), methods (optional: the start rows it cures under, by id; any other refuses with methodRefusal, a word) }. Its pieces cure with the kind's, by the kind's clock; the longest sets the time. A join that names its own
+-- kind lets a batch of that kind still packing become this kind's when one of this kind's pieces goes in: a tub of
+-- stomachs takes a steak, and the stomachs join the meat.
 function SaltingTub.joins(kindId, join)
     local kind = KIND_BY_ID[kindId]
     assert(kind, "SaltingTub.joins: no kind " .. tostring(kindId))
@@ -87,13 +92,39 @@ function SaltingTub.methods()
 end
 
 -- The kind that takes an item and, when it comes in through another mod (SaltingTub.joins), that join; nil if none.
-function SaltingTub.kindFor(item)
+-- kindId (a tub's batch) is asked first, so an item joins the batch already in; then a kind that takes it as its own
+-- comes before one it only joins (Dairy's stomach starts its own batch in an empty tub, and joins a tub of meat).
+function SaltingTub.kindFor(item, kindId)
+    local preferred = kindId and KIND_BY_ID[kindId]
+    if preferred then
+        if preferred.takes(item) then return preferred end
+        for _, join in ipairs(preferred.joins) do
+            if join.takes(item) then return preferred, join end
+        end
+    end
     for _, kind in ipairs(KINDS) do
         if kind.takes(item) then return kind end
+    end
+    for _, kind in ipairs(KINDS) do
         for _, join in ipairs(kind.joins) do
             if join.takes(item) then return kind, join end
         end
     end
+end
+
+-- The join of kind (an id) that takes over a packing batch of kindId (SaltingTub.joins' kind), or nil.
+local function takeover(kindId, batchId)
+    local kind = KIND_BY_ID[kindId]
+    if not kind or not batchId then return nil end
+    for _, join in ipairs(kind.joins) do
+        if join.kind == batchId then return join end
+    end
+end
+
+-- Whether a piece of kindId can't go in a batch of batchId (nil: an empty tub): another kind, unless it takes the
+-- batch over.
+function SaltingTub.mixed(batchId, kindId)
+    return batchId ~= nil and batchId ~= kindId and not takeover(kindId, batchId)
 end
 
 -- What a piece is to the rules that read it: its kind's own handling, or its join's.
@@ -144,8 +175,9 @@ function SaltingTub.hasRoom(total, inTub, weight)
 end
 
 -- Why this item can't go in any tub, or nil: "NotForTub" (no kind takes it), or its kind's (or join's) own word.
-function SaltingTub.itemRefusal(item)
-    local kind, join = SaltingTub.kindFor(item)
+-- kindId: the tub's batch, as SaltingTub.kindFor.
+function SaltingTub.itemRefusal(item, kindId)
+    local kind, join = SaltingTub.kindFor(item, kindId)
     if not kind then return "NotForTub" end
     return (join or kind).refusal(item)
 end
@@ -163,7 +195,7 @@ function SaltingTub.refusal(tub, kindId, weight)
     local stage = SaltingTub.stage(tub)
     if stage ~= SaltingTub.EMPTY and stage ~= SaltingTub.PACKING then return "Busy" end
     if SaltingTub.pressed(tub) then return "Pressed" end
-    if tub.kind and tub.kind ~= kindId then return "Mixed" end
+    if SaltingTub.mixed(tub.kind, kindId) then return "Mixed" end
     local capacity = SaltingTub.capacity(tub, kindId)
     if SaltingTub.count(tub) >= capacity.pieces or not SaltingTub.hasRoom(capacity.weight, SaltingTub.weight(tub), weight) then
         return "Full"
@@ -173,21 +205,32 @@ end
 
 -- Why this item can't go in this tub now, or nil: its own refusal, then the tub's.
 function SaltingTub.putRefusal(tub, item)
-    local refused = SaltingTub.itemRefusal(item)
+    local refused = SaltingTub.itemRefusal(item, tub.kind)
     if refused then return refused end
-    local kind, join = SaltingTub.kindFor(item)
+    local kind, join = SaltingTub.kindFor(item, tub.kind)
     return SaltingTub.refusal(tub, kind.id, (join or kind).packedWeight(item))
+        or SaltingTub.cureRefusal(tub, { SaltingTub.piece(item, SaltingTub.now(), tub.kind) })
+end
+
+-- The hour a piece goes in, as the tub's action reads it.
+function SaltingTub.now()
+    return getGameTime():getWorldAgeHours()
 end
 
 -- An item as the tub keeps it: its kind's (or join's) record, with its kind, the hour it went in and its age.
-function SaltingTub.piece(item, hour)
-    local kind, join = SaltingTub.kindFor(item)
+-- kindId: the tub's batch, as SaltingTub.kindFor.
+function SaltingTub.piece(item, hour, kindId)
+    local kind, join = SaltingTub.kindFor(item, kindId)
     local piece = (join or kind).piece(item, hour)
     piece.kind, piece.joined, piece.hour, piece.age = kind.id, join and join.id or nil, piece.hour or hour, piece.age or item:getAge()
     return piece
 end
 
 function SaltingTub.put(tub, piece)
+    local join = tub.kind ~= piece.kind and takeover(piece.kind, tub.kind)
+    for _, packed in ipairs(join and tub.pieces or {}) do
+        packed.kind, packed.joined = piece.kind, join.id
+    end
     tub.stage, tub.kind = SaltingTub.PACKING, piece.kind
     tub.pieces = tub.pieces or {}
     table.insert(tub.pieces, piece)
@@ -235,14 +278,48 @@ end
 
 -- Why a start row can't start, or nil: "Busy", "Empty", "WrongKind", the method's own word, "NoSalt", "NoBoard",
 -- "NoStone". methodId: a start row's id; have: what the player has in reach { salt = uses, board, stone }.
+-- A start row's own rules on what is packed: its kind's (a leg takes only the long cure), then each joined piece's
+-- (a stomach takes Corn the Meat only). A word, or nil.
+local function methodRule(tub, method)
+    local own = method.startRefusal and method.startRefusal(tub)
+    if own then return own end
+    local kind = KIND_BY_ID[tub.kind]
+    for _, piece in ipairs(tub.pieces or {}) do
+        local join = piece.joined and handler(kind, piece)
+        if join and join.methods and not join.methods[method.id] then return join.methodRefusal or "WrongKind" end
+    end
+end
+
+-- "NoCure" when, with these new pieces (records, SaltingTub.piece) in, no start row of the batch could start: a
+-- stomach, which takes Corn the Meat only, never goes in with a leg, which takes only the long cure. Else nil.
+function SaltingTub.cureRefusal(tub, pieces)
+    local last = pieces[#pieces]
+    if not last then return nil end
+    -- The batch as put would leave it: the last piece's kind, every other kind's piece joined to it (a takeover).
+    local batch = { kind = last.kind, pieces = {} }
+    local function add(piece)
+        local copy = {}
+        for key, value in pairs(piece) do copy[key] = value end
+        local join = copy.kind ~= last.kind and takeover(last.kind, copy.kind)
+        if join then copy.kind, copy.joined = last.kind, join.id end
+        table.insert(batch.pieces, copy)
+    end
+    for _, piece in ipairs(tub.pieces or {}) do add(piece) end
+    for _, piece in ipairs(pieces) do add(piece) end
+    for _, method in ipairs(KIND_BY_ID[batch.kind].methods) do
+        if not methodRule(batch, method) then return nil end
+    end
+    return "NoCure"
+end
+
 function SaltingTub.startRefusal(tub, methodId, have)
     local stage = SaltingTub.stage(tub)
     if stage == SaltingTub.EMPTY then return "Empty" end
     if stage ~= SaltingTub.PACKING then return "Busy" end
     local method = METHOD_BY_ID[methodId]
     if not method or method.kind ~= tub.kind then return "WrongKind" end
-    local own = method.startRefusal and method.startRefusal(tub)
-    if own then return own end
+    local rule = methodRule(tub, method)
+    if rule then return rule end
     if (have.salt or 0) < SaltingTub.salt(tub) then return "NoSalt" end
     if not have.board then return "NoBoard" end
     if not have.stone then return "NoStone" end

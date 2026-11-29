@@ -69,7 +69,7 @@ function TPSaltingTub:complete()
     local now = getGameTime():getWorldAgeHours()
     if self.mode == "put" then
         if inInventory(self, self.item) and SaltingTub.putRefusal(tub, self.item) == nil then
-            SaltingTub.put(tub, SaltingTub.piece(self.item, now))
+            SaltingTub.put(tub, SaltingTub.piece(self.item, now, tub.kind))
             Action.removeItem(self.item)
         end
     elseif self.mode == "unpack" then

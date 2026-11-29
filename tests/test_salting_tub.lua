@@ -119,6 +119,49 @@ check("a joined piece comes out as its join makes it; the last empties the tub, 
 check("a tub emptied with its press on takes nothing new", SaltingTub.refusal({ press = true }, "roots", 1) == "Pressed")
 check("a tub started before the press was recorded has it on", SaltingTub.pressed({ stage = "Done" }))
 
+-- A second mod's kind takes as its own an item it also joins to the first's (Dairy's stomach: its own batch, or in
+-- a batch of meat): an empty tub starts the item's own kind, a tub of the first kind takes it as a join.
+SaltingTub.kind({ id = "bulbs", capacity = { weight = 5, pieces = 3 }, takes = function(thing) return thing.fullType == "Other.Bulb" end,
+    refusal = function() return nil end, packedWeight = function(thing) return thing.weight end,
+    piece = function(thing) return { tubWeight = thing.weight, salt = 1 } end, unpacked = function(piece) return piece end,
+    methods = { { id = "pickle", cured = "Other.Pickled", hours = function() return 1 end } }, start = function() end,
+    update = function() return true end, output = function(taken) return taken.piece end })
+local ownKind = SaltingTub.kindFor(bulb)
+local inRoots, asJoin = SaltingTub.kindFor(bulb, "roots")
+check("its own kind before a join, the tub's batch first", ownKind.id == "bulbs" and inRoots == kind and asJoin.id == "bulb")
+local rootsTub = {}
+SaltingTub.put(rootsTub, SaltingTub.piece(item("Mod.Root", 1), 100))
+check("a tub of roots takes the bulb as a join", SaltingTub.putRefusal(rootsTub, bulb) == nil
+    and SaltingTub.piece(bulb, 100, rootsTub.kind).joined == "bulb")
+local bulbTub = {}
+SaltingTub.put(bulbTub, SaltingTub.piece(bulb, 100))
+check("an empty tub starts a batch of bulbs", bulbTub.kind == "bulbs" and bulbTub.pieces[1].joined == nil
+    and SaltingTub.putRefusal(bulbTub, item("Mod.Root", 1)) == "Mixed")
+
+-- A join that names its own kind: a packing batch of that kind becomes the joined kind's when one of its pieces goes in.
+SaltingTub.kind({ id = "herbs", capacity = { weight = 5, pieces = 3 }, takes = function(thing) return thing.fullType == "Other.Herb" end,
+    refusal = function() return nil end, packedWeight = function(thing) return thing.weight end,
+    piece = function(thing) return { tubWeight = thing.weight, salt = 1 } end, unpacked = function(piece) return piece end,
+    methods = { { id = "dryHerbs", cured = "Other.Dried", hours = function() return 1 end } }, start = function() end,
+    update = function() return true end, output = function(taken) return taken.piece end })
+SaltingTub.joins("roots", { id = "herb", kind = "herbs", takes = function(thing) return thing.fullType == "Other.Herb" end,
+    refusal = function() return nil end, packedWeight = function(thing) return thing.weight end,
+    piece = function(thing) return { tubWeight = thing.weight, salt = 1 } end, unpacked = function(piece) return piece end,
+    output = function(taken) return taken.piece end })
+local herbTub = {}
+SaltingTub.put(herbTub, SaltingTub.piece(item("Other.Herb", 1), 100))
+check("a tub of herbs takes a root: the join names its kind", herbTub.kind == "herbs"
+    and SaltingTub.putRefusal(herbTub, item("Mod.Root", 1)) == nil)
+SaltingTub.put(herbTub, SaltingTub.piece(item("Mod.Root", 1), 101, herbTub.kind))
+check("and becomes a batch of roots, the herb joined", herbTub.kind == "roots" and herbTub.pieces[1].kind == "roots"
+    and herbTub.pieces[1].joined == "herb" and herbTub.pieces[2].joined == nil)
+check("a kind with no such join is still Mixed", SaltingTub.putRefusal(bulbTub, item("Other.Herb", 1)) == "Mixed")
+check("kinds keep their mod: the owner defaults to the id", SaltingTub.kindOf("herbs").owner == "herbs")
+check("a piece no start row could take with the batch is NoCure", SaltingTub.cureRefusal({ kind = "roots", pieces = {} },
+    { { kind = "roots" } }) == nil)
+check("the drag asks the same rule", not SaltingTub.mixed("herbs", "roots") and SaltingTub.mixed("roots", "herbs")
+    and SaltingTub.mixed("bulbs", "herbs") and not SaltingTub.mixed(nil, "herbs"))
+
 -- The world: tracked by its sprites, the board and stone while it cures or holds cured pieces, the kind's look
 -- while packing, nothing when empty.
 local loaders = {}

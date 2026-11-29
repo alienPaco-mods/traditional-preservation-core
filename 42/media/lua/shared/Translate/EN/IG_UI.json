@@ -230,6 +230,7 @@
   "IGUI_TraditionalPreservationCore_TubNotPressed": "Nothing is on it.",
   "IGUI_TraditionalPreservationCore_TubCuring": "Not while it cures: the press keeps what is in it under the salt.",
   "IGUI_TraditionalPreservationCore_TubMixed": "A tub salts one kind of batch at a time",
+  "IGUI_TraditionalPreservationCore_TubNoCure": "No cure could salt this with what is already in the tub",
   "IGUI_TraditionalPreservationCore_TubFull": "It can't take that much",
   "IGUI_TraditionalPreservationCore_TubEmpty": "Put something in first",
   "IGUI_TraditionalPreservationCore_TubWrongKind": "Not for what is in the tub",

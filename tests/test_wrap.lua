@@ -77,6 +77,11 @@ fail = nil
 check("a working handler is the same in debug mode", Bag.put(1, 2) == 30)
 debug = false
 
+-- A bare global function: owner "_G" (vanilla's setAnimalBodyData)
+function bareGlobal(x) return "vanilla " .. x end
+Wrap.method("_G", "bareGlobal", function(vanilla, x) return "tp(" .. vanilla(x) .. ")" end)
+check("a bare global wraps with owner _G", bareGlobal("a") == "tp(vanilla a)" and Wrap.applied("_G", "bareGlobal"))
+
 -- A dedicated server wraps on OnGameBoot
 package.loaded["TraditionalPreservationCore/Wrap"] = nil
 H.installEvents()

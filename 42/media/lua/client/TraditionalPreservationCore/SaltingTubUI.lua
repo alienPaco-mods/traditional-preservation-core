@@ -46,8 +46,25 @@ function SaltingTubUI.words(words)
     for name, word in pairs(words) do WORDS[name] = word end
 end
 
--- A kind's or a start row's word: its prefix, "_", its id; or, given as a table, the id's own key.
+-- A kind's or a start row's own words, by its id ({ holdsName = key, ... }, { start = key, ... }): asked before
+-- WORDS, so a second mod's kind on the tub keeps its words whoever gave WORDS (Dairy's stomach beside Fish & Meat's).
+local OWN_WORDS = {}
+function SaltingTubUI.kindWords(id, words)
+    OWN_WORDS[id] = OWN_WORDS[id] or {}
+    for name, word in pairs(words) do OWN_WORDS[id][name] = word end
+end
+
+-- Refusal words a kind gives the keys of (its own refusals: { word = key }), asked before WORDS.refusal.
+local OWN_REFUSALS = {}
+function SaltingTubUI.refusalWords(keys)
+    for word, key in pairs(keys) do OWN_REFUSALS[word] = key end
+end
+
+-- A kind's or a start row's word: its own (SaltingTubUI.kindWords), else its prefix, "_", its id; or, given as a
+-- table, the id's own key.
 local function wordOf(name, id)
+    local own = OWN_WORDS[id]
+    if own and own[name] then return own[name] end
     local word = WORDS[name]
     if type(word) == "table" then return word[id] end
     return word .. "_" .. id
@@ -60,6 +77,7 @@ local function iconOf(fullType)
 end
 
 local function refusalText(refusal, tub)
+    if OWN_REFUSALS[refusal] then return UI.say(OWN_REFUSALS[refusal], SaltingTub.salt(tub)) end
     return WORDS.refusal(refusal, tub)
 end
 
@@ -115,18 +133,18 @@ local function piecesByType(playerObj)
     return order
 end
 
--- An item's kind id and the weight it takes in a tub.
-local function kindAndWeight(item)
-    local kind, join = SaltingTub.kindFor(item)
+-- An item's kind id and the weight it takes in a tub (whose batch is kindId, or nil).
+local function kindAndWeight(item, kindId)
+    local kind, join = SaltingTub.kindFor(item, kindId)
     return kind.id, (join or kind).packedWeight(item)
 end
 
 -- As many of these as the tub takes now, in order: by count and weight.
 local function fitting(tub, pieces)
     local count, weight, fit = SaltingTub.count(tub), SaltingTub.weight(tub), {}
-    local capacity = capacityOf(tub, (kindAndWeight(pieces[1])))
+    local capacity = capacityOf(tub, (kindAndWeight(pieces[1], tub.kind)))
     for _, item in ipairs(pieces) do
-        local _, itemWeight = kindAndWeight(item)
+        local _, itemWeight = kindAndWeight(item, tub.kind)
         if count >= capacity.pieces then break end
         if SaltingTub.hasRoom(capacity.weight, weight, itemWeight) then
             table.insert(fit, item)
@@ -142,7 +160,8 @@ local function addPutRow(menu, playerObj, station, tub, row)
     local option = menu:addOption(label)
     option.iconTexture = iconOf(row.fullType)
     if #row.pieces == 0 then return refuse(option, refusalText(row.refused[1], tub)) end
-    local refusal = SaltingTub.refusal(tub, kindAndWeight(row.pieces[1]))
+    local refusal = SaltingTub.refusal(tub, kindAndWeight(row.pieces[1], tub.kind))
+        or SaltingTub.cureRefusal(tub, { SaltingTub.piece(row.pieces[1], SaltingTub.now(), tub.kind) })
     if refusal then return refuse(option, refusalText(refusal, tub)) end
     local fit = fitting(tub, row.pieces)
     local sub = menu:getNew(menu)
@@ -166,16 +185,27 @@ local function onStart(playerObj, station, method, kit)
     queue(playerObj, station, "start", nil, { kit.board, kit.stone }, method)
 end
 
+-- The start rows a tub's menu lists: every kind's on an empty tub, else those of the mod whose batch it is (another
+-- mod's rows would only stand there in red).
+local function shownMethod(tub, method)
+    if not tub.kind then return true end
+    local batch, kind = SaltingTub.kindOf(tub.kind), SaltingTub.kindOf(method.kind)
+    return batch == nil or kind == nil or batch.owner == kind.owner
+end
+SaltingTubUI.shownMethod = shownMethod
+
 local function addStartRows(menu, playerObj, station, tub)
     local kit = startKit(playerObj)
     for _, method in ipairs(SaltingTub.methods()) do
-        local option = menu:addOption(say(wordOf("start", method.id), SaltingTub.salt(tub)), playerObj, onStart, station, method.id, kit)
-        option.iconTexture = iconOf(method.cured)
-        local refusal = SaltingTub.startRefusal(tub, method.id, kit)
-        if refusal then
-            refuse(option, refusalText(refusal, tub))
-        else
-            tooltipFor(option, say(wordOf("startHelp", method.id), UI.hoursText(SaltingTub.hours(tub, method.id))))
+        if shownMethod(tub, method) then
+            local option = menu:addOption(say(wordOf("start", method.id), SaltingTub.salt(tub)), playerObj, onStart, station, method.id, kit)
+            option.iconTexture = iconOf(method.cured)
+            local refusal = SaltingTub.startRefusal(tub, method.id, kit)
+            if refusal then
+                refuse(option, refusalText(refusal, tub))
+            else
+                tooltipFor(option, say(wordOf("startHelp", method.id), UI.hoursText(SaltingTub.hours(tub, method.id))))
+            end
         end
     end
 end
@@ -317,15 +347,22 @@ function SaltingTubUI.judgeDrop(tub, items)
     local stage = SaltingTub.stage(tub)
     local kind, count, weight = tub.kind, SaltingTub.count(tub), SaltingTub.weight(tub)
     local refusal
+    local added, now = {}, SaltingTub.now()
     for _, item in ipairs(items) do
         local why = (stage ~= SaltingTub.EMPTY and stage ~= SaltingTub.PACKING) and "Busy"
-            or SaltingTub.pressed(tub) and "Pressed" or SaltingTub.itemRefusal(item)
+            or SaltingTub.pressed(tub) and "Pressed" or SaltingTub.itemRefusal(item, kind)
         local itemKind, itemWeight = nil, 0
         if not why then
-            itemKind, itemWeight = kindAndWeight(item)
+            itemKind, itemWeight = kindAndWeight(item, kind)
             local capacity = capacityOf(tub, itemKind)
-            if kind and kind ~= itemKind then why = "Mixed"
+            if SaltingTub.mixed(kind, itemKind) then why = "Mixed"
             elseif count >= capacity.pieces or not SaltingTub.hasRoom(capacity.weight, weight, itemWeight) then why = "Full" end
+        end
+        local piece = not why and SaltingTub.piece(item, now, kind)
+        if piece then
+            table.insert(added, piece)
+            why = SaltingTub.cureRefusal(tub, added)
+            if why then table.remove(added) end
         end
         if why then
             refusal = refusal or why

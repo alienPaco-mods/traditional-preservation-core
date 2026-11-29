@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.83)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.84)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -106,7 +106,7 @@ Core's, so every TP mod can smoke in it (Fish & Meat's fish and meat, and later 
 A wide coopered tub for packing things in salt under a plank and a flat stone (Build menu, Furniture, Carpentry 2: 4
 planks, 6 nails, 2 twine; hammer and saw kept). It was Fish & Meat's; it is TP Core's so other mods can cure in it
 too (ROADMAP section 9). What it cures, the mods give it: Fish & Meat's fish and meat (Cure Fish, Corn the Meat,
-Country Cure), as before. Everything is on its right-click menu and its **Salting Tub Info** window: put pieces in,
+Country Cure), as before, and Dairy's calf and lamb stomachs (Salt the Stomachs, or in a batch of meat). Everything is on its right-click menu and its **Salting Tub Info** window: put pieces in,
 Unpack, salt and press it, take the cured pieces out, Unseal for the plank and stone back. A tub holding anything,
 or with its plank and stone on, can't be picked up. With no mod giving it anything to cure it can be built, but it
 takes nothing.

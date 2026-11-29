@@ -1,5 +1,24 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.84
+- `Wrap.method("_G", name, handler)` wraps a bare global function (for Dairy's wrap of vanilla's
+  `setAnimalBodyData`, which notes a calf's or lamb's age at slaughter).
+- The Salting Tub with a second mod's kind on it (Dairy's stomach beside Fish & Meat's fish and meat):
+  `SaltingTub.kindFor(item, kindId)` asks the tub's batch first, then a kind that takes the item as its own, then one
+  it only joins, so a stomach starts its own batch in an empty tub and joins a tub of meat (`itemRefusal`, `piece`
+  and the menu, drag and action pass the tub's kind). `SaltingTubUI.kindWords(id, words)` gives a kind or start row
+  its own words, and `SaltingTubUI.refusalWords` its refusals, asked before the words a mod set for the whole tub.
+  Nothing changes for Fish & Meat's tub on its own. test_salting_tub, test_wrap.
+- The test harness stands in for vanilla's `Definitions/animal/ButcheringUtil`, and a given item takes modData.
+
+- A join may name its own kind (`SaltingTub.joins` `kind`): a packing batch of that kind becomes the joining kind's
+  when one of its own pieces goes in, the pieces already in joined (a tub of stomachs takes a steak and turns meat).
+- A join may list the start rows it cures under (`SaltingTub.joins` `methods`, `methodRefusal`): any other row is
+  refused with its word while one of its pieces is in (Dairy's stomach: Corn the Meat only).
+- Kinds name their mod (`SaltingTub.kind` `owner`): a tub with a batch lists only its mod's start rows; an empty tub
+  lists every row. `SaltingTubUI.kindWords` adds to a row's words instead of replacing them.
+- A piece no start row could take with the batch is refused, `NoCure` (`SaltingTub.cureRefusal`), in the menu, the
+  drag and the action: Dairy's stomach and a Leg of Pork never share a tub.
 ## 0.1.83
 - **The Brine Barrel is Core's** (user, 2026-11-28; ROADMAP section 9, step c), Fruits and Vegetables' Kraut Barrel
   moved as a refactor and renamed: nothing changes in play but the name. `BrineBarrel.lua` (the record
@@ -14,9 +33,9 @@
   line. The entity `TraditionalPreservationCore.Brine_Barrel` (same build), tiles 20-23 (the barrel and its weighted
   overlay, `tools/brine_barrel_tiles.py`, pixel for pixel Fruits and Vegetables'), its build and station icons, its
   names. Core's own words for a barrel with no mod giving any. test_brine_barrel.
-
 - Brine dragged onto the barrel's brine tank in Brine Barrel Info pours in, as Pour In Brine (empty or brine-only
   barrel, the kind's brine only, until full; refused with the reason otherwise). `BrineBarrelUI.judgeBrine`.
+
 ## 0.1.82
 - **The Salting Tub is Core's** (user, 2026-11-28; ROADMAP section 9, step b), moved from Fish & Meat as a refactor:
   nothing changes in play. `SaltingTub.lua` (the record `tpSaltingTub`, stages, put / unpack / start / take / unseal,

@@ -10,7 +10,8 @@
 -- A window doesn't make one itself: InfoWindow:pieceList(y, label, rows) draws it in the window's flow.
 -- rows is a list of { icon (Texture or nil), name, warning (finished text, or nil), share (0 to 1), colour { r, g, b },
 -- text (in the bar), note (text under the bar, or nil), order (sort key, share if nil), tab (its process's tab name, or nil: All only),
--- tabOrder (the tabs' order, lowest first; the first row's order among equals), popup (function(tooltip), or nil) }.
+-- tabOrder (the tabs' order, lowest first; the first row's order among equals), popup (function(tooltip), or nil),
+-- menu (function(context), or nil: a right click on the row opens it, as the window's drop targets do) }.
 -- A window builds a new rows table in refresh; the list lays it out again only when the table or the tab changes.
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISComboBox"
@@ -207,6 +208,17 @@ end
 function PieceList:onMouseDown(x, y)
 end
 
+-- A right click on a row opens its menu (row.menu), if it has one.
+function PieceList:onRightMouseUp(x, y)
+    if self:isMouseOverScrollBar() or not self.window or not self.window.playerObj then return end
+    local item = self.items[self:rowAt(x, y)]
+    local row = item and item.item
+    if not row or not row.menu then return end
+    local context = ISContextMenu.get(self.window.playerObj:getPlayerNum(), getMouseX(), getMouseY())
+    row.menu(context)
+    if #context.options == 0 then context:setVisible(false) end
+end
+
 function PieceList:onMouseDoubleClick(x, y)
 end
 
@@ -363,6 +375,7 @@ function PieceList.of(window, colours)
     list:initialise()
     list:instantiate()
     window:addChild(list)
+    list.window = window
     local sort = ISComboBox:new(window.width - padding - PieceList.SORT_WIDTH, 0, PieceList.SORT_WIDTH, lineHeight() + 4, list, onSort)
     sort:initialise()
     for _, name in ipairs(PieceList.SORTS) do sort:addOption(getText(SORT_TEXTS[name])) end

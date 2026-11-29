@@ -76,14 +76,44 @@ function Rack.kindOf(piece)
     return piece and KIND_BY_ID[piece.kind] or KINDS[1]
 end
 
+-- A rack's count and weight: its pieces, and on a kind's own rack (Rack.own) everything else on it too.
 function Rack.count(rack)
-    return #(rack.pieces or {})
+    return #(rack.pieces or {}) + (rack.others and rack.others.count or 0)
 end
 
 function Rack.weight(rack)
-    local weight = 0
+    local weight = rack.others and rack.others.weight or 0
     for _, piece in ipairs(rack.pieces or {}) do weight = weight + piece.weight end
     return weight
+end
+
+-- The ids of the kinds hanging on a rack, in the order each first hung.
+function Rack.kindsOn(rack)
+    local ids, seen = {}, {}
+    for _, piece in ipairs(rack.pieces or {}) do
+        local id = Rack.kindOf(piece).id
+        if not seen[id] then
+            seen[id] = true
+            table.insert(ids, id)
+        end
+    end
+    return ids
+end
+
+-- A kind's own rack: its pieces only (the same records), the rest counted in others { count, weight } so the room
+-- reads the whole rack; extra { count, weight } adds more (what a drag hands another kind first). For a kind's view
+-- and judge, which read their own pieces' state.
+function Rack.own(rack, kindId, extra)
+    local own = { pieces = {}, nextId = rack.nextId,
+        others = { count = extra and extra.count or 0, weight = extra and extra.weight or 0 } }
+    for _, piece in ipairs(rack.pieces or {}) do
+        if Rack.kindOf(piece).id == kindId then
+            table.insert(own.pieces, piece)
+        else
+            own.others.count, own.others.weight = own.others.count + 1, own.others.weight + piece.weight
+        end
+    end
+    return own
 end
 
 -- Whether one more piece of weight fits under total, given what is on it already.

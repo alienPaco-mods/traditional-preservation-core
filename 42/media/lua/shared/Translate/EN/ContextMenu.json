@@ -51,6 +51,7 @@
   "ContextMenu_TraditionalPreservationCore_BarrelPutBack": "Put Back %1",
   "ContextMenu_TraditionalPreservationCore_BarrelUnseal": "Unseal",
   "ContextMenu_TraditionalPreservationCore_RackTakeDone": "Take Done (%1)",
+  "ContextMenu_TraditionalPreservationCore_RackTakeOne": "Take %1",
   "ContextMenu_TraditionalPreservationCore_RackTakeAll": "Take Everything Off",
   "ContextMenu_TraditionalPreservationCore_RackTakeAllCount": "Take All (%1)"
 }

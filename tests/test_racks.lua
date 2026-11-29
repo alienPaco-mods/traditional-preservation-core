@@ -147,11 +147,54 @@ require = function(name)
     if name:find("^TraditionalPreservation") or name:find("^TimedActions/TP") then return realRequire(name) end
 end
 ISBaseTimedAction = H.class("ISBaseTimedAction")
-require "TraditionalPreservationCore/RackUI"
+local RackUI = require "TraditionalPreservationCore/RackUI"
+local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
 local pickUp = function(isoObject) return ISMoveableSpriteProps.canPickUpMoveable({}, nil, nil, isoObject) end
 local empty = object(Tiles.RACK_SPRITES[1])
 check("an empty rack picks up", pickUp(empty) == true)
 check("not with anything on it", pickUp(frameObject) == false)
 check("the hand jobs keep their times", TPRack ~= nil)
+
+-- Two kinds on one rack: each kind's view on its own pieces (the rest counted in), put together.
+local seen = {}
+local function standInUI(id, band, row)
+    return {
+        view = function(_, rack)
+            seen[id] = { count = Rack.count(rack), own = #rack.pieces }
+            local pieces = {}
+            for _, piece in ipairs(rack.pieces) do table.insert(pieces, { name = id .. piece.id }) end
+            return { band = { id, id, band }, stationRows = { { "Wind", "breeze" }, { row, id } }, pieces = pieces,
+                notes = { "shared note", id .. " note" }, holding = { kind = "cells", share = Rack.count(rack) / 10,
+                parts = { { pattern = id } } }, waitText = id .. " waits" }
+        end,
+        hangGroups = function() return {} end,
+        dropJudge = function(rack, _, _, items)
+            local take = {}
+            for _, thing in ipairs(items) do
+                if Rack.count(rack) + #take < 4 then table.insert(take, thing) end
+            end
+            return { take = take, lines = { id .. " " .. #take }, cells = #take, pattern = id }
+        end,
+        waitText = function(rack) return id .. " waits on " .. #rack.pieces end,
+    }
+end
+RackUI.kind("herbs", standInUI("herbs", InfoWindow.BAND_WORKING, "HerbRow"))
+RackUI.kind("roots", standInUI("roots", InfoWindow.BAND_AT_RISK, "RootRow"))
+local mixed = {}
+Rack.hang(mixed, item("Mod.Herb", 1), "Open", 100)
+local alone = RackUI.viewOf(nil, mixed, "Open")
+check("one kind on a rack: its own view, as it was", alone.band[1] == "herbs" and #alone.pieces == 1 and seen.herbs.count == 1)
+Rack.hang(mixed, item("Mod.Root", 2), "Open", 100)
+Rack.hang(mixed, item("Mod.Herb", 1), "Open", 100)
+local both = RackUI.viewOf(nil, mixed, "Open")
+check("each kind sees its own pieces and counts the whole rack", seen.herbs.own == 2 and seen.herbs.count == 3
+    and seen.roots.own == 1 and seen.roots.count == 3)
+check("together: the worst band, every piece, rows and notes once, every kind's cell parts",
+    both.band[1] == "roots" and #both.pieces == 3 and #both.stationRows == 3 and #both.notes == 3
+    and #both.holding.parts == 2 and #both.allIds == 3)
+check("Take Done's wait: the first hung kind's, on its own pieces", RackUI.waitText(mixed) == "herbs waits on 2")
+local dropped = RackUI.dropJudge(mixed, FRAME, "Open", { item("Mod.Root", 1), item("Mod.Herb", 1), item("Mod.Herb", 1) })
+check("a drag: each kind its own items, after what the kinds before it took", #dropped.take == 1
+    and dropped.lines[1] == "herbs 1" and dropped.lines[2] == "roots 0" and dropped.pattern == "herbs")
 
 H.done()

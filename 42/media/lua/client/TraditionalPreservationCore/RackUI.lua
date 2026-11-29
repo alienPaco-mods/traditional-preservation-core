@@ -6,7 +6,9 @@
 -- it brings the rack up to now, as the World's look does.
 --
 -- What it shows of the pieces is their kind's (RackUI.kind): the window's view (band, rows, cells, a row a piece,
--- notes), the Hang groups, the drop's judge. Every text is a key in WORDS, which a mod may replace (RackUI.words).
+-- notes), the Hang groups, the drop's judge. A rack of one kind shows that kind's view; a rack of several shows each
+-- kind's on its own pieces (Rack.own), put together (mergedView), and a drag goes to each kind its pieces. Every text
+-- is a key in WORDS, which a mod may replace (RackUI.words).
 require "TimedActions/TPRack"
 local Rack = require "TraditionalPreservationCore/Rack"
 local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
@@ -25,7 +27,7 @@ local MENU = "ContextMenu_TraditionalPreservationCore_"
 -- hanger's name after them.
 local WORDS = {
     name = KEY .. "RackName_", info = KEY .. "RackInfo_", title = KEY .. "RackTitle_", holds = KEY .. "RackMenuHolds",
-    takeDone = MENU .. "RackTakeDone", takeAll = MENU .. "RackTakeAll", takeAllCount = MENU .. "RackTakeAllCount",
+    takeDone = MENU .. "RackTakeDone", takeOne = MENU .. "RackTakeOne", takeAll = MENU .. "RackTakeAll", takeAllCount = MENU .. "RackTakeAllCount",
     takeAllHelp = KEY .. "RackTakeAllHelp", hanging = KEY .. "RackHanging", listCount = KEY .. "RackListCount",
     lore = KEY .. "RackLore", chamberLore = KEY .. "RackLore", widthPrefix = "TraditionalPreservationCore.Rack.",
 }
@@ -46,10 +48,58 @@ function RackUI.kind(id, ui)
     KIND_UI[id] = ui
 end
 
--- The kind that draws the window and judges a drag: the first registered.
+-- The kind that draws an empty rack's window and judges what no kind takes: the first registered.
 local function mainUI()
     return UI_ORDER[1] and KIND_UI[UI_ORDER[1]] or nil
 end
+
+-- The kinds with a window that hang on a rack, in the order each first hung.
+local function kindsShown(rack)
+    local ids = {}
+    for _, id in ipairs(Rack.kindsOn(rack)) do
+        if KIND_UI[id] then table.insert(ids, id) end
+    end
+    return ids
+end
+
+-- How bad a band is, so a rack of several kinds shows the worst: at risk, then waiting, working, nothing in it.
+local BAND_RANK = { [InfoWindow.BAND_IDLE] = 0, [InfoWindow.BAND_WORKING] = 1, [InfoWindow.BAND_WAITING] = 2,
+    [InfoWindow.BAND_AT_RISK] = 3 }
+
+-- Each kind's view of its own pieces put together: the worst band (the first hung on a tie), the first's place and
+-- Station rows with the others' rows it lacks, the first's load cells (it counts the whole rack) with every kind's
+-- parts, every row a piece and every note once, the rack's own ids and Take Done icon.
+local function mergedView(rack, views)
+    local merged = views[1]
+    for _, view in ipairs(views) do
+        if (BAND_RANK[view.band[3]] or 0) > (BAND_RANK[merged.band[3]] or 0) then merged.band = view.band end
+    end
+    local rows, seenRows, pieces, notes, seenNotes, parts = {}, {}, {}, {}, {}, {}
+    for _, view in ipairs(views) do
+        for _, row in ipairs(view.stationRows or {}) do
+            if not seenRows[row[1]] then
+                seenRows[row[1]] = true
+                table.insert(rows, row)
+            end
+        end
+        for _, row in ipairs(view.pieces or {}) do table.insert(pieces, row) end
+        for _, note in ipairs(view.notes or {}) do
+            if not seenNotes[note] then
+                seenNotes[note] = true
+                table.insert(notes, note)
+            end
+        end
+        for _, part in ipairs(view.holding and view.holding.parts or {}) do table.insert(parts, part) end
+        merged.tooWarm = merged.tooWarm or view.tooWarm
+        merged.waitText = merged.waitText or view.waitText
+    end
+    merged.stationRows, merged.pieces, merged.notes = rows, pieces, notes
+    if #parts > 0 then merged.holding.parts = parts end
+    merged.doneIds, merged.allIds = Rack.pieceIds(rack, true), Rack.pieceIds(rack)
+    merged.doneIcon = RackUI.firstDoneIcon(rack)
+    return merged
+end
+RackUI.mergedView = mergedView
 
 -- Each rack's own icon, by its hanger's name: the menu's item icons, and Rack Info's outline (tools/station_icons.py).
 local RACK_ICONS = { frame = "media/textures/Item_DryingFrame.png", medium = "media/textures/Item_DryingBeamMedium.png",
@@ -88,10 +138,60 @@ function RackUI.take(playerObj, station, ids)
 end
 local onTake = RackUI.take
 
--- The rack brought up to now at its place, and what the window shows (its kind's view).
+-- What the window shows of a rack at place: its one kind's view, or each kind's on its own pieces put together.
+function RackUI.viewOf(station, rack, place)
+    local ids = kindsShown(rack)
+    if #ids == 0 then return mainUI().view(station, rack, place) end
+    if #ids == 1 and #Rack.kindsOn(rack) == 1 then return KIND_UI[ids[1]].view(station, rack, place) end
+    local views = {}
+    for _, id in ipairs(ids) do table.insert(views, KIND_UI[id].view(station, Rack.own(rack, id), place)) end
+    return mergedView(rack, views)
+end
+
+-- Why Take Done is greyed: the first hung kind's say on its own pieces, or the first registered's on an empty rack.
+function RackUI.waitText(rack)
+    local ids = kindsShown(rack)
+    if #ids == 0 then return mainUI() and mainUI().waitText(rack) or nil end
+    for _, id in ipairs(ids) do
+        local text = KIND_UI[id].waitText(#ids == 1 and rack or Rack.own(rack, id))
+        if text then return text end
+    end
+end
+
+-- A drag onto the cells: each kind judges its own items on its own pieces, after what the kinds before it took (in
+-- the order they registered); what no kind takes goes to the first registered, to say why. Their takes, lines and
+-- cells together, the first's pattern and refusal.
+function RackUI.dropJudge(rack, hanger, place, items)
+    local byKind = {}
+    for _, item in ipairs(items) do
+        local kind = Rack.kindFor(item)
+        local id = kind and KIND_UI[kind.id] and kind.id or UI_ORDER[1]
+        if id then
+            byKind[id] = byKind[id] or {}
+            table.insert(byKind[id], item)
+        end
+    end
+    local judged, extra = { take = {}, lines = {}, cells = 0 }, { count = 0, weight = 0 }
+    for _, id in ipairs(UI_ORDER) do
+        if byKind[id] then
+            local one = KIND_UI[id].dropJudge(Rack.own(rack, id, extra), hanger, place, byKind[id])
+            for _, item in ipairs(one.take) do
+                table.insert(judged.take, item)
+                extra.count, extra.weight = extra.count + 1, extra.weight + item:getActualWeight()
+            end
+            for _, line in ipairs(one.lines or {}) do table.insert(judged.lines, line) end
+            judged.cells = judged.cells + (one.cells or 0)
+            judged.refused = judged.refused or one.refused
+            judged.pattern = judged.pattern or one.pattern
+        end
+    end
+    return judged
+end
+
+-- The rack brought up to now at its place, and what the window shows.
 local function viewOf(station)
     local rack, place = Rack.now(station)
-    return mainUI().view(station, rack, place)
+    return RackUI.viewOf(station, rack, place)
 end
 
 local RackWindow = InfoWindow:derive("TraditionalPreservationCoreRackWindow")
@@ -108,7 +208,7 @@ end
 local function rackDrop(window)
     local function judge(items)
         local rack, place = Rack.now(window.station)
-        return mainUI().dropJudge(rack, Rack.hangerOf(window.station), place, items)
+        return RackUI.dropJudge(rack, Rack.hangerOf(window.station), place, items)
     end
     local function drop(take) RackUI.hang(window.playerObj, window.station, take) end
     return { judge = judge, drop = drop }
@@ -140,10 +240,20 @@ function RackWindow:render()
     local holding = rackView.holding
     holding.drop = self.drop
     y = self:holds(y, { holding }, getText(chamber and WORDS.chamberLore or WORDS.lore))
+    local station, playerObj = self.station, self.playerObj
+    for _, row in ipairs(rackView.pieces) do
+        local id = row.pieceId
+        if id and not row.menu then
+            -- One piece off by a right click on its row (Take Done and Take All take many).
+            row.menu = function(context)
+                local option = context:addOption(UI.say(WORDS.takeOne, row.name), playerObj, RackUI.take, station, { id })
+                option.iconTexture = row.icon
+            end
+        end
+    end
     if #rackView.pieces > 0 then
         y = self:pieceListBlock(y, WORDS.hanging, UI.say(WORDS.listCount, tostring(#rackView.pieces)), rackView.pieces)
     end
-    local station, playerObj = self.station, self.playerObj
     local done, all = rackView.doneIds, rackView.allIds
     y = self:buttonRow(y, {
         { title = UI.say(WORDS.takeDone, tostring(#done)), icon = rackView.doneIcon,
@@ -234,7 +344,7 @@ local function addRackMenu(context, playerObj, station)
     -- What the first finished piece comes off as; greyed, the rack's own.
     local firstDone = firstPiece(rack, true)
     finished.iconTexture = firstDone and iconOfType(Rack.outputType(firstDone)) or rackIcon
-    if #done == 0 then UI.disable(finished, ui and ui.waitText(rack) or nil) end
+    if #done == 0 then UI.disable(finished, RackUI.waitText(rack)) end
     if #all > #done then
         local takeAll = menu:addOption(getText(WORDS.takeAll), playerObj, onTake, station, all)
         takeAll.iconTexture = iconOfType(firstPiece(rack).fullType)

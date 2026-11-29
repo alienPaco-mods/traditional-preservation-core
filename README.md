@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.86)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.87)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -130,7 +130,8 @@ Beam** (Carpentry 4: 6 planks, 6 nails, 1 large hook; 60 kg, 48 pieces, none ove
 6: 2 logs, 2 planks, 8 nails, 2 large hooks; 100 kg, 12 pieces, none over 15 kg); hammer kept, none in front of a
 door. They were Fish & Meat's; they are TP Core's so other mods can hang things on them too (ROADMAP section 9), and
 the Smokehouse's hanging is the same record (90 kg, 150 pieces, none over 15 kg). What hangs, the mods give them: Fish
-& Meat's fish and meat, as before. Everything is on the right-click menu and the **Drying Frame Info**, **Hanging
+& Meat's fish and meat, as before, and Dairy's salted stomachs on the Drying Frame; one rack can hold several mods'
+pieces, each in its own spots, its rows under its own tab in the window. Everything is on the right-click menu and the **Drying Frame Info**, **Hanging
 Beam Info**, **Gantry Info** or **Smokehouse Info** window: hang pieces (or drag them onto the load's cells), Take
 Done, Take All. Each spot on a rack shows what hangs there. A rack holding anything can't be picked up. With no mod
 giving it anything it can be built, but it takes nothing.

@@ -1,5 +1,16 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.87
+- **Several kinds on one rack** (for Dairy's stomachs on the Drying Frame): a rack of one kind shows that kind's view
+  as before; a rack of several shows each kind's view of its own pieces put together (`RackUI.viewOf`,
+  `RackUI.mergedView`: the worst band, every piece's row, each Station row and note once, every kind's cell parts),
+  and a drag hands each kind its own items after what the kinds before it took (`RackUI.dropJudge`). Take Done's wait
+  is the first hung kind's (`RackUI.waitText`). `Rack.own(rack, kindId, extra)` is a kind's own rack: its pieces, the
+  rest counted in `others`, so `Rack.count` and `Rack.weight` read the whole rack; `Rack.kindsOn`. Fish & Meat alone
+  plays as before. test_racks.
+
+- A piece list row may carry a right-click menu (`row.menu`, PieceList): Rack Info and Smokehouse Info give each
+  row Take <name>, one piece off (user, 2026-11-29).
 ## 0.1.86
 - The Smokehouse takes pieces up to 15 kg as the Gantry does (was 12; user, 2026-11-29).
 

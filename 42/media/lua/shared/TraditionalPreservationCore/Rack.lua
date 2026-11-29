@@ -24,7 +24,7 @@ Rack.LIMITS = {
     frame = { total = 20, heaviest = 2.5, pieces = 200 },
     medium = { total = 60, heaviest = 5, pieces = 48 },
     large = { total = 100, heaviest = 15, pieces = 12 },
-    chamber = { total = 90, heaviest = 12, pieces = 150 },
+    chamber = { total = 90, heaviest = 15, pieces = 150 },
 }
 
 -- Every rack by its first tile (face S; face E is the next): its name and its spots (stacks: the drawing's shares,

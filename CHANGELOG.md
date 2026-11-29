@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.86
+- The Smokehouse takes pieces up to 15 kg as the Gantry does (was 12; user, 2026-11-29).
+
 ## 0.1.85
 - **The racks are Core's** (user, 2026-11-29; ROADMAP section 9), Fish & Meat's Drying Frame, Hanging Beam and Gantry
   moved as a refactor: nothing changes in play. `Rack.lua` (the record `tpRack`, the room: `Rack.LIMITS`, `Rack.refusal`

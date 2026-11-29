@@ -41,6 +41,21 @@ return {
     BARREL = 20,
     BARREL_WEIGHTED = 22,
     BARREL_SPRITES = { "traditionalpreservationcore_01_20", "traditionalpreservationcore_01_21" },
+    RACKS = {
+        frame = {
+            base = 102,
+            stacks = 8,
+        },
+        medium = {
+            base = 104,
+            stacks = 4,
+        },
+        large = {
+            base = 106,
+            stacks = 2,
+        },
+    },
+    RACK_SPRITES = { "traditionalpreservationcore_01_102", "traditionalpreservationcore_01_103", "traditionalpreservationcore_01_104", "traditionalpreservationcore_01_105", "traditionalpreservationcore_01_106", "traditionalpreservationcore_01_107" },
     CHAMBER = 76,
     CHAMBERS = { "traditionalpreservationcore_01_76", "traditionalpreservationcore_01_77", "traditionalpreservationcore_01_78", "traditionalpreservationcore_01_79", "traditionalpreservationcore_01_80", "traditionalpreservationcore_01_81", "traditionalpreservationcore_01_82", "traditionalpreservationcore_01_83" },
     CHAMBER_STACKS = 6,

@@ -1,5 +1,25 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.85
+- **The racks are Core's** (user, 2026-11-29; ROADMAP section 9), Fish & Meat's Drying Frame, Hanging Beam and Gantry
+  moved as a refactor: nothing changes in play. `Rack.lua` (the record `tpRack`, the room: `Rack.LIMITS`, `Rack.refusal`
+  "NotForRack" / the kind's word / "TooHeavy" / "Full"; `Rack.hang` with ids, `Rack.update` with the stalled hours and
+  the hour a piece finished, `Rack.take`, `Rack.output`, the spots shared out by group across kinds, `Rack.spots`; the
+  hangers by their tiles, `Rack.hangerOf`, `Rack.isRack`, `Rack.isHanger`, `Rack.of`, `Rack.place`, `Rack.now`; the
+  Smokehouse's chamber a fourth hanger, `Rack.CHAMBER`, its door's finished pieces counted here) with a registry:
+  `Rack.kind{...}` for what hangs (its pieces, their clock, what comes off, its art). `RackWorld` (tracking, a sprite
+  a spot from its kind), `RackUI` (the menu and Rack Info / Smokehouse Info: Take Done and Take All, the hang and take
+  queues, keep in place, doors kept free; a kind's view, Hang groups and drop with `RackUI.kind`, every text a word a
+  mod may give: `RackUI.words`), action `TPRack` (same durations and reach). The entities
+  `TraditionalPreservationCore.Drying_Frame`, `Drying_Beam_Medium`, `Drying_Beam_Large` (same builds; the beams build
+  with `doorFits`, the same rule as Fish & Meat's `doorFree`), tiles 102-107 (art moved pixel for pixel,
+  `tools/rack_tiles.py`, which Fish & Meat's builder imports for its hanging art), the build icons (written by Fish
+  & Meat's builder: they carry its salt fish) and the station icons, byte for byte. The tileset's page is 2048 now.
+- Pre-release: a rack from an older build is lost (new save key and tiles). With no kind registered a rack takes
+  nothing. test_racks; README, DEVGUIDE.
+
+- The Gantry takes pieces up to 15 kg (was 12; user, 2026-11-29: fish that big come up in game). The Smokehouse
+  stays at 12.
 ## 0.1.84
 - `Wrap.method("_G", name, handler)` wraps a bare global function (for Dairy's wrap of vanilla's
   `setAnimalBodyData`, which notes a calf's or lamb's age at slaughter).

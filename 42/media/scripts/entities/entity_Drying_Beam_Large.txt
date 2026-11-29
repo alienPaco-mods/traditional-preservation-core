@@ -1,0 +1,52 @@
+module TraditionalPreservationCore
+{
+    entity Drying_Beam_Large
+    {
+        /* No window: what hangs is in the Gantry's movableData, a piece at a time; hang and take from its right-click menu
+           or its Info window (Rack.lua, RackUI.lua). What hangs, the mods register: Fish & Meat's fish and meat. TP
+           Core's since 0.1.85 (Fish & Meat's before), as it was. */
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_DryingBeamLarge,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            isThumpable = false,
+            OnIsValid = TraditionalPreservationCore.doorFits,
+            face S
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_106,
+                }
+            }
+            face E
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_107,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureMedium,
+            time = 250,
+            SkillRequired = Woodwork:6,
+            xpAward = Woodwork:30,
+            category = Furniture,
+            Tags = Carpentry;Furniture,
+            Tooltip = Tooltip_craft_dryingBeamLargeDesc,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 2 [Base.Log],
+                item 2 [Base.Plank],
+                item 8 [Base.Nails],
+                item 2 [Base.LargeHook],
+            }
+        }
+    }
+}

@@ -7,5 +7,8 @@
   "Tooltip_craft_TPCauldronDesc": "A 60 L cauldron for the Stone Hearth: two sheets of iron beaten into a pot, a wire bail. Fit it from the Stone Hearth's menu.",
   "Tooltip_craft_TPDryingClothDesc": "A sheet spread on the floor, two stones on its corners. Things laid on it dry by the air where it lies: five lots at a time. Nothing dries in a shut room.",
   "Tooltip_craft_saltingTubDesc": "Cures up to 50 weight or 35 pieces of raw fish or meat, never both at once, salted and pressed under a plank and a flat stone: 1 to 2 days, longer for bigger pieces; the long country cure of meat takes 10 to 21 days. Right-click it to put pieces in, salt them and take them out.",
-  "Tooltip_craft_BrineBarrelDesc": "A standing barrel for sauerkraut or sauer turnips. Pack in 20 to 60 heads, salt and compress them under a stone, and leave them to sour."
+  "Tooltip_craft_BrineBarrelDesc": "A standing barrel for sauerkraut or sauer turnips. Pack in 20 to 60 heads, salt and compress them under a stone, and leave them to sour.",
+  "Tooltip_craft_dryingFrameDesc": "Hangs up to 20 kg of fish or meat, a piece at a time, none over 2.5 kg. Salt Cured fish dries in 12 to 30 days, fastest in warm, dry weather. Corned meat dries to charque in summer sun. Gutted fish needs a cold season, or it spoils. Rain stops the drying in the open.",
+  "Tooltip_craft_dryingBeamMediumDesc": "Hangs up to 60 kg of fish or meat on hooks, a piece at a time, none over 5 kg. Dries like a Drying Frame, for pieces too big to hang on one. In the open, under a roof, in a room or in a basement.",
+  "Tooltip_craft_dryingBeamLargeDesc": "Hangs up to 100 kg of fish or meat on hooks, 12 pieces, none over 12 kg. Dries like a Drying Frame, for the biggest pieces. Anywhere but in front of a door."
 }

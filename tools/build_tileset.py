@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Builds the TP Core art: the shared stations' tileset (42/media/*.tiles and texturepacks/*.pack), their build icons,
 the mod icon, the Stone Hearth's menu icons and the generated Tiles.lua. Also the Smokehouse (from tile CHAMBER), a
-2 x 2 shed painted by tools/smokehouse_tiles.py, with its overlays, the Salting Tub (salting_tub_tiles.py) and the
-Brine Barrel (brine_barrel_tiles.py).
+2 x 2 shed painted by tools/smokehouse_tiles.py, with its overlays, the Salting Tub (salting_tub_tiles.py), the
+Brine Barrel (brine_barrel_tiles.py) and the racks (rack_tiles.py: the Drying Frame, the Hanging Beam and the Gantry;
+their build icons carry Fish & Meat's fish, so its tools/build_tileset.py writes those).
 
 The Stone Hearth: a Stone Hearth with the Forged Cauldron fitted (design 2026-11-13, after Alpine cheese kettles on a
 crane). The Stone Hearth's knee-high block of split fieldstone, as vanilla's kilns are built, four fifths of a tile
@@ -45,7 +46,7 @@ GAME = Path(os.environ.get("TP_GAME", Path.home() / ".local/share/Steam/steamapp
 NAME = "traditionalpreservationcore"
 TILESET = NAME + "_01"
 COLUMNS, ROWS = 8, 16
-PAGE_SIZE = 1024
+PAGE_SIZE = 2048
 SS = 4  # supersampling
 
 # Facings, S and E, as the entity scripts' faces. Each look takes len(FACES) tiles from its number.
@@ -206,6 +207,11 @@ TUB, TUB_WEIGHTED = 16, 18
 # weighted overlay (the cloth, board and stone), one tile a face. What shows in an open barrel is the overlay of the
 # mod whose batch it is.
 BARREL, BARREL_WEIGHTED = 20, 22
+# The racks (rack_tiles.py; Fish & Meat's until 0.1.85): one tile a face each, by name, with the spots each shows (what
+# hangs in them is the art of the mod whose piece it is).
+RACKS = {"frame": 102, "medium": 104, "large": 106}
+RACK_STACKS = {"frame": 8, "medium": 4, "large": 2}
+RACK_PROPS = {"frame": ("Frame", "100"), "medium": ("BeamMedium", "100"), "large": ("BeamLarge", "150")}
 SMOKE_LOOKS = ["Lit", "Banked"]
 HAM_A = -0.26             # across the front-left tile's end wall, between its corner and the door's post
 HAM_TOP = 98              # px up to the bone's knob; the nail is above it
@@ -1076,6 +1082,11 @@ for face_index, face in enumerate(FACES):
     TILE_PROPS[BARREL + face_index] = [("BlocksPlacement", ""), ("CustomName", "Barrel"), ("Facing", face), ("GroupName", "Brine"),
                                        ("IsMoveAble", ""), ("PickUpWeight", "100"), ("solidtrans", "")]
     TILE_PROPS[BARREL_WEIGHTED + face_index] = [("Facing", face)]
+    # As Fish & Meat had them: the racks' group is "Drying", so a moved rack rotates.
+    for name, base in RACKS.items():
+        custom, weight = RACK_PROPS[name]
+        TILE_PROPS[base + face_index] = [("BlocksPlacement", ""), ("CustomName", custom), ("Facing", face), ("GroupName", "Drying"),
+                                         ("IsMoveAble", ""), ("PickUpWeight", weight), ("solidtrans", "")]
     for look in range(len(SMOKE_LOOKS)):
         for col in range(2):
             TILE_PROPS[CHAMBER_SMOKE + (face_index * 2 + look) * 2 + col] = [("Facing", face)]
@@ -1315,6 +1326,9 @@ def lua_tiles():
         "BARREL": BARREL,
         "BARREL_WEIGHTED": BARREL_WEIGHTED,
         "BARREL_SPRITES": [prefix + str(BARREL + offset) for offset in range(len(FACES))],
+        # The racks: each one's first tile (face S) and its spots; every rack sprite, both faces.
+        "RACKS": {name: {"base": base, "stacks": RACK_STACKS[name]} for name, base in RACKS.items()},
+        "RACK_SPRITES": [prefix + str(base + offset) for base in RACKS.values() for offset in range(len(FACES))],
         # The Smokehouse: the four tiles of each face (column by column, back row first), its stacks, the flue's
         # entry overlays (Pipe then Stones, each face, each row), the pieces by the door (ham, chicken, rabbit, each
         # face; which front tile each hangs on) and the vent's smoke (Lit, Banked, each face, each front tile).
@@ -1351,6 +1365,7 @@ def contact_sheet(tiles, path):
 def main():
     import salting_tub_tiles as salting_tub
     import brine_barrel_tiles as brine_barrel
+    import rack_tiles
     import smokehouse_tiles as shed  # it imports this file for the shared painters, so only once this one is loaded
     media = Path(__file__).resolve().parent.parent / "42" / "media"
     pzart.write_lua_tiles(media, MOD, lua_tiles(), "tools/build_tileset.py")
@@ -1381,6 +1396,8 @@ def main():
         tiles[TUB + face], tiles[TUB_WEIGHTED + face] = salting_tub.tub_tiles(face, name, stone)
         assert BARREL + face not in tiles and BARREL_WEIGHTED + face not in tiles
         tiles[BARREL + face], tiles[BARREL_WEIGHTED + face] = brine_barrel.barrel_tiles(face)
+        assert all(RACKS[rack] + face not in tiles for rack in RACKS)
+        tiles[RACKS["frame"] + face], tiles[RACKS["medium"] + face], tiles[RACKS["large"] + face] = rack_tiles.rack_tiles(face)
     pzart.write_pack(media / "texturepacks" / f"{NAME}.pack", tiles, NAME, TILESET, PAGE_SIZE)
     pzart.write_tiles(media / f"{NAME}.tiles", [(TILESET, COLUMNS, ROWS)], TILE_PROPS)
     # The Drying Cloth lies flat as a rug: a character standing on it is drawn over it (user, session 77).

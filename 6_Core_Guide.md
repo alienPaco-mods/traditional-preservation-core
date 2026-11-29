@@ -299,6 +299,14 @@ In vanilla, no liquid ever goes bad. TP Core lets a mod name one that does, and 
 
 **Seasoning afterwards.** A mod may let you season a food after it is made, as you would a stew (Fish & Meat's sausage links). Right-click it: its own submenu has **Season**, one line for each seasoning you have within reach that isn't in it yet, with the uses you have. Each goes in once, as many as you like, takes what a stew would take (a use; half an onion), and makes the food a little nicer to eat, as a spice does a stew: -2 unhappiness and -2 boredom. The seasonings show as small icons on its tooltip, and stay with it through what the mod does to it next. With several selected, each one that lacks it gets it.
 
+**Brine.** Salt dissolved in water. Right-click a container holding clean water (or a weak brine): its own submenu has **Stir In Salt**, **One** (a litre) or **All** (as many litres as the water and your salt allow). Each litre takes **5 uses of salt** (a vanilla shaker holds 10, the Salt mod's Evaporated Salt 5, a Bag of Salt 50) and becomes a litre of Brine; boiled down with the Salt mod, a litre of Brine gives one Evaporated Salt back, so nothing is gained or lost. Tainted water is refused: what you make is clean, for soaking food later (Dairy's brined cheese).
+
+| Brine in 10 L | Reads |
+|---|---|
+| under 5 L | weak |
+| 5 to 7 L | brine |
+| 8 or 9 L | strong |
+| 10 L | saturated (50 uses of salt) |
 **Within reach.** Whenever one of the series' recipes or menus counts salt, vinegar or a filler past what the recipe's own line takes (packing a big fish in salt, curing a bucket of blood, the oats in a black pudding), it counts what a craft can reach: your inventory and bags, and the containers and floor around you.
 
 ---

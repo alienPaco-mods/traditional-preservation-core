@@ -12,5 +12,12 @@
   "SaltingTub": "Salting Tub",
   "Brine_Barrel": "Brine Barrel",
   "TraditionalPreservationCore.Brine_Barrel": "Brine Barrel",
-  "BrineBarrel": "Brine Barrel"
+  "BrineBarrel": "Brine Barrel",
+  "Drying_Frame": "Drying Frame",
+  "TraditionalPreservationCore.Drying_Frame": "Drying Frame",
+  "DryingFrame": "Drying Frame",
+  "Drying_Beam_Medium": "Hanging Beam",
+  "TraditionalPreservationCore.Drying_Beam_Medium": "Hanging Beam",
+  "Drying_Beam_Large": "Gantry",
+  "TraditionalPreservationCore.Drying_Beam_Large": "Gantry"
 }

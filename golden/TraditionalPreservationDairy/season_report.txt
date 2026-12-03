@@ -285,4 +285,18 @@ stomachWarmStrawClamp 15.224830491
 stomachWarmStrawClampRate 0.000000000
 temperature          11.504537521
 threeDayTemperature  13.935119064
+wheyAiredRoom        5751.811655940
+wheyAiredRoomRate    0.422293264
+wheyBasement         2968.474912006
+wheyBasementRate     0.303222892
+wheyCovered          5781.535768423
+wheyCoveredRate      0.235136126
+wheyEarthedClamp     3792.269602931
+wheyEarthedClampRate 0.337083917
+wheyOpen             5781.535768423
+wheyOpenRate         0.235136126
+wheySheltered        6161.180696072
+wheyShelteredRate    0.434458706
+wheyStrawClamp       3859.843008264
+wheyStrawClampRate   0.348279025
 exit=0

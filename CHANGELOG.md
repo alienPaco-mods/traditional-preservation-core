@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.92
+- `FluidAgeing.register` takes `keepWords = { fresh, turned }`: the keeping tooltip's text keys for a kind whose end is
+  not rot (Dairy's whey sours); `FluidAgeing.forecast` carries them as `words`. Kinds without them read as before.
+
 ## 0.1.91
 - `tools/station_icons.py` draws Dairy's Draining Board (`TPStation_DrainingBoard.png`); nothing else changes in game.
 

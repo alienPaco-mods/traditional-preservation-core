@@ -512,6 +512,7 @@ local seen = FluidAgeing.forecast(bottle, 100, "Fridge")
 check("new raw milk in a fridge: 4 C, fresh 7.5 days, rotten in 15", seen.celsius == 4 and near(seen.rate, 0.2)
     and near(seen.turn, 7.5) and near(seen.spoil, 15) and not seen.turned)
 check("the forecast leaves the item alone", bottle.md[FluidAgeing.KEY] == nil)
+check("a kind with no words of its own: none in the forecast (fresh and rotten)", seen.words == nil)
 bottle.md[FluidAgeing.KEY] = { process = "milk", age = 48, place = "Fridge", hour = 100, marks = {} }
 seen = FluidAgeing.forecast(bottle, 100, "Fridge")
 check("soured milk: only the days to rotten", seen.turned and seen.turn == nil and near(seen.spoil, 5))

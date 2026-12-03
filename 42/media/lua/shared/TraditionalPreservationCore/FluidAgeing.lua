@@ -66,6 +66,8 @@ local FIRST_HOT_LOOK = 1e-6
 --   sealed        { item fullType = true }: holds the fluid with no fluidAge (store milk)
 --   enabled       function(): false while the kind's ageing is off
 --   speed         function(): the sandbox's multiplier on the age (FluidAgeing.foodRotSpeed: vanilla's Food Spoilage)
+--   keepWords     { fresh = text key (%1 until turned, %2 until spoiled), turned = text key (%1 until spoiled) }: the
+--                 keeping tooltip's words for a kind whose end is no rot (Dairy's whey sours); default fresh and rotten
 --   states        { name = { fluids = { fresh name = its name in this state }, spoilHours (default the kind's),
 --                   of = { treatment names } (default { name }), heat (true: made by heat, not by hand; one at most),
 --                   process, rate (the state's own ledger process and curve, when it slows in the cold unlike the plain
@@ -517,7 +519,7 @@ end
 -- What an owner's fluid faces where it is now, read-only (an item tooltip's): a copy of its age is brought up to now,
 -- the owner is left as it is. { place, celsius (nil in a freezer), rate (days of age at the reference a day here),
 -- turn (days until it turns, nil when it won't or has), spoil (days until it spoils, nil once spoiled; math.huge
--- while it doesn't age), turned (true once turned) }, { sealed = true } for sealed store milk not yet opened, or nil
+-- while it doesn't age), turned (true once turned), words (the kind's keepWords, or nil) }, { sealed = true } for sealed store milk not yet opened, or nil
 -- for none of a kind's fluid or its ageing off.
 function FluidAgeing.forecast(owner, now, place)
     local container = owner and owner:getFluidContainer()
@@ -546,7 +548,7 @@ function FluidAgeing.forecast(owner, now, place)
     local perHour = celsius and rate(celsius) * (fluidKind.speed and fluidKind.speed() or 1) or 0
     local spoilHours = FluidAgeing.spoilHours(fluidAge, fluidKind)
     local function days(hours) return perHour > 0 and hours / perHour / 24 or math.huge end
-    local forecast = { place = place, celsius = celsius, rate = perHour, turned = false }
+    local forecast = { place = place, celsius = celsius, rate = perHour, turned = false, words = fluidKind.keepWords }
     if fluidAge.age >= spoilHours then return forecast end
     forecast.spoil = days(spoilHours - fluidAge.age)
     if neverTurns(fluidAge) or fluidKind.turnHours >= spoilHours then return forecast end

@@ -185,6 +185,8 @@ A container of a fluid that goes off (Dairy's milk and kefir, Fish & Meat's bloo
 lines from its fluid: *Fresh for about 1.5 days here, rotten in about 3 days* for raw milk (fresh until it sours),
 *Rotten in about 3 days here* once soured, or for scalded milk and blood, which never turn; sealed store milk says
 *Sealed: doesn't age until it is opened*. Read-only, from `FluidAgeing.forecast` (a copy of its age brought up to now).
+A kind whose end is no rot gives its own words (`keepWords` at register): Dairy's whey reads *Sweet for 6 hours here,
+soured in about 7 days*, then *Souring: soured in ... here*.
 
 (Stale already: *Stale: rotten in about 3 days here*; in a freezer or frozen through, *Doesn't age here*.) A mod adds
 its own lines under them: Fruits and Vegetables the storage's factors and the cure. The age is as at the item's last

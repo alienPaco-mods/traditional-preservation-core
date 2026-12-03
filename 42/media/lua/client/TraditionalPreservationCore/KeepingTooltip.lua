@@ -59,19 +59,21 @@ function KeepingTooltip.forecastLines(forecast)
     return { keeps, KeepingTooltip.whereLine(forecast) }
 end
 
--- The lines for a container of a fluid that goes off (TP Core's FluidAgeing: milk, kefir, blood, wort), or nil.
+-- The lines for a container of a fluid that goes off (TP Core's FluidAgeing: milk, kefir, blood, wort), or nil; in
+-- the kind's own words when it has them (whey sours).
 function KeepingTooltip.fluidLines(item)
     local forecast = FluidAgeing.forecast(item)
     if not forecast then return nil end
     if forecast.sealed then return { getText("IGUI_TraditionalPreservationCore_KeepSealed") } end
     if not forecast.spoil then return nil end
     local keeps
+    local words = forecast.words or {}
     if forecast.spoil == math.huge then
         keeps = getText("IGUI_TraditionalPreservationCore_KeepStill")
     elseif forecast.turn then
-        keeps = say("IGUI_TraditionalPreservationCore_KeepFresh", KeepingTooltip.days(forecast.turn), KeepingTooltip.days(forecast.spoil))
+        keeps = say(words.fresh or "IGUI_TraditionalPreservationCore_KeepFresh", KeepingTooltip.days(forecast.turn), KeepingTooltip.days(forecast.spoil))
     else
-        keeps = say("IGUI_TraditionalPreservationCore_KeepRots", KeepingTooltip.days(forecast.spoil))
+        keeps = say(words.turned or "IGUI_TraditionalPreservationCore_KeepRots", KeepingTooltip.days(forecast.spoil))
     end
     return { keeps, KeepingTooltip.whereLine(forecast) }
 end

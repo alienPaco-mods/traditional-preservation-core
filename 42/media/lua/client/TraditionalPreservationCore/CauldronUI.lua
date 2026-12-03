@@ -282,7 +282,8 @@ local KETTLE_WORDS = { "status", "empty", "pourInto", "fillFrom", "emptyIt", "fu
 -- empty, pourInto, fillFrom, emptyIt (the menu rows), full, mixed (%1 what it holds), notOneFluid, taints (%1 the
 -- fluid), dropTakes, dragHint, tank (its name in Holds), helpEmpty, helpOut, helpBanked (Info notes) },
 -- menus = optional { fn(menu, playerObj, fire, part) }, slot = optional fn(fireView) giving a Holds slot (or nil) drawn
--- left of the tank, tank = optional fn(fireView, tank) changing the tank's holding before it is drawn }. Mods add its Info notes with CauldronUI.addNotes(fn, id).
+-- left of the tank, tank = optional fn(fireView, tank) changing the tank's holding before it is drawn, rows = optional
+-- fn(window, y, fireView) -> y drawing its own rows under Holds (Fire.attach's rows: Dairy's vat buttons) }. Mods add its Info notes with CauldronUI.addNotes(fn, id).
 function CauldronUI.kettle(kettleUI)
     assert(kettleUI.id and kettleUI.kettle and kettleUI.words, "CauldronUI.kettle: needs id, kettle and words")
     for _, word in ipairs(KETTLE_WORDS) do
@@ -304,6 +305,7 @@ function CauldronUI.kettle(kettleUI)
             end
         end,
         holds = function(fireView, holdings) cauldronHolds(kettleUI, fireView, holdings) end,
+        rows = kettleUI.rows,
         notes = function(fireView, notes) cauldronNotes(kettleUI, fireView, notes) end,
     })
 end

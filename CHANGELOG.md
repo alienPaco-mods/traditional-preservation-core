@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.89
+- `CauldronUI.kettle` takes `rows` (fn(window, y, fireView) -> y), handed to Fire.attach: a kettle's own rows under
+  Holds in Stone Hearth Info (Dairy's vat buttons).
+
 ## 0.1.88
 - **A kettle can be locked by a mod** (for Dairy's set curd): CauldronFluid's new `locked` hook (fn(cauldron) gives a
   text key or nil) and `CauldronFluid.lockedBy`. While locked nothing pours in (`cauldronRoom` gives 0, "Locked") and

@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.90
+- Fix: Remove on an attachment fitted with no tool (Dairy's Copper Vat) showed "Takes it down: %1$s back. Tool kept:
+  %2$s" and "Missing: %1$s": it named a tool the fit doesn't have. It now says "Takes it down: Copper Vat back." and
+  never misses a tool (`IGUI_TraditionalPreservationCore_RemoveHelpNoTool`). test_fire_menu.
+
 ## 0.1.89
 - `CauldronUI.kettle` takes `rows` (fn(window, y, fireView) -> y), handed to Fire.attach: a kettle's own rows under
   Holds in Stone Hearth Info (Dairy's vat buttons).

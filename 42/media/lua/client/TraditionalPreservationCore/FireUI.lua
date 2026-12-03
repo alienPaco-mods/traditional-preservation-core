@@ -210,12 +210,16 @@ end
 local function addRemoveOption(menu, playerObj, fire, attachment)
     local option = menu:addOption(say("ContextMenu_TraditionalPreservationCore_Remove", getText(attachment.name)), playerObj, onFit, fire, attachment, false)
     option.iconTexture = getTexture(attachment.fitIcon or FIT_ICON)
-    local lines = { say("IGUI_TraditionalPreservationCore_RemoveHelp", itemList(Fire.fitBack(attachment, fire)), kitToolName(attachment.fit)) }
+    -- A fit with no tool (Dairy's vat, lifted off by hand) says only what comes back, and never misses a tool.
+    local tool = attachment.fit.tool
+    local back = itemList(Fire.fitBack(attachment, fire))
+    local lines = { tool and say("IGUI_TraditionalPreservationCore_RemoveHelp", back, kitToolName(attachment.fit))
+        or say("IGUI_TraditionalPreservationCore_RemoveHelpNoTool", back) }
     local ok, why = Fire.canRemove(fire)
     if not ok then
         table.insert(lines, getText(why == "Burning" and "IGUI_TraditionalPreservationCore_FireBurning"
             or attachment.removeText and attachment.removeText[why] or "IGUI_TraditionalPreservationCore_RemoveFull"))
-    elseif not select(2, kitInReach(playerObj, attachment.fit)) then
+    elseif tool and not select(2, kitInReach(playerObj, attachment.fit)) then
         table.insert(lines, say("IGUI_TraditionalPreservationCore_KitMissing", kitToolName(attachment.fit)))
     end
     hover(option, lines, #lines > 1)

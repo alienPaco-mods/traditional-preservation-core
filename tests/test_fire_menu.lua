@@ -504,6 +504,19 @@ context = menu()
 onFillMenu(0, context, { panFire }, false)
 check("without one it shows as its kind's, the Stone Hearth's", named(context, "IGUI_CraftingWindow_TPStoneHearth") ~= nil)
 
+-- Remove for a fit with no tool (Dairy's vat, lifted off by hand): what comes back, no tool line, nothing missing.
+Fire.attach({ id = "testLift", name = "IGUI_TraditionalPreservationCore_InfoCauldron", fit = { items = { { "Base.Pot", 1 } } } })
+local liftFire = withCauldron(nil, false)
+liftFire:getModData()[Fire.KEY] = { attached = "testLift", testLift = {} }
+context = menu()
+onFillMenu(0, context, { liftFire }, false)
+local liftSub = named(context, "IGUI_CraftingWindow_TPStoneHearth")
+local liftRemove = liftSub and fitRow(liftSub.subOption, "ContextMenu_TraditionalPreservationCore_Remove")
+check("a tool-less fit's Remove: what comes back, no tool kept, nothing missing", liftRemove ~= nil and liftRemove.isDisabled ~= true
+    and liftRemove.toolTip.description == getText("IGUI_TraditionalPreservationCore_RemoveHelpNoTool", "Base.Pot")
+    or liftRemove ~= nil and liftRemove.isDisabled ~= true and liftRemove.toolTip.description:find("Tool kept", 1, true) == nil
+        and liftRemove.toolTip.description:find("Missing", 1, true) == nil)
+
 -- Stone Hearth Info's notes (FireUI.notes)
 local FireUI = require "TraditionalPreservationCore/FireUI"
 CauldronUI.addNotes(function(info, notes) table.insert(notes, "A mod's note on " .. tostring(info.part.fluid)) end)

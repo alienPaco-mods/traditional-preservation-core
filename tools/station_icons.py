@@ -277,12 +277,29 @@ def vinegar_cask():
     return img
 
 
+def draining_board():
+    """A plank sloping down to the right on two legs, a bundle on it, whey dripping off its spout into a bucket."""
+    img, d = blank()
+    ln(d, [(6, 50), (92, 74)])                                             # the plank
+    ln(d, [(6, 58), (92, 82)], LW - 2)
+    ln(d, [(14, 58), (14, 112)], LW - 2)                                   # its legs
+    ln(d, [(80, 79), (80, 112)], LW - 2)
+    ring(d, [28, 22, 58, 52], LW - 1)                                      # a bundle tied at the top
+    ln(d, [(39, 24), (36, 12), (48, 14), (47, 24)], LW - 2)
+    d.ellipse([100, 82, 108, 90], fill=INK)                                # a drop off the spout
+    ln(d, [(92, 74), (106, 78)], LW - 1)
+    ln(d, [(90, 96), (94, 124), (120, 124), (124, 96)])                    # the bucket
+    ring(d, [88, 90, 126, 102], LW - 2)
+    return img
+
+
 # Each station: its icon's name, the mod it belongs to, and its drawing.
 STATIONS = [
     ("DryingCloth", "Core", drying_cloth), ("StoneHearth", "Core", stone_hearth), ("Smokehouse", "Core", smokehouse),
     ("SaltingTub", "Core", salting_tub), ("DryingFrame", "Core", drying_frame),
     ("HangingBeam", "Core", hanging_beam), ("Gantry", "Core", gantry),
     ("CulturingPot", "Dairy", culturing_pot), ("StarterCultureCrock", "Dairy", starter_crock), ("Churn", "Dairy", churn), ("SettingPan", "Dairy", setting_pan),
+    ("DrainingBoard", "Dairy", draining_board),
     ("BrineBarrel", "Core", brine_barrel), ("FermentingShelf", "Yeast", fermenting_shelf),
     ("LeachingVat", "Salt", leaching_vat), ("MaltingFloor", "Vinegar", malting_floor),
     ("FermentationVessel", "Vinegar", fermentation_vessel), ("OrleansVinegarCask", "Vinegar", vinegar_cask),

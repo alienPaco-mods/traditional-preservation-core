@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.91
+- `tools/station_icons.py` draws Dairy's Draining Board (`TPStation_DrainingBoard.png`); nothing else changes in game.
+
 ## 0.1.90
 - Fix: Remove on an attachment fitted with no tool (Dairy's Copper Vat) showed "Takes it down: %1$s back. Tool kept:
   %2$s" and "Missing: %1$s": it named a tool the fit doesn't have. It now says "Takes it down: Copper Vat back." and

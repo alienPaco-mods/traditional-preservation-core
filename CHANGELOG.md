@@ -1,5 +1,14 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.88
+- **A kettle can be locked by a mod** (for Dairy's set curd): CauldronFluid's new `locked` hook (fn(cauldron) gives a
+  text key or nil) and `CauldronFluid.lockedBy`. While locked nothing pours in (`cauldronRoom` gives 0, "Locked") and
+  nothing fills out (`poursOut`); Pour into, Fill from and a drag onto the tank are greyed or refused with the mod's
+  reason. Emptying it still works. test_fire, test_fire_menu.
+- **A kettle's own slot and tank words** (for Dairy's rennet): `CauldronUI.kettle` takes `slot` (fn(fireView) giving
+  a Holds slot drawn left of the tank, an arrow into it) and `tank` (fn(fireView, tank) changing the tank's holding
+  before it is drawn).
+
 ## 0.1.87
 - **Several kinds on one rack** (for Dairy's stomachs on the Drying Frame): a rack of one kind shows that kind's view
   as before; a rack of several shows each kind's view of its own pieces put together (`RackUI.viewOf`,

@@ -66,6 +66,8 @@ local function addPourInMenu(kettleUI, menu, playerObj, fire, cauldron)
     local words = kettleUI.words
     local option = menu:addOption(getText(words.pourInto))
     option.iconTexture = getTexture(kettleUI.icon)
+    local locked = CauldronFluid.lockedBy(cauldron)
+    if locked then return disableWith(option, getText(locked)) end
     if mlOf(cauldron) >= kettleUI.kettle.ml then return disableWith(option, getText(words.full)) end
     local items = findItems(playerObj, function(item)
         local container = item:getFluidContainer()
@@ -101,6 +103,8 @@ end
 local function addFillMenu(kettleUI, menu, playerObj, fire, cauldron)
     local option = menu:addOption(getText(kettleUI.words.fillFrom))
     option.iconTexture = getTexture(kettleUI.fullIcon)
+    local locked = CauldronFluid.lockedBy(cauldron)
+    if locked then return disableWith(option, getText(locked)) end
     if not CauldronFluid.poursOut(cauldron) then return disableWith(option, say("IGUI_TraditionalPreservationCore_CauldronStaysIn", holds(cauldron))) end
     local items = findItems(playerObj, function(item)
         local container = item:getFluidContainer()
@@ -157,7 +161,8 @@ local function pourJudge(kettleUI, cauldron, items)
             local taken, reason = CauldronFluid.pourInto(trial, parts, container:getAmount() * CauldronFluid.ML_PER_L, CauldronFluid.ROOM_C,
                 now, kettle)
             if taken <= 0 then
-                why = reason == "Mixed" and say(words.mixed, holds(trial)) or getText(words.full)
+                why = reason == "Mixed" and say(words.mixed, holds(trial))
+                    or reason == "Locked" and getText(CauldronFluid.lockedBy(trial)) or getText(words.full)
             end
         end
         if why then refused = refused or why else table.insert(take, item) end
@@ -176,10 +181,16 @@ local function pourDropped(playerObj, fire, take)
 end
 
 -- The kettle as a tank (its fluid's colour, the metal's when empty) with its heat bar; when it steams under.
--- Containers dragged onto it pour in.
+-- Containers dragged onto it pour in. A kettle's own slot (kettleUI.slot: a starter, Dairy's rennet) stands left of it
+-- with an arrow in, and kettleUI.tank may change the tank's words (what the starter has made of it).
 local function cauldronHolds(kettleUI, fireView, holdings)
     local cauldron, ml, size = fireView.part, mlOf(fireView.part), kettleUI.kettle.ml
-    table.insert(holdings, { kind = "tank", name = getText(kettleUI.words.tank),
+    local slot = kettleUI.slot and kettleUI.slot(fireView)
+    if slot then
+        slot.arrow = slot.arrow or ""
+        table.insert(holdings, slot)
+    end
+    local tank = { kind = "tank", name = getText(kettleUI.words.tank),
         amount = say("IGUI_TraditionalPreservationCore_InfoLitres", litresText(ml), litresText(size)),
         state = ml > 0 and holds(cauldron) or getText("IGUI_TraditionalPreservationCore_InfoNothing"),
         share = ml / size, colour = CauldronFluid.liquidColour(cauldron) or kettleUI.colour,
@@ -191,7 +202,9 @@ local function cauldronHolds(kettleUI, fireView, holdings)
         -- A right click: Fill from the Cauldron into the container you choose (user, 2026-11-22).
         menu = function(context)
             if mlOf(cauldron) > 0 then addFillMenu(kettleUI, context, fireView.playerObj, fireView.fire, cauldron) end
-        end })
+        end }
+    if kettleUI.tank then kettleUI.tank(fireView, tank) end
+    table.insert(holdings, tank)
 end
 
 local MENUS = {}
@@ -268,7 +281,8 @@ local KETTLE_WORDS = { "status", "empty", "pourInto", "fillFrom", "emptyIt", "fu
 -- fitIcon, display (Fire.attach's), words = { a text key for each of KETTLE_WORDS: status (%1 / %2 L %3, %4 C),
 -- empty, pourInto, fillFrom, emptyIt (the menu rows), full, mixed (%1 what it holds), notOneFluid, taints (%1 the
 -- fluid), dropTakes, dragHint, tank (its name in Holds), helpEmpty, helpOut, helpBanked (Info notes) },
--- menus = optional { fn(menu, playerObj, fire, part) } }. Mods add its Info notes with CauldronUI.addNotes(fn, id).
+-- menus = optional { fn(menu, playerObj, fire, part) }, slot = optional fn(fireView) giving a Holds slot (or nil) drawn
+-- left of the tank, tank = optional fn(fireView, tank) changing the tank's holding before it is drawn }. Mods add its Info notes with CauldronUI.addNotes(fn, id).
 function CauldronUI.kettle(kettleUI)
     assert(kettleUI.id and kettleUI.kettle and kettleUI.words, "CauldronUI.kettle: needs id, kettle and words")
     for _, word in ipairs(KETTLE_WORDS) do

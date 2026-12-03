@@ -206,9 +206,10 @@ function CauldronFluid.staysIn(name)
     STAYS[name] = true
 end
 
--- Whether containers can be filled with what the cauldron holds.
+-- Whether containers can be filled with what the cauldron holds: not a fluid that stays in, nor one a mod has locked
+-- (CauldronFluid.lockedBy).
 function CauldronFluid.poursOut(cauldron)
-    return not STAYS[cauldron.fluid]
+    return not STAYS[cauldron.fluid] and not CauldronFluid.lockedBy(cauldron)
 end
 
 -- The cauldron's fluid goes off at the hour at, or sooner if it was already going to.
@@ -224,8 +225,9 @@ function CauldronFluid.hoursToTurn(cauldron)
 end
 
 -- How much of ml of a fluid (a name, or parts) fits, or 0 with the reason: one fluid at a time, unless they blend
--- or one taints the other.
+-- or one taints the other; nothing while a mod has it locked ("Locked").
 function CauldronFluid.cauldronRoom(cauldron, fluid, ml, kettle)
+    if (cauldron.ml or 0) > 0 and CauldronFluid.lockedBy(cauldron) then return 0, "Locked" end
     if (cauldron.ml or 0) > 0 and not CauldronFluid.taintedBy(cauldron, fluid) then
         for name in pairs(type(fluid) == "table" and fluid or { [fluid] = true }) do
             if not CauldronFluid.blends(cauldron.fluid, name) then return 0, "Mixed" end
@@ -417,12 +419,24 @@ end
 --   taken(item, ml)               ml left item for the cauldron.
 --   filled(item, fill)            fill = { ml, fluid, parts, tempC, hot, hadMl, hadC, now, character }: ml went into
 --                                 item from the cauldron. Return true if it set the item's heat itself.
-local HOOKS = { heatOf = {}, taken = {}, filled = {} }
+--   locked(cauldron)              a text key while what it holds may be neither poured into nor taken out (Dairy's
+--                                 set curd), or nil. Emptying it away still works.
+local HOOKS = { heatOf = {}, taken = {}, filled = {}, locked = {} }
 
 function CauldronFluid.hook(name, fn)
     assert(HOOKS[name], "CauldronFluid.hook: no hook named " .. tostring(name))
     assert(type(fn) == "function", "CauldronFluid.hook: " .. name .. " needs a function")
     table.insert(HOOKS[name], fn)
+end
+
+-- The text key of the first locked hook that locks what the cauldron holds; nil when none does or it is empty.
+function CauldronFluid.lockedBy(cauldron)
+    if (cauldron.ml or 0) <= 0 then return nil end
+    for _, fn in ipairs(HOOKS.locked) do
+        local key = fn(cauldron)
+        if key then return key end
+    end
+    return nil
 end
 
 -- The engine

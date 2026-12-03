@@ -541,6 +541,11 @@ local full = dragged({ ml = 55000, fluid = "Water", tempC = 20, parts = { Water 
 judged = full.judge({ water, H.vessel("Bucket", "Water", 10, 10) })
 check("near full: the first fills it, the next is refused as full", #judged.take == 1
     and judged.refused == getText("IGUI_TraditionalPreservationCore_CauldronFull") and math.abs(judged.adds - 5 / 60) < 1e-6)
+-- A kettle a mod has locked (Dairy's set curd): the drag and the rows say the mod's reason.
+CauldronFluid.hook("locked", function(cauldron) return cauldron.testLocked and "IGUI_Test_CurdSet" or nil end)
+local locked = dragged({ ml = 20000, fluid = "Water", tempC = 20, parts = { Water = 20000 }, testLocked = true })
+judged = locked.judge({ water })
+check("locked: the drag refuses with the mod's reason", #judged.take == 0 and judged.lines[1] == getText("IGUI_Test_CurdSet"))
 -- A right click on the cauldron's tank: Fill from the Cauldron, as the hearth's menu; nothing for an empty one.
 local function tankMenu(cauldron)
     local aHearth = withCauldron(cauldron)

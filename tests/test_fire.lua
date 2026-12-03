@@ -147,6 +147,17 @@ CauldronFluid.advance(fat, 5 + toSteam + 0.5, 20, fat)
 check("half an hour steaming is half the work", fat.fluid == "RawFat" and near(fat.steamedHours, 0.5) and near(CauldronFluid.hoursToTurn(fat), 0.5))
 CauldronFluid.advance(fat, 5 + toSteam + 1.01, 20, fat)
 check("an hour steaming and it has turned", fat.fluid == "MeltedFat" and fat.steamedHours == nil and CauldronFluid.poursOut(fat))
+
+-- A mod's lock: neither poured into nor filled out while it holds (Dairy's set curd)
+CauldronFluid.hook("locked", function(cauldron) return cauldron.testLocked and "IGUI_Test_Locked" or nil end)
+local lockedMilk = { testLocked = true }
+CauldronFluid.pourInto(lockedMilk, "Water", 1000, 20, 0)
+local room, why = CauldronFluid.cauldronRoom(lockedMilk, "Water", 500)
+check("locked: no room, the reason Locked, its key named, nothing pours out",
+    room == 0 and why == "Locked" and CauldronFluid.lockedBy(lockedMilk) == "IGUI_Test_Locked" and not CauldronFluid.poursOut(lockedMilk))
+check("an empty kettle is never locked", CauldronFluid.lockedBy({ testLocked = true }) == nil)
+lockedMilk.testLocked = nil
+check("unlocked, it takes and pours again", CauldronFluid.cauldronRoom(lockedMilk, "Water", 500) == 500 and CauldronFluid.poursOut(lockedMilk))
 local away = {}
 CauldronFluid.pourInto(away, "RawFat", 1500, 20, 0)
 away.fireUntil = 100

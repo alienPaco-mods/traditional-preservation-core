@@ -224,7 +224,8 @@ function TPC.fuel(minutes)
     fire:setFuelAmount(minutes)
     local fireModData = Fire.fireModDataNow(fire)
     if fireModData.banked then Fire.setBanked(fireModData, true, minutes, getGameTime():getWorldAgeHours()) end
-    if Fire.isBare(fire) then TPC.stone() else TPC.cauldronInfo() end
+    -- The cauldron's line for the Cauldron; the hearth's (fuel, what is fitted) for nothing or another mod's part.
+    if Fire.isFitted(fire, Cauldron.ID) then TPC.cauldronInfo() else TPC.stone() end
 end
 
 -- minutes: how long it counts as having steamed already (an hour if left out; 0 to watch a hold such as Dairy's

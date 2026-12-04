@@ -222,8 +222,13 @@ local function graphicWidth(holding)
     return Holds.BULB + 2 * (Holds.TICK + Holds.MARK_GAP + text)
 end
 
+-- A slot with no amount closes the gap: its state right under its name (user, session 88: "Add" / "acid").
+local function closesUp(holding)
+    return holding.kind == "slot" and not holding.amount
+end
+
 local function textLines(holding)
-    local lines = { holding.amount or "" }
+    local lines = closesUp(holding) and {} or { holding.amount or "" }
     if holding.state then table.insert(lines, holding.state) end
     if holding.under then table.insert(lines, holding.under) end
     return lines
@@ -606,14 +611,15 @@ function Holds.draw(ui, look, x, y, holdings)
         if judged then drawDropFrame(ui, judged, units[index].x, units[index].y, unit, units[index].height) end
         look.bold(ui, holding.name or "", centre, textTop, holding.nameColour or look.value)
         local value = look.value
-        ui:drawTextCentre(holding.amount or "", centre, textTop + line, value[1], value[2], value[3], 1, UIFont.Small)
+        local first = closesUp(holding) and 1 or 2
+        if first == 2 then ui:drawTextCentre(holding.amount or "", centre, textTop + line, value[1], value[2], value[3], 1, UIFont.Small) end
         if holding.state then
             local colour = holding.stateColour or look.note
-            ui:drawTextCentre(holding.state, centre, textTop + line * 2, colour[1], colour[2], colour[3], 1, UIFont.Small)
+            ui:drawTextCentre(holding.state, centre, textTop + line * first, colour[1], colour[2], colour[3], 1, UIFont.Small)
         end
         if holding.under then
             local note = holding.underColour or look.note
-            ui:drawTextCentre(holding.under, centre, textTop + line * (holding.state and 3 or 2), note[1], note[2], note[3], 1, UIFont.Small)
+            ui:drawTextCentre(holding.under, centre, textTop + line * (holding.state and first + 1 or first), note[1], note[2], note[3], 1, UIFont.Small)
         end
         if holding.counts and #holding.counts > 0 then
             local note, size = look.note, line

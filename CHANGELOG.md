@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.93
+- Info windows: a slot with no amount line (the copper vat's "Add" / "rennet", kefir's, the crock's, the Brine
+  Barrel's, the Vinegar cask's) draws its state straight under its name, not a blank line below it (`Holds.lua`).
+- Fix: `TPC.fuel()` by a Stone Hearth with another mod's part fitted (Dairy's Copper Vat) set the fuel but then said
+  "No Stone Hearth with the Cauldron within 2 tiles."; it now prints the hearth's line (fuel, what is fitted) unless
+  the Cauldron is fitted.
+
 ## 0.1.92
 - `FluidAgeing.register` takes `keepWords = { fresh, turned }`: the keeping tooltip's text keys for a kind whose end is
   not rot (Dairy's whey sours); `FluidAgeing.forecast` carries them as `words`. Kinds without them read as before.

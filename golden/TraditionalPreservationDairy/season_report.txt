@@ -82,7 +82,98 @@ live grains that come out. '-' means it wasn't ready after 72 hours.
 | Nov | - | - | 24.0 / 137 | - | 64.4 / 125 | 18.5 / 137 | 24.0 / 137 | 26.6 / 136 | 41.3 / 132 |
 | Dec | - | - | 24.0 / 137 | - | - | 18.5 / 137 | 24.0 / 137 | 45.3 / 131 | - |
 
+Salted stomach hung on a Drying Frame on the first of the month: days until usable (30 days at full speed),
+days until fully dry (60), the share of its keeping lost by then, and its rennet strength kept if under 100%.
+'rots N' means flies, rain or a muggy season spoiled it on day N; '-' not usable after 240 days.
+| Month | Open air | Under an open roof | Aired room | Indoors | Basement |
+|---|---|---|---|---|---|
+| Jan | 110 / 150, 15% lost | 101 / 141 | 124 / 171 | 150 / 225 | 138 / 226 |
+| Feb | 87 / 125, 10% lost | 81 / 117 | 99 / 146 | 125 / 200 | 128 / 213 |
+| Mar | 64 / 101, 6% lost | 59 / 93 | 75 / 122 | 101 / 176 | 116 / 199 |
+| Apr | 48 / 83, 12% lost | 44 / 76, 7% lost | 59 / 106 | 85 / 160 | 104 / 187 |
+| May | 38 / 72, 46% lost | 34 / 64, 39% lost | 49 / 97, 24% lost | 76 / 152, 45% lost | 93 / 178 |
+| Jun | 33 / 68, 81% lost | 31 / 63, 73% lost | 48 / 95, 85% lost | 75 / 172, 60% lost | 86 / 177 |
+| Jul | rots 10 | rots 10 | 48 / 100, 91% lost | 75 / -, 60% lost | 83 / 188 |
+| Aug | 35 / 86, 58% lost | 33 / 70, 51% lost | 48 / 158, 52% lost | 81 / - | 85 / 212 |
+| Sep | 46 / 179, 57% lost | 37 / 138, 52% lost | 58 / 219, 33% lost | 164 / - | 93 / 232 |
+| Oct | 118 / 201, 22% lost | 84 / 186, 9% lost | 147 / 222 | 194 / - | 111 / - |
+| Nov | 139 / 192, 8% lost | 132 / 182 | 161 / 213 | 189 / - | 130 / - |
+| Dec | 128 / 171, 15% lost | 120 / 161 | 143 / 192 | 170 / - | 138 / 235 |
+
+Brined cheese salted and sealed on the first of the month, right brine, no old brine: days until ripe (60 at 12 C)
+and the hours above 25 C by then (72 spoil the barrel). 'spoils N': too warm on day N; '-' not ripe after 360 days.
+| Month | Under an open roof | Aired room | Indoors | Basement |
+|---|---|---|---|---|
+| Jan | 142 / 30 h | 143 / 0 h | 142 / 0 h | 142 / 0 h |
+| Feb | 112 / 30 h | 113 / 0 h | 112 / 0 h | 125 / 0 h |
+| Mar | 84 / 30 h | 83 / 0 h | 82 / 0 h | 106 / 0 h |
+| Apr | 59 / 40 h | 59 / 0 h | 58 / 0 h | 87 / 0 h |
+| May | 40 / 53 h | 39 / 0 h | 39 / 0 h | 72 / 0 h |
+| Jun | 33 / 65 h | 33 / 0 h | 31 / 0 h | 60 / 0 h |
+| Jul | spoils 9 | 29 / 62 h | spoils 11 | 55 / 0 h |
+| Aug | 40 / 49 h | 39 / 0 h | 37 / 0 h | 55 / 0 h |
+| Sep | 163 / 0 h | 115 / 0 h | 60 / 0 h | 60 / 0 h |
+| Oct | 213 / 0 h | 213 / 0 h | 205 / 0 h | 77 / 0 h |
+| Nov | 196 / 0 h | 198 / 0 h | 194 / 0 h | 125 / 0 h |
+| Dec | 169 / 0 h | 171 / 0 h | 169 / 0 h | 144 / 0 h |
+
 Ledger at the end
+cheeseBrineAiredRoom 7324.687332412
+cheeseBrineAiredRoomRate 0.591310437
+cheeseBrineBasement  5877.530526762
+cheeseBrineBasementRate 0.523270224
+cheeseBrineCovered   7524.661253866
+cheeseBrineCoveredRate 0.475162054
+cheeseBrineEarthedClamp 5850.835940509
+cheeseBrineEarthedClampRate 0.542619381
+cheeseBrineOpen      7524.661253866
+cheeseBrineOpenRate  0.475162054
+cheeseBrineSheltered 7830.774174132
+cheeseBrineShelteredRate 0.598262118
+cheeseBrineStrawClamp 5923.219719863
+cheeseBrineStrawClampRate 0.549016586
+cheeseHotAiredRoom   71.419383279
+cheeseHotAiredRoomRate 0.000000000
+cheeseHotBasement    0.000000000
+cheeseHotBasementRate 0.000000000
+cheeseHotCovered     591.124710767
+cheeseHotCoveredRate 0.000000000
+cheeseHotEarthedClamp 0.000000000
+cheeseHotEarthedClampRate 0.000000000
+cheeseHotOpen        591.124710767
+cheeseHotOpenRate    0.000000000
+cheeseHotSheltered   94.632818211
+cheeseHotShelteredRate 0.000000000
+cheeseHotStrawClamp  0.000000000
+cheeseHotStrawClampRate 0.000000000
+cheeseKeepAiredRoom  31201.721823933
+cheeseKeepAiredRoomRate 1.965241746
+cheeseKeepBasement   18733.768737455
+cheeseKeepBasementRate 1.693080895
+cheeseKeepCovered    32473.409834586
+cheeseKeepCoveredRate 1.500648217
+cheeseKeepEarthedClamp 21360.534977729
+cheeseKeepEarthedClampRate 1.770477524
+cheeseKeepOpen       32473.409834586
+cheeseKeepOpenRate   1.500648217
+cheeseKeepSheltered  33668.948749549
+cheeseKeepShelteredRate 1.993048471
+cheeseKeepStrawClamp 21732.704471827
+cheeseKeepStrawClampRate 1.796066344
+cheeseRipenAiredRoom 13862.133329979
+cheeseRipenAiredRoomRate 1.183779482
+cheeseRipenBasement  10799.420170063
+cheeseRipenBasementRate 1.056771084
+cheeseRipenCovered   13682.226052720
+cheeseRipenCoveredRate 0.950453752
+cheeseRipenEarthedClamp 11091.064713856
+cheeseRipenEarthedClampRate 1.092889511
+cheeseRipenOpen      13682.226052720
+cheeseRipenOpenRate  0.950453752
+cheeseRipenSheltered 14671.616925758
+cheeseRipenShelteredRate 1.196755953
+cheeseRipenStrawClamp 11229.826395170
+cheeseRipenStrawClampRate 1.104830960
 creamDeepAiredRoom   9030.151540516
 creamDeepAiredRoomRate 0.682887185
 creamDeepBasement    14022.000764933
@@ -127,6 +218,7 @@ cultureStrawClamp    2515.073734515
 cultureStrawClampRate 0.242898576
 dayTemperature       14.293362543
 groundTemperature    17.128915669
+humidity             0.527000000
 kefirAiredRoom       6613.003053652
 kefirAiredRoomRate   0.491727536
 kefirBasement        4859.181776830
@@ -254,6 +346,7 @@ rennetSteepStrawClamp 9585.425302241
 rennetSteepStrawClampRate 0.928623220
 rennetStrawClamp     17251.203637856
 rennetStrawClampRate 1.357246441
+seasonHumidity       0.341000999
 seasonTemperature    14.802101524
 stomachCureAiredRoom 13851.556365703
 stomachCureAiredRoomRate 1.000000000
@@ -269,6 +362,63 @@ stomachCureSheltered 14145.662104989
 stomachCureShelteredRate 1.000000000
 stomachCureStrawClamp 14809.889755343
 stomachCureStrawClampRate 1.000000000
+stomachDryAiredRoom  6389.681511270
+stomachDryAiredRoomRate 0.621288700
+stomachDryBasement   4272.624675408
+stomachDryBasementRate 0.357031325
+stomachDryCovered    9425.680142917
+stomachDryCoveredRate 0.798489525
+stomachDryEarthedClamp 4077.148592686
+stomachDryEarthedClampRate 0.367866853
+stomachDryOpen       8394.387238987
+stomachDryOpenRate   0.798489525
+stomachDrySheltered  4137.906917025
+stomachDryShelteredRate 0.399026786
+stomachDryStrawClamp 4081.892753536
+stomachDryStrawClampRate 0.371449288
+stomachFliesAiredRoom 2806.499999996
+stomachFliesAiredRoomRate 0.000000000
+stomachFliesBasement 0.000000000
+stomachFliesBasementRate 0.000000000
+stomachFliesCovered  5041.999999993
+stomachFliesCoveredRate 0.000000000
+stomachFliesEarthedClamp 0.000000000
+stomachFliesEarthedClampRate 0.000000000
+stomachFliesOpen     5041.999999993
+stomachFliesOpenRate 0.000000000
+stomachFliesSheltered 0.000000000
+stomachFliesShelteredRate 0.000000000
+stomachFliesStrawClamp 0.000000000
+stomachFliesStrawClampRate 0.000000000
+stomachHeatAiredRoom 0.000000000
+stomachHeatAiredRoomRate 0.000000000
+stomachHeatBasement  0.000000000
+stomachHeatBasementRate 0.000000000
+stomachHeatCovered   0.000000000
+stomachHeatCoveredRate 0.000000000
+stomachHeatEarthedClamp 0.000000000
+stomachHeatEarthedClampRate 0.000000000
+stomachHeatOpen      0.000000000
+stomachHeatOpenRate  0.000000000
+stomachHeatSheltered 0.000000000
+stomachHeatShelteredRate 0.000000000
+stomachHeatStrawClamp 0.000000000
+stomachHeatStrawClampRate 0.000000000
+stomachHour          15119.999999981
+stomachMuggyAiredRoom 76.500000000
+stomachMuggyAiredRoomRate 0.000000000
+stomachMuggyBasement 0.000000000
+stomachMuggyBasementRate 0.000000000
+stomachMuggyCovered  76.500000000
+stomachMuggyCoveredRate 0.000000000
+stomachMuggyEarthedClamp 0.000000000
+stomachMuggyEarthedClampRate 0.000000000
+stomachMuggyOpen     76.500000000
+stomachMuggyOpenRate 0.000000000
+stomachMuggySheltered 792.499999999
+stomachMuggyShelteredRate 0.000000000
+stomachMuggyStrawClamp 0.000000000
+stomachMuggyStrawClampRate 0.000000000
 stomachWarmAiredRoom 2350.072986565
 stomachWarmAiredRoomRate 0.000000000
 stomachWarmBasement  0.000000000
@@ -283,6 +433,20 @@ stomachWarmSheltered 2936.677452583
 stomachWarmShelteredRate 0.000000000
 stomachWarmStrawClamp 15.224830491
 stomachWarmStrawClampRate 0.000000000
+stomachWetAiredRoom  0.000000000
+stomachWetAiredRoomRate 0.000000000
+stomachWetBasement   0.000000000
+stomachWetBasementRate 0.000000000
+stomachWetCovered    0.000000000
+stomachWetCoveredRate 0.000000000
+stomachWetEarthedClamp 0.000000000
+stomachWetEarthedClampRate 0.000000000
+stomachWetOpen       1439.999999998
+stomachWetOpenRate   0.000000000
+stomachWetSheltered  0.000000000
+stomachWetShelteredRate 0.000000000
+stomachWetStrawClamp 0.000000000
+stomachWetStrawClampRate 0.000000000
 temperature          11.504537521
 threeDayTemperature  13.935119064
 wheyAiredRoom        5751.811655940

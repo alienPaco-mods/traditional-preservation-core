@@ -148,8 +148,7 @@ vanilla's word), the table that goes onto the item when vanilla picks the statio
 
 A noun looks and a verb changes (`cask()`, `setCask()`); singular is the nearest station, plural every loaded one
 (`pallet()`, `pots()`). Hours for stations, days for stored food, and the help line says which. A renamed or
-removed command is changed in four places: the Dev file, `tests/test_console.lua`, `DEVHELP.md` and the guide's
-Tester's Toolkit (edit the guides' source, then `tp guides`).
+removed command is changed in three places: the Dev file, `tests/test_console.lua` and `DEVHELP.md`.
 
 Every mod has a `tests/test_console.lua`: it calls each console command its stand-ins can carry, so a command can't
 break unseen (Yeast's `TPY.here()` did). Add a line there with each new command. A file with a right-click menu
@@ -813,7 +812,8 @@ When a pattern in the mods changes, change the template too (it is not tested on
 
 - Edit player guides in `<TP_MODS>/guides`, then run `tp guides`. It copies each guide into its mod and rebuilds the
   collection zip. It refuses if a copy inside a mod was edited more recently than the guide in `guides/`.
-- Guides read like an old-school game manual: stat tables, margin notes, real-world notes, and a Tester's Toolkit
-  appendix copied from the mod's `DEVHELP.md`. Change both together.
+- Guides read like an old-school game manual and stay short: a line or two of prose, then a fixed-field card or a
+  stat table, short numbered "To do X" steps, at most one margin note a chapter. Debug commands are in the mod's
+  `DEVHELP.md` only, not in the guide. The places chapter is in Core's guide; a mod's guide has one short table.
 - Each mod keeps `README.md` (for developers), `WORKSHOP.txt` (Steam BBCode) and `DEVHELP.md` (debug console
   commands) in step with the guide.

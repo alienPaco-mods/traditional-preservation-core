@@ -215,4 +215,49 @@ check("nor while it ferments", #BrineBarrelUI.judgeBrine({ stage = "Fermenting" 
 check("the tank carries the drop", BrineBarrelUI.brineHolding({ stage = "Brine", brine = 1 }, "drop").drop == "drop")
 BrineBarrel.onlyFluid = onlyFluid
 
+-- A second kind (as Dairy's brined cheese): brine poured in while packing, no starter, sealed under a lid alone
+local curds = BrineBarrel.kind({
+    id = "curds", getLedger = function() return ledger end, capacity = 6, least = 2, perSalt = 4, press = "lid",
+    brine = { fluid = "CurdBrine", rotten = "MouldyCurdBrine", ageing = ageing, perPiece = 0.25, max = 1.5, poured = true },
+    takes = function(thing) return thing.fullType == "Mod.Curd" end,
+    packRefusal = function() return nil end,
+    pack = function(barrel) barrel.stage, barrel.curds = "Packing", (barrel.curds or 0) + 1 end,
+    count = function(barrel) return barrel.curds or 0 end, packed = function(barrel) return barrel.curds or 0 end,
+    unpacked = function(barrel) local back = {} for _ = 1, barrel.curds or 0 do table.insert(back, { fullType = "Mod.Curd", age = 0 }) end return back end,
+    seal = function(barrel) barrel.left, barrel.curds = barrel.curds, nil end,
+    update = function() end, status = function(barrel) return { stage = BrineBarrel.stage(barrel) } end,
+    portionsLeft = function(barrel) return barrel.left or 0 end, take = function() return nil end, output = function() end,
+    isPortion = function() return nil end, isFresh = function() return true end, putBack = function() return false end,
+})
+check("two kinds: an empty barrel is neither's, a packed one its own", BrineBarrel.batchKind({}) == nil
+    and BrineBarrel.batchKind({ stage = "Packing", kind = "curds" }) == curds and BrineBarrel.batchKind({ stage = "Packing", kind = "roots" }) == kind)
+check("a record from before kinds were kept: the first kind's, none being legacy", BrineBarrel.batchKind({ stage = "Ready" }) == kind)
+local cheese = {}
+check("a kind with no starter takes none", BrineBarrel.starterRefusal(cheese, curds) == "NoStarter" and not BrineBarrel.addStarter(cheese, curds))
+BrineBarrel.claim(cheese, curds)
+curds.pack(cheese)
+curds.pack(cheese)
+check("claimed: roots refused, its own brine only", BrineBarrel.kindRefusal(cheese, kind) == "OtherKind"
+    and BrineBarrel.mixRefusal(cheese, kind) == "NotPoured" and BrineBarrel.mixRefusal(cheese, curds) == nil)
+check("its seal needs brine over the pieces first", BrineBarrel.brineNeeded(cheese) == 0.5
+    and BrineBarrel.sealRefusal(cheese, kit) == "NoBrine")
+local w, b = BrineBarrel.pourMix(cheese, curds, 0.7, 0.3)
+check("Brine and water poured: 1 L, 3 in 10", near(w, 0.7) and near(b, 0.3) and near(cheese.brine, 1) and near(BrineBarrel.strength(cheese), 3))
+w, b = BrineBarrel.pourMix(cheese, curds, 1, 1)
+check("up to its most, in their share", near(w + b, 0.5) and near(cheese.brine, 1.5) and BrineBarrel.mixRefusal(cheese, curds) == "Full"
+    and near(BrineBarrel.strength(cheese), (0.3 + 0.25) / 1.5 * 10))
+check("a lid alone: no stone needed", BrineBarrel.sealRefusal(cheese, { salt = 1, cloth = true, board = true }) == nil)
+local unpacked = {}
+for key, value in pairs(cheese) do unpacked[key] = value end
+local backOut = BrineBarrel.unpack(unpacked, 100)
+check("unpack gives the pieces and the poured brine back", #backOut == 3 and near(backOut[3].poured, 1.5) and near(backOut[3].salt, 0.55)
+    and BrineBarrel.stage(unpacked) == "Empty" and unpacked.kind == nil)
+BrineBarrel.seal(cheese, ledger, 100)
+check("sealed under the lid", BrineBarrel.pressed(cheese) and cheese.lid == true and BrineBarrel.drawRefusal(cheese) == "NoStarter")
+check("the lid's overlay", World.barrelSprite(cheese, 1) == Tiles.PREFIX .. (Tiles.BARREL_LIDDED + 1))
+cheese.stage = "Ready"
+local off, stone = BrineBarrel.unseal(cheese)
+check("lifted: the board back, no stone", off and stone == false and cheese.lid == nil)
+check("pour onto an empty barrel claims it", BrineBarrel.pourRefusal({}, curds) == nil and BrineBarrel.pourRefusal({}) == "Sealed")
+
 H.done()

@@ -182,6 +182,17 @@ def shred(base, strand, dark, seed):
     return done(img)
 
 
+def blocks(base, block, edge, size=9):
+    """Squared pieces packed in rows, every other row half a piece along (Dairy's cheese in the Brine Barrel)."""
+    img, d = blank(base)
+    w, h = img.size
+    s, gap = size * SS, 2 * SS
+    for row, y in enumerate(range(gap // 2, h, s + gap)):
+        for x in range(gap // 2 + ((s + gap) // 2 if row % 2 else 0) - (s + gap), w, s + gap):
+            d.rectangle((x, y, x + s, y + s * 0.8), fill=block, outline=edge, width=SS)
+    return done(img)
+
+
 # mod folder: { name: texture }
 PATTERNS = {
     "TraditionalPreservationCore": {
@@ -204,6 +215,7 @@ PATTERNS = {
     },
     "TraditionalPreservationDairy": {
         "KefirGrains": lambda: blobs((140, 136, 122), (170, 166, 150), (128, 124, 110)),
+        "Cheese": lambda: blocks((132, 128, 108), (168, 164, 146), (120, 116, 98)),
     },
     "TraditionalPreservationFruitVegetables": {
         "Cabbage": lambda: shred((112, 122, 78), (140, 150, 100), (96, 104, 64), 7),

@@ -50,8 +50,11 @@
   "ContextMenu_TraditionalPreservationCore_BarrelPourFrom": "%1 (%2 L)",
   "ContextMenu_TraditionalPreservationCore_BarrelPutBack": "Put Back %1",
   "ContextMenu_TraditionalPreservationCore_BarrelUnseal": "Unseal",
+  "ContextMenu_TraditionalPreservationCore_BarrelPourMix": "Pour In Brine",
+  "ContextMenu_TraditionalPreservationCore_BarrelUnsealLid": "Lift the Lid",
   "ContextMenu_TraditionalPreservationCore_RackTakeDone": "Take Done (%1)",
-  "ContextMenu_TraditionalPreservationCore_RackTakeOne": "Take %1",
+  "ContextMenu_TraditionalPreservationCore_RackTakeOne": "Take Off",
+  "ContextMenu_TraditionalPreservationCore_ListTakeOff": "Take Off",
   "ContextMenu_TraditionalPreservationCore_RackTakeAll": "Take Everything Off",
   "ContextMenu_TraditionalPreservationCore_RackTakeAllCount": "Take All (%1)"
 }

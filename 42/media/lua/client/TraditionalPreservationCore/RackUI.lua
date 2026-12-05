@@ -244,10 +244,19 @@ function RackWindow:render()
     for _, row in ipairs(rackView.pieces) do
         local id = row.pieceId
         if id and not row.menu then
-            -- One piece off by a right click on its row (Take Done and Take All take many).
+            -- One piece off by a right click on its row (Take Done and Take All take many: the buttons).
             row.menu = function(context)
                 local option = context:addOption(UI.say(WORDS.takeOne, row.name), playerObj, RackUI.take, station, { id })
                 option.iconTexture = row.icon
+            end
+        end
+        if id and not row.item then
+            -- Its hover: the item it would come off as, the loot window's tooltip (user, session 89: only that).
+            row.itemKey, row.popup = id, nil
+            row.item = function()
+                for _, piece in ipairs(Rack.of(station).pieces or {}) do
+                    if piece.id == id then return Rack.output(piece, getGameTime():getWorldAgeHours()) end
+                end
             end
         end
     end

@@ -355,11 +355,34 @@ function ClothWindow:render()
         amount = say("IGUI_TraditionalPreservationCore_ClothInfoLotsValue", UI.percent(share)), share = share, colour = CELL_COLOUR,
         parts = DryingClothUI.parts(clothView), drop = self.drop } },
         getText("IGUI_TraditionalPreservationCore_DryingClothLore"))
+    local station, playerObj = self.station, self.playerObj
+    for index, row in ipairs(clothView.rows) do
+        local entry = clothView.lots[index]
+        if entry and not row.item then
+            -- Its hover: what the lot comes off as (one of it), the loot window's tooltip; its right click: this lot.
+            row.itemKey = entry.id
+            row.item = function()
+                local kind = DryingCloth.kind(entry.lot.kind)
+                local made
+                local stand = { AddItem = function(_, fullType)
+                    local item = instanceItem(fullType)
+                    made = made or item
+                    return item
+                end }
+                if kind then kind.give(entry.lot, stand, DryingCloth.state(entry.lot)) end
+                return made
+            end
+            row.menu = function(context)
+                local option = context:addOption(getText("ContextMenu_TraditionalPreservationCore_ListTakeOff"), playerObj, queue,
+                    station, "take", nil, { entry.id })
+                option.iconTexture = row.icon
+            end
+        end
+    end
     if #clothView.rows > 0 then
         y = self:pieceListBlock(y, "IGUI_TraditionalPreservationCore_SectionOnCloth",
             say("IGUI_TraditionalPreservationCore_ClothListCount", tostring(#clothView.rows)), clothView.rows)
     end
-    local station, playerObj = self.station, self.playerObj
     local done, all = takeIds(clothView)
     y = self:buttonRow(y, {
         { title = say("IGUI_TraditionalPreservationCore_ClothButtonTakeDone", tostring(#done)), icon = CRAFTED_ICON,

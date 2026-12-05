@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.93)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.94)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -116,11 +116,22 @@ takes nothing.
 A standing barrel of about 50 L for keeping something under its brine, pressed down under a cloth, a plank and a flat
 stone (Build menu, Furniture, Carpentry 3: 6 planks, 10 nails, 4 twine; hammer and saw kept). It was Fruits and
 Vegetables' Kraut Barrel; it is TP Core's so other mods can use it too (ROADMAP section 9). What it holds, the mods
-give it: Fruits and Vegetables' sauerkraut and sauer turnips, as before. Everything is on its right-click menu and its
-**Brine Barrel Info** window: pack it, Unpack, Salt and Compress, take pieces out, Add Starter, Draw Starter, Drain
-Brine, Pour In Brine, Put Back, Unseal for the plank and stone back. Its time goes by the place it stands in, by a fire
-too. A barrel holding anything, brine included, or with its plank and stone on, can't be picked up. With no mod giving
-it anything it can be built, but it takes nothing.
+give it: Fruits and Vegetables' sauerkraut and sauer turnips, and Dairy's brined cheese. Everything is on its
+right-click menu and its **Brine Barrel Info** window: pack it, Unpack, Salt and Compress, take pieces out, Add Starter,
+Draw Starter, Drain Brine, Pour In Brine, Put Back, Unseal for the plank and stone back. Its time goes by the place it
+stands in, by a fire too. A barrel holding anything, brine included, or with its plank and stone on, can't be picked
+up. With no mod giving it anything it can be built, but it takes nothing.
+
+**One kind to a barrel.** The first thing that goes in (a piece, a starter, brine) makes the barrel that kind's until it
+is empty again; anything of another kind is refused ("This barrel holds something else"). With two mods giving it
+something, an empty barrel offers both mods' rows and speaks Core's words; once claimed it speaks its kind's. A kind
+may do without a starter (no slot, no Add or Draw Starter), be sealed under the **cloth and lid board alone** (Dairy's
+cheese: Salt and Seal, Lift the Lid, a lid overlay, no stone), and take its brine **poured in while packing** instead of
+made at the seal: Brine and clean water in any share, dragged onto the tank or from Pour In Brine, tainted water
+refused; the tank says how much more the pieces need and the brine's strength in the kind's words, Salt and Seal waits
+until they are covered, and Unpack gives the brine back into carried containers. Such a kind may take its own old
+brine back too (Dairy's Brine (Cheese)), at the strength noted when it was drained. A barrel from before the kind was
+recorded is the kraut's.
 
 ## The racks: Drying Frame, Hanging Beam, Gantry
 

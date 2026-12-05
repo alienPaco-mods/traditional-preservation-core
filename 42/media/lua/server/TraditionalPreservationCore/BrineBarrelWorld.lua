@@ -1,6 +1,6 @@
 -- Traditional Preservation core: the Brine Barrel in the world (BrineBarrel.lua; Fruits and Vegetables' World until
 -- 0.1.83). Brings each loaded barrel's batch up to now at the place it was seen in last (by a fire too: Fire's
--- places), by its kind's clock, and shows what is in it: the cloth, board and stone while the press is on, the top
+-- places), by its kind's clock, and shows what is in it: the cloth, board and stone (or lid) while the press is on, the top
 -- of an open barrel's batch (its kind's art), nothing when it is empty or holds only brine. The batch sits in the
 -- barrel's movableData, so it goes with a barrel picked up.
 if isClient() then return end
@@ -38,9 +38,11 @@ function World.updateBarrel(station)
 end
 
 -- The sprite over a barrel facing face (0 S, 1 E): the cloth, board and stone while the press is on (from Salt and
--- Compress until Unseal), else its kind's look of what is in it, or nil.
+-- Compress until Unseal; the cloth and board alone for a lid-only seal), else its kind's look of what is in it, or nil.
 function World.barrelSprite(barrel, face)
-    if BrineBarrel.pressed(barrel) then return Tiles.PREFIX .. (BrineBarrel.WEIGHTED + face) end
+    if BrineBarrel.pressed(barrel) then
+        return Tiles.PREFIX .. ((barrel.lid and Tiles.BARREL_LIDDED or BrineBarrel.WEIGHTED) + face)
+    end
     local kind = BrineBarrel.batchKind(barrel)
     return kind and kind.look and kind.look(barrel, face) or nil
 end

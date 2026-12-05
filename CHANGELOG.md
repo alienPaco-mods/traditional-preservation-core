@@ -1,5 +1,43 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.94
+- **The Brine Barrel takes a second kind** (Dairy's brined cheese, ROADMAP section 4; mock
+  `WIP/TPCore/art/brined_cheese_mock.png`). A batch records its kind (`barrel.kind`) from the first piece, starter or
+  brine, and a barrel holds one kind until emptied (`BrineBarrel.kindRefusal`, "OtherKind"); an empty barrel is no
+  kind's while two are registered (its menu lists every kind's pack, starter and brine rows; a drag packs for the first
+  kind that takes it). With one kind registered nothing changes. A record from before is the `legacy` kind's (the kraut).
+  `BrineBarrel.clear` keeps the kind it was (`wasKind`) so a barrel's own brine and put-back pieces stay its kind's.
+- New kind options: no starter (`brine.starter` nil: no slot, Add or Draw Starter), a lid-only seal (`press = "lid"`:
+  cloth and plank, no stone; Unseal reads **Lift the Lid** and gives the plank back; a lidded overlay, tiles 108-109),
+  and **poured brine** (`brine.poured`): Brine and clean water in any share while packing (`BrineBarrel.pourMix`, the
+  "mix" action, **Pour In Brine** and a drag onto the tank; tainted refused), its strength noted
+  (`BrineBarrel.strength`, Brine litres in 10) and shown in the kind's words (`ui.strength`); Salt and Seal waits until
+  the pieces are covered ("NoBrine"); Unpack gives the brine back into carried containers.
+- `brine.reuse` (a poured kind's own good brine back in as old brine: `strength(item)`, `note(item, strength)` on a
+  container drained; `barrel.oldBrine`, `BrineBarrel.reusedIn`); Drain Brine notes the strength, Pour In Brine onto a
+  barrel of brine keeps the salt it brings.
+- `BrineBarrelUI.words(words, kindId)`: a kind's words for its own barrels (Fruits and Vegetables' kraut wording no
+  longer replaces Core's for every barrel). `TPC.kit("barrel")`.
+- `reuse.plain(barrel)` / `reuse.poured(barrel)`: a reuse kind's brine can drain as plain Brine and water at its
+  strength until it has aged (`BrineBarrel.drainsPlain`, `TPBrineBarrel.drainRoom`), and is marked aged when its own
+  old brine is poured in.
+- Kind options `press = "none"` (the seal takes the salt only: nothing on the barrel, never pressed;
+  `BrineBarrel.needsPress`) and `ripensReady` (the seal leaves it Ready: the kind ripens its pieces). Dairy's cheese uses
+  both (no lid; the lid-only seal and its tiles 108-109 stay for a kind that wants them).
+- `packReady` kinds (Dairy's cheese) take a **top-up**: a ready barrel with its lid off packs more pieces, takes
+  poured brine over all of them (`BrineBarrel.topUp`, `occupied`), and Salt and Seal keeps it Ready; Unpack takes back
+  only what was packed (`clearPacked`). The room to put back counts every piece in it (`BrineBarrel.occupied`).
+- **Piece lists** (user, session 89; mock `WIP/TPCore/art/piecelist_tooltip_mock.png`): a row with `item` (a stand-in
+  of the piece as it would come off) shows the inventory's own item tooltip (ISToolTipInv) on hover, made again at most
+  once a second (`itemKey`), the row's popup only when it has none. The racks and Smokehouse (every kind's piece, via
+  `Rack.output`) and the Drying Cloth (a lot's first item) use it, the rack popup gone; a right click on a row gives
+  **Take Off** for that piece only (`ContextMenu_..._ListTakeOff`; the rack's "Take %1" reads Take Off).
+- A poured kind's packing barrel holding brine and nothing packed yet (old brine poured into an empty barrel) takes
+  pieces taken out back, as a barrel of brine does (`BrineBarrel.brineOnlyPacking`): Put Back on its menu, a drag onto
+  its cells.
+- An empty barrel no kind has claimed shows its brine tank too (*drag brine onto it*): what is dragged on goes to the
+  first kind that takes it (Brine and water to a poured kind, a kind's own brine poured in), claiming the barrel.
+
 ## 0.1.93
 - Info windows: a slot with no amount line (the copper vat's "Add" / "rennet", kefir's, the crock's, the Brine
   Barrel's, the Vinegar cask's) draws its state straight under its name, not a blank line below it (`Holds.lua`).

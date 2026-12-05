@@ -10,11 +10,14 @@
 -- barrel's movableData, so it goes with a barrel picked up.
 --
 -- What a barrel holds is registered by the mods: BrineBarrel.kind{...}, the pieces, their clock and what comes out
--- (Fruits and Vegetables' kraut). Core keeps the record and its stages, the press and the seal's kit, the starter and
--- the brine (draw, drain, pour, the room it leaves to put back), and the brine's ageing once it holds only that. A
--- second kind (Dairy's brined cheese) will record its id in the batch (barrel.kind); with one kind every barrel is
--- that kind's. Its menu and window are BrineBarrelUI's, the hand jobs TPBrineBarrel's, the tracking and looks
--- BrineBarrelWorld's.
+-- (Fruits and Vegetables' kraut, Dairy's brined cheese). Core keeps the record and its stages, the press and the seal's
+-- kit, the starter and the brine (draw, drain, pour, the room it leaves to put back), and the brine's ageing once it
+-- holds only that. A batch records its kind's id (barrel.kind) from the first thing that goes in (a piece, a starter,
+-- brine), so one barrel holds one kind; an empty barrel is no kind's while two are registered, and every barrel is the
+-- kind's with one. A kind may have no starter, a seal of cloth and lid board only (press "lid": no stone on a soft
+-- cheese), and brine poured in while packing (brine.poured: Brine and clean water in any share, its strength noted)
+-- instead of made at the seal. Its menu and window are BrineBarrelUI's, the hand jobs TPBrineBarrel's, the tracking
+-- and looks BrineBarrelWorld's.
 local Station = require "TraditionalPreservationCore/Station"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Weather = require "TraditionalPreservationCore/Weather"
@@ -44,9 +47,16 @@ local KINDS, KIND_BY_ID = {}, {}
 -- ready), status(barrel, ledger, place) (the window's), portionsLeft(barrel, which), take(barrel, which) (a taken
 -- record, or nil), output(taken) (its item), isPortion(item) (what it is, or nil), isFresh(item), putBack(barrel,
 -- item, ledger) (true if it went back), sealedBrine(barrel) (the litres a barrel sealed before it kept brine had),
--- look(barrel, face) (a sprite over an open barrel, or nil) }.
--- Left for the cheese soak (not built): a kind whose brine is poured in rather than made, taking Brine and clean water
--- in any share, its strength on Salt's bands, tainted brine refused.
+-- look(barrel, face) (a sprite over an open barrel, or nil) }. Optional: brine.starter nil (no starter), brine.poured
+-- (brine poured in while packing, Brine and clean water: barrel.brine its litres, barrel.brineSalt its litres of Brine;
+-- the seal needs perPiece a piece), brine.reuse (with poured: the kind's own good brine goes back in too, as old
+-- brine: { strength(item) (its Brine in 10), note(item, strength) (on a container drained from a barrel), plain(barrel)
+-- (optional: true while its brine drains as Brine and water), poured(barrel) (optional: its brine poured in) }; barrel.oldBrine
+-- its litres), press "lid" (the seal takes the cloth and board, no stone), legacy (a record from before kinds were
+-- recorded is this kind's), press "none" (the seal takes the salt only: no cloth, board or stone, nothing on the
+-- barrel), ripensReady (the seal leaves it Ready: the kind ripens each piece on its own clock), packReady (a top-up: a ready barrel with its lid off takes more pieces, brine over them
+-- and Salt and Seal again, staying ready; the kind keeps their clocks: occupied(barrel) (every piece in it, ripe or
+-- not, packed ones too; portionsLeft is what can be taken), clearPacked(barrel) (Unpack of a top-up))).
 function BrineBarrel.kind(kind)
     assert(type(kind) == "table" and kind.id, "BrineBarrel.kind: needs an id")
     assert(not KIND_BY_ID[kind.id], "BrineBarrel.kind: kind " .. tostring(kind.id) .. " is already registered")
@@ -67,9 +77,47 @@ function BrineBarrel.kindOf(id)
     return KIND_BY_ID[id]
 end
 
--- The kind a barrel's batch is: its own, or the first registered (nil with none).
+-- The kind a barrel's batch is: its own; an empty barrel's is the one kind when only one is registered, else none; a
+-- record from before kinds were recorded is the legacy kind's (else the first registered).
 function BrineBarrel.batchKind(barrel)
-    return (barrel and KIND_BY_ID[barrel.kind]) or KINDS[1]
+    if barrel and barrel.kind and KIND_BY_ID[barrel.kind] then return KIND_BY_ID[barrel.kind] end
+    if #KINDS <= 1 then return KINDS[1] end
+    if not barrel or BrineBarrel.stage(barrel) == BrineBarrel.EMPTY then return nil end
+    -- Cleared and filled again by its kind (the last piece out, its brine kept): the kind it was.
+    if barrel.wasKind and KIND_BY_ID[barrel.wasKind] then return KIND_BY_ID[barrel.wasKind] end
+    for _, kind in ipairs(KINDS) do
+        if kind.legacy then return kind end
+    end
+    return KINDS[1]
+end
+
+-- Pieces in the barrel taking brine: the kind's occupied (ripe or not, packed ones too), else what can be taken.
+function BrineBarrel.occupied(barrel, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    if not kind then return 0 end
+    return kind.occupied and kind.occupied(barrel) or kind.portionsLeft(barrel)
+end
+
+-- True when a ready barrel of a top-up kind (packReady) can take more: ready and its lid off.
+function BrineBarrel.topUp(barrel, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    return kind ~= nil and kind.packReady == true and BrineBarrel.stage(barrel) == BrineBarrel.READY and not BrineBarrel.pressed(barrel)
+end
+
+-- Why kind can't go into this barrel ("OtherKind": it holds another's), or nil.
+function BrineBarrel.kindRefusal(barrel, kind)
+    local own = BrineBarrel.stage(barrel) ~= BrineBarrel.EMPTY and BrineBarrel.batchKind(barrel)
+    if own and own ~= kind then return "OtherKind" end
+    return nil
+end
+
+-- The barrel is kind's from now (its first piece, starter or brine).
+function BrineBarrel.claim(barrel, kind)
+    barrel.kind = kind.id
+end
+
+function BrineBarrel.hasStarter(kind)
+    return kind ~= nil and kind.brine.starter ~= nil
 end
 
 -- The kind that packs an item, or nil.
@@ -98,49 +146,144 @@ end
 
 function BrineBarrel.saltNeeded(barrel)
     local kind = BrineBarrel.batchKind(barrel)
+    if not kind then return 0 end
     return BrineBarrel.saltFor(kind, kind.count(barrel))
 end
 
--- Empties the barrel's record, keeping where it stands (the World's place and square) and whether its plank and stone
--- are on it.
+-- Empties the barrel's record, keeping where it stands (the World's place and square), whether its plank and stone
+-- (or lid alone) are on it, and the kind it was (wasKind: a kind that fills it again at once, its brine kept or a
+-- piece put back, is still that kind; the next thing packed claims it anew).
 function BrineBarrel.clear(barrel)
-    local place, at, press = barrel.place, barrel.at, BrineBarrel.pressed(barrel)
+    local was = BrineBarrel.batchKind(barrel)
+    local place, at, press, lid = barrel.place, barrel.at, BrineBarrel.pressed(barrel), barrel.lid
     for key in pairs(barrel) do barrel[key] = nil end
     -- false kept as false: no record reads as a barrel sealed before Unseal, pressed once it holds anything again.
     barrel.place, barrel.at, barrel.press = place, at, press
+    if press then barrel.lid = lid end
+    barrel.wasKind = was and was.id or nil
 end
 
--- Everything packed comes back out at its age now: { { fullType, age } ... }, and a starter as { brine = litres }, the
--- barrel empty again. Only before it is salted and compressed.
+-- Everything packed comes back out at its age now: { { fullType, age } ... }, a starter as { brine = litres }, and
+-- poured brine as { poured = litres, salt = its litres of Brine }, the barrel empty again. Only before it is salted
+-- and compressed.
 function BrineBarrel.unpack(barrel, now)
-    if BrineBarrel.stage(barrel) ~= BrineBarrel.PACKING and not barrel.starter then return {} end
     local kind = BrineBarrel.batchKind(barrel)
+    -- A top-up: only what was packed onto the ready cheese comes back; the brine stays over it.
+    if BrineBarrel.topUp(barrel, kind) then
+        local back = kind.unpacked(barrel, now)
+        kind.clearPacked(barrel)
+        return back
+    end
+    if BrineBarrel.stage(barrel) ~= BrineBarrel.PACKING and not barrel.starter then return {} end
     local back = kind.unpacked(barrel, now)
     if barrel.starter then table.insert(back, { brine = kind.brine.starter }) end
+    if kind.brine.poured and (barrel.brine or 0) > 0 then
+        table.insert(back, { poured = barrel.brine, salt = barrel.brineSalt or 0 })
+    end
     BrineBarrel.clear(barrel)
     return back
 end
 
--- Why it can't be salted and compressed ("Sealed", "TooFew", "NoSalt", "NoCloth", "NoBoard", "NoStone"), or nil. have:
--- what the player has in reach { salt = uses, cloth, board, stone = true/false }.
-function BrineBarrel.sealRefusal(barrel, have)
-    local stage = BrineBarrel.stage(barrel)
-    if stage ~= BrineBarrel.PACKING and stage ~= BrineBarrel.EMPTY then return "Sealed" end
-    local kind = BrineBarrel.batchKind(barrel)
-    local pieces = kind.count(barrel)
-    if pieces < kind.least then return "TooFew" end
-    if (have.salt or 0) < BrineBarrel.saltFor(kind, pieces) then return "NoSalt" end
-    if not have.cloth then return "NoCloth" end
-    if not have.board then return "NoBoard" end
-    if not have.stone then return "NoStone" end
+-- Poured brine (a kind with brine.poured)
+
+-- The brine's strength: litres of Brine in 10, as Salt's bands read it (0 with none).
+function BrineBarrel.strength(barrel)
+    local litres = barrel.brine or 0
+    if litres <= 0 then return 0 end
+    return (barrel.brineSalt or 0) / litres * 10
 end
 
--- Seals a packed barrel and starts its work: the kind's fields first (it reads the starter), then the press on, a
--- starter used, and it ferments.
+-- Litres a packing barrel's pieces need poured over them (a top-up: every piece in it).
+function BrineBarrel.brineNeeded(barrel)
+    local kind = BrineBarrel.batchKind(barrel)
+    if not kind or not kind.brine.poured then return 0 end
+    if BrineBarrel.topUp(barrel, kind) then return BrineBarrel.occupied(barrel, kind) * kind.brine.perPiece end
+    return kind.count(barrel) * kind.brine.perPiece
+end
+
+-- Why kind's brine can't be poured in now ("NotPoured", "Sealed", "OtherKind", "Full"), or nil: an empty or packing
+-- barrel of a kind whose brine is poured.
+function BrineBarrel.mixRefusal(barrel, kind)
+    if not kind or not kind.brine.poured then return "NotPoured" end
+    local stage = BrineBarrel.stage(barrel)
+    if stage ~= BrineBarrel.EMPTY and stage ~= BrineBarrel.PACKING and not BrineBarrel.topUp(barrel, kind) then return "Sealed" end
+    if BrineBarrel.kindRefusal(barrel, kind) then return "OtherKind" end
+    if (barrel.brine or 0) >= kind.brine.max - 1e-6 then return "Full" end
+    return nil
+end
+
+-- Pours water and brine litres (clean water and Brine) in, as much as there is room for, in their share; old: the
+-- litres of them that are the kind's own old brine (reuse). Returns the litres of water and of Brine taken.
+function BrineBarrel.pourMix(barrel, kind, water, brine, old)
+    if BrineBarrel.mixRefusal(barrel, kind) then return 0, 0 end
+    local total = water + brine
+    if total <= 0 then return 0, 0 end
+    local took = math.min(total, kind.brine.max - (barrel.brine or 0))
+    local share = took / total
+    BrineBarrel.claim(barrel, kind)
+    if BrineBarrel.stage(barrel) ~= BrineBarrel.READY then barrel.stage = BrineBarrel.PACKING end
+    barrel.brine = (barrel.brine or 0) + took
+    barrel.brineSalt = (barrel.brineSalt or 0) + brine * share
+    if old and old > 0 then barrel.oldBrine = (barrel.oldBrine or 0) + old * share end
+    return water * share, brine * share
+end
+
+-- Whether a barrel of brine drains as plain Brine and water at its strength rather than its kind's fluid (a reuse kind
+-- whose brine hasn't aged yet: reuse.plain(barrel)).
+function BrineBarrel.drainsPlain(barrel, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    return kind ~= nil and kind.brine.reuse ~= nil and kind.brine.reuse.plain ~= nil and kind.brine.reuse.plain(barrel) == true
+end
+
+-- The kind's own good brine an item holds to pour back in (reuse): its litres and strength (Brine in 10), or 0.
+function BrineBarrel.reusedIn(item, kind)
+    if not kind or not kind.brine.poured or not kind.brine.reuse then return 0 end
+    local litres = BrineBarrel.onlyFluid(item, kind.brine.fluid)
+    if litres <= 0 then return 0 end
+    return litres, kind.brine.reuse.strength(item)
+end
+
+-- Whether a kind's seal takes a stone (not with a lid alone, nor with no press: press "none").
+function BrineBarrel.needsStone(kind)
+    return kind == nil or (kind.press ~= "lid" and kind.press ~= "none")
+end
+
+-- Whether a kind's seal lays a cloth and a board on (not press "none": salt only, the barrel left open under its
+-- brine; Dairy's cheese, user session 89: no lid needed).
+function BrineBarrel.needsPress(kind)
+    return kind == nil or kind.press ~= "none"
+end
+
+-- Why it can't be salted and sealed ("Sealed", "TooFew", "NoBrine", "NoSalt", "NoCloth", "NoBoard", "NoStone"), or
+-- nil. have: what the player has in reach { salt = uses, cloth, board, stone = true/false }.
+function BrineBarrel.sealRefusal(barrel, have)
+    local stage = BrineBarrel.stage(barrel)
+    local kind = BrineBarrel.batchKind(barrel)
+    local topUp = BrineBarrel.topUp(barrel, kind)
+    if stage ~= BrineBarrel.PACKING and stage ~= BrineBarrel.EMPTY and not topUp then return "Sealed" end
+    if not kind then return "TooFew" end
+    local pieces = kind.count(barrel)
+    -- A top-up seals with a piece or more; a new batch with the kind's least.
+    if pieces < (topUp and 1 or kind.least) then return "TooFew" end
+    if kind.brine.poured and (barrel.brine or 0) < BrineBarrel.brineNeeded(barrel) - 1e-6 then return "NoBrine" end
+    if (have.salt or 0) < BrineBarrel.saltFor(kind, pieces) then return "NoSalt" end
+    if not BrineBarrel.needsPress(kind) then return nil end
+    if not have.cloth then return "NoCloth" end
+    if not have.board then return "NoBoard" end
+    if not have.stone and BrineBarrel.needsStone(kind) then return "NoStone" end
+end
+
+-- Seals a packed barrel and starts its work: the kind's fields first (it reads the starter and any poured brine),
+-- then the press on (a lid alone for a "lid" kind), a starter used, and it ferments.
 function BrineBarrel.seal(barrel, ledger, now)
-    BrineBarrel.batchKind(barrel).seal(barrel, ledger, now)
-    barrel.stage = BrineBarrel.FERMENTING
-    barrel.press = true
+    local kind = BrineBarrel.batchKind(barrel)
+    local topUp = BrineBarrel.topUp(barrel, kind)
+    kind.seal(barrel, ledger, now)
+    -- A top-up stays ready, and a kind that ripens piece by piece (ripensReady) is ready from the seal: the kind
+    -- ripens its pieces among the ripe ones.
+    barrel.stage = (topUp or kind.ripensReady) and BrineBarrel.READY or BrineBarrel.FERMENTING
+    barrel.press = BrineBarrel.needsPress(kind)
+    barrel.lid = (barrel.press and not BrineBarrel.needsStone(kind)) or nil
     barrel.starterUsed, barrel.starter = barrel.starter, nil
 end
 
@@ -186,11 +329,12 @@ function BrineBarrel.unsealRefusal(barrel)
     if BrineBarrel.stage(barrel) == BrineBarrel.FERMENTING then return "Fermenting" end
 end
 
--- Lifts the plank and stone off. Returns true if they came off.
+-- Lifts the plank and stone (or the lid alone) off. Returns true if they came off, and whether the stone did too.
 function BrineBarrel.unseal(barrel)
     if BrineBarrel.unsealRefusal(barrel) then return false end
-    barrel.press = false
-    return true
+    local stone = not barrel.lid
+    barrel.press, barrel.lid = false, nil
+    return true, stone
 end
 
 -- Brine
@@ -210,7 +354,8 @@ end
 -- The barrel holding only brine (stage Brine): litres of it, aging from now as the kind's fluid (fluidAge, or a fresh
 -- one).
 function BrineBarrel.holdBrine(barrel, litres, fluidAge)
-    local kind = BrineBarrel.batchKind(barrel)
+    local kind = BrineBarrel.batchKind(barrel) or KIND_BY_ID[barrel.wasKind]
+    BrineBarrel.claim(barrel, kind)
     local ageing = kind.brine.ageing
     barrel.stage, barrel.brine = BrineBarrel.BRINE, litres
     barrel[FluidAgeing.KEY] = fluidAge and FluidAgeing.copy(fluidAge)
@@ -218,17 +363,23 @@ function BrineBarrel.holdBrine(barrel, litres, fluidAge)
     barrel.brineSpoiled = FluidAgeing.stage(barrel[FluidAgeing.KEY], ageing) == "Spoiled" or nil
 end
 
--- Why a starter can't go in ("Sealed", "Pressed", "HasStarter"), or nil: only while it is empty or packing.
-function BrineBarrel.starterRefusal(barrel)
+-- Why a starter of kind's (the barrel's when nil) can't go in ("Sealed", "Pressed", "HasStarter", "OtherKind",
+-- "NoStarter"), or nil: only while it is empty or packing.
+function BrineBarrel.starterRefusal(barrel, kind)
     local stage = BrineBarrel.stage(barrel)
     if stage ~= BrineBarrel.EMPTY and stage ~= BrineBarrel.PACKING then return "Sealed" end
     if BrineBarrel.pressed(barrel) then return "Pressed" end
     if barrel.starter then return "HasStarter" end
+    kind = kind or BrineBarrel.batchKind(barrel)
+    if kind and BrineBarrel.kindRefusal(barrel, kind) then return "OtherKind" end
+    if kind and not BrineBarrel.hasStarter(kind) then return "NoStarter" end
 end
 
--- A starter of the kind's starter litres of its brine goes in.
-function BrineBarrel.addStarter(barrel)
-    if BrineBarrel.starterRefusal(barrel) then return false end
+-- A starter of the kind's starter litres of its brine goes in (kind: the barrel's when nil).
+function BrineBarrel.addStarter(barrel, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    if not kind or BrineBarrel.starterRefusal(barrel, kind) then return false end
+    BrineBarrel.claim(barrel, kind)
     barrel.stage = BrineBarrel.PACKING
     barrel.starter = true
     return true
@@ -237,6 +388,7 @@ end
 -- Why a starter can't be drawn ("NotReady", "Pressed", "Drawn", "NoBrine"), or nil: a ready barrel with pieces in it,
 -- once.
 function BrineBarrel.drawRefusal(barrel)
+    if not BrineBarrel.hasStarter(BrineBarrel.batchKind(barrel)) then return "NoStarter" end
     if BrineBarrel.stage(barrel) ~= BrineBarrel.READY then return "NotReady" end
     if BrineBarrel.pressed(barrel) then return "Pressed" end
     if barrel.starterDrawn then return "Drawn" end
@@ -270,20 +422,26 @@ function BrineBarrel.drainBrine(barrel, litres)
     return took, fluid, fluidAge
 end
 
--- Why brine can't be poured in ("Sealed", "Mouldy", "Full"), or nil: an empty barrel or one of brine.
-function BrineBarrel.pourRefusal(barrel)
+-- Why kind's (the barrel's when nil) brine can't be poured in ("Sealed", "Mouldy", "Full", "OtherKind"), or nil: an
+-- empty barrel or one of brine.
+function BrineBarrel.pourRefusal(barrel, kind)
     local stage = BrineBarrel.stage(barrel)
     if stage ~= BrineBarrel.EMPTY and stage ~= BrineBarrel.BRINE then return "Sealed" end
+    kind = kind or BrineBarrel.batchKind(barrel)
+    if not kind then return "Sealed" end
+    if BrineBarrel.kindRefusal(barrel, kind) then return "OtherKind" end
     if barrel.brineSpoiled then return "Mouldy" end
-    if BrineBarrel.brineOf(barrel) >= BrineBarrel.batchKind(barrel).brine.max - 1e-6 then return "Full" end
+    if BrineBarrel.brineOf(barrel) >= kind.brine.max - 1e-6 then return "Full" end
 end
 
--- Pours up to litres of the kind's good brine of fluidAge in. Returns the litres taken.
-function BrineBarrel.pourBrine(barrel, litres, fluidAge)
-    if BrineBarrel.pourRefusal(barrel) then return 0 end
+-- Pours up to litres of kind's (the barrel's when nil) good brine of fluidAge in. Returns the litres taken.
+function BrineBarrel.pourBrine(barrel, litres, fluidAge, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    if BrineBarrel.pourRefusal(barrel, kind) then return 0 end
     local had = BrineBarrel.brineOf(barrel)
-    local took = math.min(litres, BrineBarrel.batchKind(barrel).brine.max - had)
+    local took = math.min(litres, kind.brine.max - had)
     if BrineBarrel.stage(barrel) == BrineBarrel.EMPTY then
+        BrineBarrel.claim(barrel, kind)
         BrineBarrel.holdBrine(barrel, took, fluidAge)
     else
         barrel.brine = had + took
@@ -294,19 +452,31 @@ end
 
 -- Pieces that can be put back: what the brine covers (perPiece each), the kind's capacity at most, less what is in
 -- (0 where none go).
-function BrineBarrel.putBackRoom(barrel)
+-- True for a packing barrel of a poured kind that holds brine and nothing packed yet: as a barrel of brine, it takes
+-- pieces taken out back (old brine poured into an empty barrel).
+function BrineBarrel.brineOnlyPacking(barrel, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    return kind ~= nil and kind.brine.poured == true and BrineBarrel.stage(barrel) == BrineBarrel.PACKING
+        and (barrel.brine or 0) > 0 and kind.count(barrel) == 0
+end
+
+-- Whether pieces can go back: a barrel of brine, a ready one, or a poured kind's packing barrel of brine only.
+local function takesBack(barrel)
     local stage = BrineBarrel.stage(barrel)
-    if (stage ~= BrineBarrel.BRINE and stage ~= BrineBarrel.READY) or barrel.brineSpoiled then return 0 end
+    return stage == BrineBarrel.BRINE or stage == BrineBarrel.READY or BrineBarrel.brineOnlyPacking(barrel)
+end
+
+function BrineBarrel.putBackRoom(barrel)
+    if not takesBack(barrel) or barrel.brineSpoiled then return 0 end
     local kind = BrineBarrel.batchKind(barrel)
     local covered = math.min(math.floor(BrineBarrel.brineOf(barrel) / kind.brine.perPiece + 1e-6), kind.capacity)
-    return math.max(covered - kind.portionsLeft(barrel), 0)
+    return math.max(covered - BrineBarrel.occupied(barrel, kind), 0)
 end
 
 -- Why a piece can't be put back ("NoBrine", "Pressed", "Mouldy", "Covered", "Stale"), or nil. fresh: it hasn't gone
 -- stale.
 function BrineBarrel.putBackRefusal(barrel, fresh)
-    local stage = BrineBarrel.stage(barrel)
-    if stage ~= BrineBarrel.BRINE and stage ~= BrineBarrel.READY then return "NoBrine" end
+    if not takesBack(barrel) then return "NoBrine" end
     if BrineBarrel.pressed(barrel) then return "Pressed" end
     if barrel.brineSpoiled then return "Mouldy" end
     if BrineBarrel.putBackRoom(barrel) <= 0 then return "Covered" end

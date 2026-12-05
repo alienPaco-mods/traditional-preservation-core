@@ -11,12 +11,16 @@
 -- rows is a list of { icon (Texture or nil), name, warning (finished text, or nil), share (0 to 1), colour { r, g, b },
 -- text (in the bar), note (text under the bar, or nil), order (sort key, share if nil), tab (its process's tab name, or nil: All only),
 -- tabOrder (the tabs' order, lowest first; the first row's order among equals), popup (function(tooltip), or nil),
--- menu (function(context), or nil: a right click on the row opens it, as the window's drop targets do) }.
+-- menu (function(context), or nil: a right click on the row opens it, as the window's drop targets do), item
+-- (function() -> InventoryItem, or nil: the piece as it would come off; its hover is then the inventory's own item
+-- tooltip, ISToolTipInv, as in the loot window, made again at most once a second), itemKey (what the made item is
+-- kept by while hovered: the piece's id) }.
 -- A window builds a new rows table in refresh; the list lays it out again only when the table or the tab changes.
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISComboBox"
 require "ISUI/ISButton"
 require "Entity/ISUI/Components/Crafting/ISToolTipItemSlot"
+require "ISUI/ISToolTipInv"
 
 local PieceList = ISScrollingListBox:derive("TraditionalPreservationCorePieceList")
 
@@ -39,6 +43,7 @@ PieceList.FIT_CACHE = 128   -- texts kept cut to width before the cache starts o
 PieceList.BACKGROUND = { r = 0, g = 0, b = 0, a = 0.4 }
 PieceList.BORDER = { r = 0.4, g = 0.4, b = 0.4, a = 0.8 }
 PieceList.FILL = { 0.35, 0.7, 0.35 } -- a bar with no colour of its own
+PieceList.ITEM_MS = 1000            -- a hovered row's stand-in item is made again this often
 
 -- The switch's sorts, in its order. One choice for every list, kept while the game runs.
 PieceList.SORTS = { "furthest", "least" }
@@ -286,9 +291,58 @@ local function hidePopup(list)
     end
 end
 
+-- The inventory's item tooltip for a row with an item (row.item), as the loot window draws it.
+local function hideItemTooltip(list)
+    if list.itemTooltip and list.itemTooltipShown then
+        list.itemTooltipShown = false
+        list.itemTooltip:setVisible(false)
+        list.itemTooltip:removeFromUIManager()
+    end
+end
+
+local function showItemTooltip(list, item)
+    local tooltip = list.itemTooltip
+    if not tooltip then
+        tooltip = ISToolTipInv:new(item)
+        tooltip:initialise()
+        tooltip:setOwner(list)
+        if list.window and list.window.playerObj then tooltip:setCharacter(list.window.playerObj) end
+        tooltip.followMouse = true
+        list.itemTooltip = tooltip
+    elseif tooltip.item ~= item then
+        tooltip:setItem(item)
+    end
+    if not list.itemTooltipShown then
+        list.itemTooltipShown = true
+        tooltip:setVisible(true)
+        tooltip:addToUIManager()
+    end
+    tooltip:bringToTop()
+end
+
+-- The hovered row's stand-in item: made when the row changes, and again once a second while it stays; nil if it
+-- can't be made (the row's popup shows instead).
+local function hoveredItem(list, row)
+    local key = row.itemKey or row.name
+    local now = getTimestampMs()
+    if list.itemKey ~= key or not list.itemAt or now - list.itemAt > PieceList.ITEM_MS then
+        local ok, made = pcall(row.item)
+        list.itemKey, list.itemAt, list.itemMade = key, now, ok and made or nil
+    end
+    return list.itemMade
+end
+
 function PieceList:updateTooltip()
     local item = self:isMouseOver() and not self:isMouseOverScrollBar() and not (self.sort and self.sort.expanded)
         and self.items[self.mouseoverselected]
+    local contextMenu = self.window and self.window.playerObj and getPlayerContextMenu(self.window.playerObj:getPlayerNum())
+    if contextMenu and contextMenu:isAnyVisible() then item = nil end
+    local made = item and item.item.item and hoveredItem(self, item.item)
+    if made then
+        hidePopup(self)
+        return showItemTooltip(self, made)
+    end
+    hideItemTooltip(self)
     local popup = item and item.item.popup
     if not popup then return hidePopup(self) end
     self.hoverSlot.popup = popup
@@ -307,12 +361,16 @@ function PieceList:updateTooltip()
 end
 
 function PieceList:setVisible(visible)
-    if not visible then hidePopup(self) end
+    if not visible then
+        hidePopup(self)
+        hideItemTooltip(self)
+    end
     ISScrollingListBox.setVisible(self, visible)
 end
 
 function PieceList:removeFromUIManager()
     hidePopup(self)
+    hideItemTooltip(self)
     ISScrollingListBox.removeFromUIManager(self)
 end
 

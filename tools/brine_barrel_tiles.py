@@ -1,7 +1,8 @@
 """The Brine Barrel's art, for build_tileset.py (TP Core's since 0.1.83; it was Fruits and Vegetables' Kraut Barrel):
 the empty barrel, a standing barrel (a kadka, about 50 L) of straight oak staves narrowing to the top with three iron
 hoops, in the Salting Tub's wood and iron so the two read as one cooper's work, the tub widening where the barrel
-narrows; and its weighted overlay, a linen cloth, a round lid board and a flat stone. The barrel's shape is here too
+narrows; its weighted overlay, a linen cloth, a round lid board and a flat stone; and its lidded one, the cloth and
+board alone. The barrel's shape is here too
 (FOOT_X, TOP, INNER, SQUASH, box, line), for a mod's overlay of what shows in an open barrel (Fruits and Vegetables'
 shredded cabbage and turnip: its tools/build_tileset.py imports this file). Moved as it was, so every tile comes out
 the same. The stave and hoop pieces are pzart's (light_at, stave_edges, hoop_bands).
@@ -153,6 +154,28 @@ def paint_weighted(seed):
     return pzart.weather(pzart.shrink(layer), random.Random(seed + 1), OVERLAY_WEATHER)
 
 
+def paint_lidded(seed):
+    """Sealed with the lid alone (a kind whose seal takes no stone, Dairy's brined cheese): the cloth and the board, as
+    the weighted overlay paints them, and nothing on the board (mock WIP/TPCore/art/brined_cheese_mock.png)."""
+    rng = random.Random(seed)
+    layer = pzart.new_layer(SS)
+    draw = ImageDraw.Draw(layer)
+    y = TOP + 2
+    draw.ellipse(box(FOOT_X, y, INNER, INNER * SQUASH), fill=pzart.tint(LINEN, 0.92))
+    for _ in range(18):
+        angle = rng.uniform(0, 2 * math.pi)
+        reach = rng.uniform(0.6, 0.95) * INNER
+        x, cy = FOOT_X + reach * math.cos(angle), y + reach * SQUASH * math.sin(angle)
+        line(draw, (x, cy), (FOOT_X + reach * 0.8 * math.cos(angle), y + reach * 0.8 * SQUASH * math.sin(angle)), pzart.tint(LINEN, 0.75), 0.5)
+    board_rx = INNER * 0.78
+    draw.ellipse(box(FOOT_X, y - 1.5, board_rx, board_rx * SQUASH), fill=pzart.tint(BOARD, 0.7))
+    draw.ellipse(box(FOOT_X, y - 2.5, board_rx, board_rx * SQUASH), fill=pzart.tint(BOARD, 1.0))
+    for offset in (-5, 0, 5):
+        line(draw, (FOOT_X + offset - board_rx * 0.6, y - 2.5 + offset * SQUASH * 0.2), (FOOT_X + offset + board_rx * 0.6, y - 2.5 + offset * SQUASH * 0.2),
+             pzart.tint(BOARD, 0.7), 0.4)
+    return pzart.weather(pzart.shrink(layer), random.Random(seed + 1), OVERLAY_WEATHER)
+
+
 def barrel_tiles(face):
-    """The empty barrel facing face (an index into FACES) and its weighted overlay."""
-    return paint_barrel(FACES[face]), paint_weighted(41 + face)
+    """The empty barrel facing face (an index into FACES), its weighted overlay and its lidded one."""
+    return paint_barrel(FACES[face]), paint_weighted(41 + face), paint_lidded(41 + face)

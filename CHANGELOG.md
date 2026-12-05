@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## Unreleased
+- `tools/station_icons.py` draws Dairy's Cheese Press outline (`TPStation_CheesePress.png`, written into Dairy). No
+  change in the game.
+
 ## 0.1.94
 - **The Brine Barrel takes a second kind** (Dairy's brined cheese, ROADMAP section 4; mock
   `WIP/TPCore/art/brined_cheese_mock.png`). A batch records its kind (`barrel.kind`) from the first piece, starter or

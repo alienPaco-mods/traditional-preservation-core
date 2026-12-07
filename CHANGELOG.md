@@ -1,5 +1,15 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.96
+- **Smokehouse Info's Place row shows the fire's warmth** (user, session 92: "5C next to a banked hearth is wrong";
+  mock `WIP/TPCore/art/smokehouse_place_mock.png` A). The smoulder's lift moves here from Fish & Meat
+  (`Smokehouse.BANKED_LIFT` 15, `STOKED_LIFT` 20): `Smokehouse.fireState(tile)`, `Smokehouse.lift(fire)` and
+  `Smokehouse.temperature(ledger, fire)`, the hour's air plus the lift while the joined Stone Hearth burns, the shed's
+  own air when it is out. The row reads *16°C (In the Smokehouse, banked fire)*: `UI.placeText(place, celsius, note)`,
+  `InfoWindow.stationRows` and `stationBlock` take the note (`IGUI_..._PlaceAtNote`, `_SmokehouseFire_banked` /
+  `_stoked`), and the station report shows it. Nothing changes in play: Fish & Meat dried in that warmth already.
+  test_smokehouse_band.
+
 ## 0.1.95
 - **A bucket or jar put down on the floor keeps its fluid's clock and tooltip** (user, session 92: milk in a placed
   bucket showed no keeping lines until picked up). The engine moves a placed item's FluidContainer onto its

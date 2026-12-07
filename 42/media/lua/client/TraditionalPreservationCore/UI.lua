@@ -105,7 +105,9 @@ function UI.containerIcon(containerType, texturePath)
 end
 
 -- A place's temperature with its word: "12°C (Indoors)".
-function UI.placeText(place, celsius)
+-- note: a word after the place's, in its bracket ("In the Smokehouse, banked fire"), or nil.
+function UI.placeText(place, celsius, note)
+    if note then return UI.say("IGUI_TraditionalPreservationCore_PlaceAtNote", UI.degrees(celsius), UI.placeName(place), note) end
     return UI.say("IGUI_TraditionalPreservationCore_PlaceAt", UI.degrees(celsius), UI.placeName(place))
 end
 

@@ -235,7 +235,7 @@ function RackWindow:render()
         y = self:band(getText(band[1]), band[2], band[3][1], band[3][2])
     end
     y = self:stationBlock(y, STATION_ICONS[Rack.hangerOf(self.station).name], rackView.place, rackView.temperature,
-        rackView.stationRows)
+        rackView.stationRows, rackView.placeNote)
     y = self:section(y, "IGUI_TraditionalPreservationCore_SectionHolds")
     local holding = rackView.holding
     holding.drop = self.drop

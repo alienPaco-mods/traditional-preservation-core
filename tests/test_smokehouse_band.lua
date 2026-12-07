@@ -90,4 +90,18 @@ check("out: the room it stands in", around("out") == "Sheltered")
 standsIn = "Open"
 check("lit in the open: by a fire, in the open", around("lit") == "FiresideOpen")
 
+-- Smokehouse Info's Place row (user, session 92; art/smokehouse_place_mock.png A): the shed warmed by its joined Stone
+-- Hearth, the hour's air plus 15 banked or 20 stoked, the fire in the row's bracket; its own air when out.
+check("the lifts are Core's: 15 banked, 20 stoked, none out or unjoined", Smokehouse.lift("banked") == 15
+    and Smokehouse.lift("stoked") == 20 and Smokehouse.lift("out") == 0 and Smokehouse.lift("none") == 0)
+local shedLedger = { temperature = 1, dayTemperature = 5, seasonTemperature = 9 }
+check("banked on a 1°C morning: 16°C in the shed", Smokehouse.temperature(shedLedger, "banked") == 16)
+check("stoked: 21°C", Smokehouse.temperature(shedLedger, "stoked") == 21)
+check("out: the shed's own air, as before", Smokehouse.temperature(shedLedger, "out") == Weather.placeTemperature(shedLedger, Smokehouse.PLACE))
+local UI = require "TraditionalPreservationCore/UI"
+check("the row: 16°C (In the Smokehouse, banked fire)", UI.placeText(Smokehouse.PLACE, 16,
+    getText("IGUI_TraditionalPreservationCore_SmokehouseFire_banked")) == "16°C (In the Smokehouse, banked fire)",
+    UI.placeText(Smokehouse.PLACE, 16, getText("IGUI_TraditionalPreservationCore_SmokehouseFire_banked")))
+check("no note: as every other station", UI.placeText(Smokehouse.PLACE, 5) == "5°C (In the Smokehouse)")
+
 H.done()

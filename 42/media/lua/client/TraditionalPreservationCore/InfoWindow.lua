@@ -323,9 +323,9 @@ local function stationLines(window, text, width)
 end
 
 -- The block's rows, label and value as text, the Place row's icon: Place, Season, then the window's own.
-function InfoWindow.stationRows(place, celsius, rows, seasonCelsius)
+function InfoWindow.stationRows(place, celsius, rows, seasonCelsius, note)
     local UI = require "TraditionalPreservationCore/UI"
-    local all = { { label = getText("IGUI_TraditionalPreservationCore_StationPlace"), value = UI.placeText(place, celsius),
+    local all = { { label = getText("IGUI_TraditionalPreservationCore_StationPlace"), value = UI.placeText(place, celsius, note),
         icon = UI.placeIcon(place) } }
     if seasonCelsius then
         table.insert(all, { label = getText("IGUI_TraditionalPreservationCore_StationSeason"),
@@ -335,10 +335,10 @@ function InfoWindow.stationRows(place, celsius, rows, seasonCelsius)
     return all
 end
 
-function InfoWindow:stationBlock(y, icon, place, celsius, rows)
+function InfoWindow:stationBlock(y, icon, place, celsius, rows, note)
     y = self:section(y, "IGUI_TraditionalPreservationCore_SectionStation")
     local Weather = require "TraditionalPreservationCore/Weather"
-    local all = InfoWindow.stationRows(place, celsius, rows, Weather.weatherModData().seasonTemperature)
+    local all = InfoWindow.stationRows(place, celsius, rows, Weather.weatherModData().seasonTemperature, note)
     local font = stationFont()
     local lineHeight = getTextManager():getFontHeight(font)
     local labelWidth = 0

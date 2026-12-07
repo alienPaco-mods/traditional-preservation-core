@@ -24,6 +24,11 @@ local Smokehouse = {}
 Smokehouse.PLACE = "Smokehouse"
 Smokehouse.AIR = "AiredRoom"
 Weather.STATION_PLACES[Smokehouse.PLACE] = Smokehouse.AIR
+-- The smoulder's warmth (moved from Fish & Meat, session 92): while the joined Stone Hearth burns, the shed is this much
+-- warmer than the hour's air outdoors, banked or stoked. What hangs inside dries in it (each mod counts how), and Smokehouse
+-- Info's Place row shows it (Smokehouse.temperature).
+Smokehouse.BANKED_LIFT = 15
+Smokehouse.STOKED_LIFT = 20
 
 -- The connection's id: its save key in tpFire, never renamed.
 Smokehouse.ID = "smokehouse"
@@ -278,6 +283,27 @@ function Smokehouse.joinedStoneHearth(tile)
 end
 
 -- The joined Stone Hearth's fire record (Fire's state), or nil with no Stone Hearth joined.
+-- The joined Stone Hearth's fire as the shed feels it: "stoked", "banked", "out", or "none" with no Stone Hearth joined.
+function Smokehouse.fireState(tile)
+    local stoneHearth = Smokehouse.joinedStoneHearth(tile)
+    if not stoneHearth then return "none" end
+    if Fire.isBanked(stoneHearth) then return "banked" end
+    return Fire.isBurning(stoneHearth) and "stoked" or "out"
+end
+
+-- Degrees the fire adds to the shed's air (fire: Smokehouse.fireState's word).
+function Smokehouse.lift(fire)
+    return fire == "stoked" and Smokehouse.STOKED_LIFT or fire == "banked" and Smokehouse.BANKED_LIFT or 0
+end
+
+-- The shed's temperature: the hour's air outdoors plus the fire's lift while it burns, else its own air (Smokehouse.AIR's).
+-- ledger: one with the hour's temperature and the season's means (Weather's).
+function Smokehouse.temperature(ledger, fire)
+    local lift = Smokehouse.lift(fire)
+    if lift > 0 and ledger.temperature then return ledger.temperature + lift end
+    return Weather.placeTemperature(ledger, Smokehouse.PLACE)
+end
+
 function Smokehouse.fireOf(tile)
     local stoneHearth = Smokehouse.joinedStoneHearth(tile)
     return stoneHearth and Fire.fireModData(stoneHearth:getModData()) or nil, stoneHearth

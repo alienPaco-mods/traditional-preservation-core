@@ -91,9 +91,9 @@ local function recorder(class, playerObj, station, lines)
         if label ~= "IGUI_TraditionalPreservationCore_SectionStation" then add(plain(getText(label)) .. ":") end
         return y
     end
-    window.stationBlock = function(self, y, _, place, celsius, rows)
+    window.stationBlock = function(self, y, _, place, celsius, rows, note)
         local Weather = require "TraditionalPreservationCore/Weather"
-        for _, row in ipairs(InfoWindow.stationRows(place, celsius, rows, Weather.weatherModData().seasonTemperature)) do
+        for _, row in ipairs(InfoWindow.stationRows(place, celsius, rows, Weather.weatherModData().seasonTemperature, note)) do
             add(plain(row.label) .. ": " .. plain(row.value))
         end
         return y

@@ -48,6 +48,22 @@ garlic (vanilla 14 days)
 | Nov | 39 | 17 | 30 | 4 | - | - |
 | Dec | 9 | 1 | 37 | 1 | - | - |
 
+kale (vanilla 3 days)
+| Month | Shut room | Aired room | Basement | Under a roof | Clamp, straw | Clamp, earthed |
+|---|---|---|---|---|---|---|
+| Jan | 15 | 15 | 13 | 1 | - | - |
+| Feb | 15 | 15 | 14 | 8 | - | - |
+| Mar | 15 | 15 | 14 | 14 | - | - |
+| Apr | 10 | 11 | 12 | 11 | - | - |
+| May | 7 | 7 | 11 | 7 | - | - |
+| Jun | 4 | 4 | 8 | 4 | - | - |
+| Jul | 4 | 4 | 7 | 4 | - | - |
+| Aug | 4 | 5 | 6 | 5 | - | - |
+| Sep | 5 | 5 | 6 | 5 | - | - |
+| Oct | 7 | 9 | 7 | 9 | - | - |
+| Nov | 13 | 14 | 8 | 14 | - | - |
+| Dec | 16 | 16 | 11 | 1 | - | - |
+
 leek (vanilla 5 days)
 | Month | Shut room | Aired room | Basement | Under a roof | Clamp, straw | Clamp, earthed |
 |---|---|---|---|---|---|---|

@@ -3,6 +3,8 @@
 ## Unreleased
 - `tools/station_icons.py` draws Dairy's Cheese Press outline (`TPStation_CheesePress.png`, written into Dairy). No
   change in the game.
+- `tools/cell_patterns.py` draws Fruit and Vegetables' kale cells (`TPCell_Kale.png`, written into FV), a step darker
+  than the cabbage's; golden `cellar_report.txt` gains kale's rows (FV 0.0.28). No change in the game.
 
 ## 0.1.94
 - **The Brine Barrel takes a second kind** (Dairy's brined cheese, ROADMAP section 4; mock

@@ -220,6 +220,7 @@ PATTERNS = {
     "TraditionalPreservationFruitVegetables": {
         "Cabbage": lambda: shred((112, 122, 78), (140, 150, 100), (96, 104, 64), 7),
         "Turnip": lambda: shred((138, 126, 138), (164, 154, 164), (116, 100, 118), 8),
+        "Kale": lambda: shred((74, 98, 82), (98, 124, 104), (58, 80, 66), 9),   # a step darker than the cabbage (art/sauer_kale_mock.png)
     },
 }
 

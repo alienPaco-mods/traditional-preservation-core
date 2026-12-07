@@ -4,6 +4,7 @@
 -- menu is FluidTreatUI's.
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Transfer = require "TraditionalPreservationCore/Transfer"
+local Container = require "TraditionalPreservationCore/Container"
 
 Events.OnRefreshInventoryWindowContainers.Add(function(page, reason)
     if reason ~= "end" or page.onCharacter then return end
@@ -12,5 +13,5 @@ Events.OnRefreshInventoryWindowContainers.Add(function(page, reason)
 end)
 
 Transfer.before(function(_, item)
-    if item:getFluidContainer() then FluidAgeing.look(item, getGameTime():getWorldAgeHours()) end
+    if Container.of(item) then FluidAgeing.look(item, getGameTime():getWorldAgeHours()) end
 end)

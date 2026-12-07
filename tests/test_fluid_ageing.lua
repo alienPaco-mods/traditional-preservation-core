@@ -527,6 +527,19 @@ check("a day unlooked in the fridge counts: 24 h at 0.2", near(seen.turn, (36 - 
 check("in a freezer it doesn't age", FluidAgeing.forecast(bottle, 100, "Freezer").spoil == math.huge)
 check("sealed store milk: sealed", FluidAgeing.forecast(item({ CowMilk = 1 }, "Base.Milk"), 100, "Fridge").sealed == true)
 check("no milk in it: nothing", FluidAgeing.forecast(item({}), 100, "Fridge") == nil)
+-- Put down on the floor, the engine moves the fluid onto the world item (IsoWorldInventoryObject); the item holds none.
+local floored = item({})
+floored.fc = nil
+local onFloor = { fc = container({ CowMilk = 10 }) }
+function onFloor:getFluidContainer() return self.fc end
+function floored:getWorldItem() return onFloor end
+seen = FluidAgeing.forecast(floored, 100, "Basement")
+check("a bucket of milk on the floor: its world item's milk, forecast as anywhere", seen ~= nil and seen.spoil ~= nil
+    and seen.place == "Basement")
+local lookedAge = FluidAgeing.look(floored, 100, "Basement")
+check("looked at on the floor: it gets its record, on the item", lookedAge ~= nil and floored.md[FluidAgeing.KEY] ~= nil)
+FluidAgeing.clearIfEmpty(floored)
+check("and keeps it: the milk is there, on the world item", floored.md[FluidAgeing.KEY] ~= nil)
 on = false
 check("milk going off switched off: nothing", FluidAgeing.forecast(item({ CowMilk = 1 }), 100, "Fridge") == nil)
 on = true

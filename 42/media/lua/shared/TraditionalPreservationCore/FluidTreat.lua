@@ -3,6 +3,7 @@
 -- from what the character carries (Uses). The treat menu is FluidTreatUI's, the action TPFluidTreat.
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Uses = require "TraditionalPreservationCore/Uses"
+local Container = require "TraditionalPreservationCore/Container"
 
 local FluidTreat = {}
 
@@ -24,7 +25,7 @@ end
 
 -- The kind with treatments whose fluid an owner holds (spoiled or not), or nil.
 function FluidTreat.treatableFluidKind(owner)
-    local fluidKind = FluidAgeing.fluidKindIn(owner and owner:getFluidContainer())
+    local fluidKind = FluidAgeing.fluidKindIn(Container.of(owner))
     return fluidKind and fluidKind.treatments and fluidKind or nil
 end
 
@@ -38,7 +39,7 @@ FluidTreat.REFUSALS = {
 
 -- treatRefusal's work, also giving the usable litres it read.
 local function refusal(owner, fluidKind, treatment, character, now)
-    local usable, spoiled = FluidTreat.litresIn(owner:getFluidContainer(), fluidKind)
+    local usable, spoiled = FluidTreat.litresIn(Container.of(owner), fluidKind)
     if usable <= 0 then
         return spoiled > 0 and FluidTreat.REFUSALS.treatSpoiled or FluidTreat.REFUSALS.treatNoFluid, usable
     end

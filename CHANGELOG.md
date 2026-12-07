@@ -1,6 +1,14 @@
 # Changelog: Traditional Preservation (Core)
 
-## Unreleased
+## 0.1.95
+- **A bucket or jar put down on the floor keeps its fluid's clock and tooltip** (user, session 92: milk in a placed
+  bucket showed no keeping lines until picked up). The engine moves a placed item's FluidContainer onto its
+  IsoWorldInventoryObject and back when it is picked up, so `item:getFluidContainer()` is nil on the floor. New
+  `Container.of(owner)`: the item's own fluid, or its world item's. FluidAgeing (look, forecast, clearIfEmpty, the
+  treat and scald changes), FluidTreat, ItemFluid (look, its burn and pieces) and the keeping tooltip use it, so a
+  floor container is looked at in the loot window and when picked up, ages at the floor's place, and shows its
+  keeping lines. Before, its time on the floor counted at the place it was last seen in. test_fluid_ageing: a bucket on
+  the floor.
 - `tools/station_icons.py` draws Dairy's Cheese Press outline (`TPStation_CheesePress.png`, written into Dairy). No
   change in the game.
 - `tools/cell_patterns.py` draws Fruit and Vegetables' kale cells (`TPCell_Kale.png`, written into FV), a step darker

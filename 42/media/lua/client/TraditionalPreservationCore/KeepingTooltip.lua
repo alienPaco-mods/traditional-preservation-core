@@ -7,6 +7,7 @@
 -- lines(item) returns a list of finished lines, or nil for none. A container of a fluid that goes off (FluidAgeing)
 -- gets the same lines from its fluid, with no adding: KeepingTooltip.fluidLines.
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
+local Container = require "TraditionalPreservationCore/Container"
 local ItemTooltip = require "TraditionalPreservationCore/ItemTooltip"
 local UI = require "TraditionalPreservationCore/UI"
 
@@ -82,7 +83,7 @@ local cache = setmetatable({}, { __mode = "k" })
 
 local function textOf(item)
     local lines = byType[item:getFullType()]
-    if not lines and item:getFluidContainer() then lines = KeepingTooltip.fluidLines end
+    if not lines and Container.of(item) then lines = KeepingTooltip.fluidLines end
     if not lines or not KeepingTooltip.shown() then return nil end
     local now = getTimestampMs()
     local kept = cache[item]

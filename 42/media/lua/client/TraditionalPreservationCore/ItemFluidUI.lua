@@ -9,6 +9,7 @@ require "TimedActions/TPEmptyFluid"
 local ItemFluid = require "TraditionalPreservationCore/ItemFluid"
 local PiecesUI = require "TraditionalPreservationCore/PiecesUI"
 local Transfer = require "TraditionalPreservationCore/Transfer"
+local Container = require "TraditionalPreservationCore/Container"
 local UI = require "TraditionalPreservationCore/UI"
 
 local ItemFluidUI = {}
@@ -35,7 +36,7 @@ Events.OnRefreshInventoryWindowContainers.Add(function(page, reason)
 end)
 
 Transfer.before(function(_, item)
-    if item:getFluidContainer() then ItemFluid.look(item, getGameTime():getWorldAgeHours()) end
+    if Container.of(item) then ItemFluid.look(item, getGameTime():getWorldAgeHours()) end
 end)
 
 -- A vessel the pieces can go into: one of piecesMenu's, empty or holding only the fluid.

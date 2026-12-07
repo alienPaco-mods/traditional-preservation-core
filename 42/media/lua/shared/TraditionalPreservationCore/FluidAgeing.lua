@@ -28,6 +28,7 @@
 -- (the treat menu, the uses it takes) is FluidTreat's; its functions are reached here too.
 local Weather = require "TraditionalPreservationCore/Weather"
 local Fire = require "TraditionalPreservationCore/Fire"
+local Container = require "TraditionalPreservationCore/Container"
 
 local FluidAgeing = {}
 
@@ -489,7 +490,7 @@ end
 
 -- look's work. Returns the fluidAge and fluid kind, or nil; for a sealed item with no fluidAge, nil, nil and its fluid kind.
 local function see(owner, now, place)
-    local container = owner and owner:getFluidContainer()
+    local container = Container.of(owner)
     local modData = owner and owner:getModData()
     local fluidKind, found = FluidAgeing.fluidKindIn(container)
     if not fluidKind then
@@ -522,7 +523,7 @@ end
 -- while it doesn't age), turned (true once turned), words (the kind's keepWords, or nil) }, { sealed = true } for sealed store milk not yet opened, or nil
 -- for none of a kind's fluid or its ageing off.
 function FluidAgeing.forecast(owner, now, place)
-    local container = owner and owner:getFluidContainer()
+    local container = Container.of(owner)
     local fluidKind = FluidAgeing.fluidKindIn(container)
     if not fluidKind or not isOn(fluidKind) then return nil end
     now = now or getGameTime():getWorldAgeHours()
@@ -662,7 +663,7 @@ end
 -- Forgets the fluidAge of an owner holding none of the kind's fluid, so new fluid starts fresh (before milking).
 function FluidAgeing.clearIfEmpty(owner)
     local modData = owner and owner:getModData()
-    if modData and modData[FluidAgeing.KEY] and not FluidAgeing.fluidKindIn(owner:getFluidContainer()) then forget(modData) end
+    if modData and modData[FluidAgeing.KEY] and not FluidAgeing.fluidKindIn(Container.of(owner)) then forget(modData) end
 end
 
 -- Looks at an owner's fluid and lets change(fluidAge, fluidKind) change its fluidAge; when it says it did (true), renames
@@ -671,7 +672,7 @@ local function changeFluidAge(owner, now, change)
     local fluidAge, fluidKind = FluidAgeing.look(owner, now)
     if not fluidAge or not change(fluidAge, fluidKind) then return false end
     markState(fluidAge, fluidKind)
-    FluidAgeing.apply(owner:getFluidContainer(), fluidAge, fluidKind)
+    FluidAgeing.apply(Container.of(owner), fluidAge, fluidKind)
     return true
 end
 
@@ -712,7 +713,7 @@ for _, name in ipairs({ "litresIn", "treatUses", "treatableFluidKind", "treatRef
 end
 
 local function hasFluid(item)
-    return item:getFluidContainer() ~= nil
+    return Container.of(item) ~= nil
 end
 
 -- The lowest heat any kind scalds at, or nil (worked out at register).

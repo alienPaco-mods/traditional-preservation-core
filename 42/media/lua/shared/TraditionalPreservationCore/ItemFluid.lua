@@ -18,6 +18,7 @@
 -- the heat near a player (ItemFluidWorld), so a pot left on a stove nobody is near counts nothing.
 local CauldronFluid = require "TraditionalPreservationCore/CauldronFluid"
 local Action = require "TraditionalPreservationCore/Action"
+local Container = require "TraditionalPreservationCore/Container"
 
 local ItemFluid = {}
 
@@ -147,7 +148,7 @@ end
 
 -- How many pieces of fluid fit in the item now (0 for a non-vessel).
 function ItemFluid.roomFor(item, fluid, pieceMl)
-    local container = item:getFluidContainer()
+    local container = Container.of(item)
     if not container then return 0 end
     return ItemFluid.pieceRoom(container:getCapacity(), container:getAmount(), ItemFluid.oneFluid(container) == fluid, pieceMl)
 end
@@ -168,7 +169,7 @@ end
 
 -- The burnt item, where the vessel was: emptied, its condition kept.
 local function burn(item, burntType)
-    local container = item:getFluidContainer()
+    local container = Container.of(item)
     container:Empty()
     container:setCanPlayerEmpty(true)
     local burnt = instanceItem(burntType)
@@ -180,7 +181,7 @@ end
 -- Brings the fluid in an item up to now, turning, going off or burning it. An item with none of a named fluid, or a
 -- mixture, forgets its record (and may be emptied again). Returns the item (the burnt one if it burnt).
 function ItemFluid.look(item, now)
-    local container = item:getFluidContainer()
+    local container = Container.of(item)
     local fluid, litres = ItemFluid.oneFluid(container)
     local modData = item:getModData()
     if not fluid or not ItemFluid.isNamed(fluid) then
@@ -214,7 +215,7 @@ function ItemFluid.addPieces(item, fluid, pieceMl, hoursLeft, now, shares)
     for index = 1, count do taken[index] = hoursLeft[index] end
     ItemFluid.putPieces(itemFluid, taken, now)
     modData[ItemFluid.KEY] = itemFluid
-    local container = item:getFluidContainer()
+    local container = Container.of(item)
     addFluid(container, fluid, CauldronFluid.piecesMl(count, pieceMl, shares) / CauldronFluid.ML_PER_L)
     container:setCanPlayerEmpty(ItemFluid.canEmpty(fluid))
     return count
@@ -233,7 +234,7 @@ function ItemFluid.piecesInto(item)
 end
 
 local function hasFluid(item)
-    return item:getFluidContainer() ~= nil
+    return Container.of(item) ~= nil
 end
 
 -- Brings every fluid item in an item container (and the bags inside it) up to now.

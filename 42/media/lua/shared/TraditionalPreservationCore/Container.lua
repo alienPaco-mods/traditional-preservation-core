@@ -5,6 +5,17 @@ local Uses = require "TraditionalPreservationCore/Uses"
 
 local Container = {}
 
+-- The fluid container an owner holds, or nil: an item's own, or while it lies on the floor its world item's (the engine
+-- moves the component onto the IsoWorldInventoryObject when an item is put down, and back when it is picked up:
+-- IsoWorldInventoryObject's constructor and removeFromWorld), or a world object's.
+function Container.of(owner)
+    if not owner then return nil end
+    local container = owner:getFluidContainer()
+    if container or not owner.getWorldItem then return container end
+    local worldItem = owner:getWorldItem()
+    return worldItem and worldItem:getFluidContainer() or nil
+end
+
 -- Litres a container's main fluid may fall short of its whole amount and still count as all one kind (the engine's
 -- float rounding).
 Container.MIXTURE_TOLERANCE = 0.001

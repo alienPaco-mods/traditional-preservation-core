@@ -96,4 +96,39 @@ ISToolTipInv.render({ item = item("Test.Butter", nil, 10) })
 check("the sandbox's Keeping in item tooltips off: no lines", drawn == nil)
 SandboxVars = nil
 
+-- A TP food on vanilla's clock (session 92): its days from its age, the second line only in a fridge or freezer.
+local function food(fullType, age, offAge, offAgeMax, container)
+    local it = item(fullType, nil, age)
+    it.isFood, it.offAge, it.offAgeMax = true, offAge, offAgeMax
+    function it:isRotten() return self.age >= self.offAgeMax end
+    function it:getOutermostContainer() return container end
+    return it
+end
+local plainInstanceof = instanceof
+function instanceof(object, class)
+    if class == "Food" then return type(object) == "table" and object.isFood == true end
+    return plainInstanceof(object, class)
+end
+local function fridge(kind)
+    return { getType = function() return kind end, isPowered = function() return true end, getParent = function() return nil end,
+        getVehiclePart = function() return nil end }
+end
+clock = clock + KeepingTooltip.CACHE_MS
+ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40) })
+check("a smoked sausage five days old: fresh for 16 days, rotten in 35, no place line", drawn ~= nil
+    and drawn:find("16", 1, true) ~= nil and drawn:find("35", 1, true) ~= nil and not drawn:find("ages", 1, true), drawn)
+clock = clock + KeepingTooltip.CACHE_MS
+ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 25, 21, 40) })
+check("past its fresh days: stale, rotten in 15", drawn ~= nil and drawn:find("Stale", 1, true) ~= nil and drawn:find("15", 1, true) ~= nil, drawn)
+clock = clock + KeepingTooltip.CACHE_MS
+ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40, fridge("fridge")) })
+check("in a powered fridge: five times as long (0.2 a day), with the fridge's line", drawn ~= nil
+    and drawn:find("80", 1, true) ~= nil and drawn:find("ages 0.20", 1, true) ~= nil, drawn)
+clock = clock + KeepingTooltip.CACHE_MS
+ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40, fridge("freezer")) })
+check("in a powered freezer: it doesn't age", drawn ~= nil and drawn:find("Doesn't age", 1, true) ~= nil, drawn)
+clock = clock + KeepingTooltip.CACHE_MS
+ISToolTipInv.render({ item = food("Base.Apple", 1, 5, 10) })
+check("a vanilla food: no lines (vanilla's own clock is vanilla's)", drawn == nil, drawn)
+
 H.done()

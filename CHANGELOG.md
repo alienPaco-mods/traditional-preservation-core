@@ -1,5 +1,14 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.98
+- **Every TP food shows how long it keeps** (user, session 92: "fish and meat doesn't have the keeping lines F&V
+  has"). A TP food that keeps on vanilla's clock (salt fish, charque, smoked fish and meat, sausages, stockfish, hams,
+  the kraut...) gets the keeping line from its own age and script days: *Fresh for about N days here, rotten in M*, or
+  *Stale: rotten in M here*; the Food Spoilage setting counted, a powered fridge at vanilla's Fridge Effectiveness
+  share (with the place line, *4°C (Fridge), ages 0.20 days a day*), a powered freezer *Doesn't age here*
+  (`KeepingTooltip.clockLines`). Place-kept foods and fluids read as before; vanilla foods get nothing. The sandbox's
+  *Keeping in item tooltips* hides it too. test_item_tooltip.
+
 ## 0.1.97
 - **Salting Tub Info says which cure is spoiling** (user, session 92: a Country Cure at 11 C read *Spoiling (Warm cure)*,
   which means over 20 C). A kind's status may give `spoiling = "long"`: the window then reads the new

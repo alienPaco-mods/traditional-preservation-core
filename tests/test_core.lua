@@ -546,6 +546,19 @@ local porch = { isOutside = function() return false end, isInARoom = function() 
 local room = { isOutside = function() return false end, isInARoom = function() return true end }
 check("notInRooms: takes a porch", ISMoveableSpriteProps.canPlaceMoveable({ spriteName = "rack_0" }, nil, porch))
 check("notInRooms: refuses a room", ISMoveableSpriteProps.canPlaceMoveable({ spriteName = "rack_0" }, nil, room) == false)
+-- wallHung: a wall-hung tile goes down by TP Core's WallHung.fits in place of vanilla's (test_wall_hung has the rule).
+local WallHung = require "TraditionalPreservationCore/WallHung"
+local realFits = WallHung.fits
+WallHung.fits = function(sq) return sq.wallOk == true end
+UI.wallHung({ "shelf_0" })
+placed = false
+check("wallHung: one wrap still", ISMoveableSpriteProps.canPlaceMoveable == placeWrap)
+check("wallHung: the shelf goes above a cask by its own rule, not vanilla's",
+    ISMoveableSpriteProps.canPlaceMoveable({ spriteName = "shelf_0" }, nil, { wallOk = true }) == true and not placed)
+check("wallHung: and is refused where the rule refuses",
+    ISMoveableSpriteProps.canPlaceMoveable({ spriteName = "shelf_0" }, nil, { wallOk = false }) == false and not placed)
+check("wallHung: other sprites still go to vanilla", ISMoveableSpriteProps.canPlaceMoveable({ spriteName = "cask_0" }, nil, porch) and placed)
+WallHung.fits = realFits
 
 -- offAppliances: an object is instanceof its .class; containers by type.
 instanceof = function(object, class) return object.class == class end

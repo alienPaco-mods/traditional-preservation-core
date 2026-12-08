@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.100
+- **A wall-hung tile goes above a cask or a crate** (user, session 93: the Fermenting Shelf refused the wall above
+  the Orléans cask and the Fermentation Vessel): new shared `WallHung` (`WallHung.fits`, the build menu's
+  `TraditionalPreservationCore.wallHungFits`) and `UI.wallHung(sprites)` for putting down. Its wall, a free place on
+  it and the door rule; what stands on the floor doesn't count. test_wall_hung, test_core.
+
 ## 0.1.99
 - `FluidAgeing.vanillaRate(place)`: vanilla's own pace for food at a place (Food Spoilage in, a powered fridge its
   Fridge Effectiveness share, a freezer none), shared, where it was a table in `KeepingTooltip.clockLines`; the

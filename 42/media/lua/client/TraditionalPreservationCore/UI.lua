@@ -327,6 +327,6 @@ local function passOn(file, names)
     end
 end
 
-passOn("Placement", { "keepInPlace", "outdoorOnly", "notInRooms", "keepDoorsFree", "offAppliances" })
+passOn("Placement", { "keepInPlace", "outdoorOnly", "notInRooms", "keepDoorsFree", "offAppliances", "wallHung" })
 
 return UI

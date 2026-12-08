@@ -1,11 +1,12 @@
 -- Traditional Preservation core: where a station may be put down, and when it may be picked up. Reached through UI
--- (UI.keepInPlace, UI.outdoorOnly, UI.notInRooms, UI.keepDoorsFree, UI.offAppliances). Wraps
+-- (UI.keepInPlace, UI.outdoorOnly, UI.notInRooms, UI.keepDoorsFree, UI.offAppliances, UI.wallHung). Wraps
 -- ISMoveableSpriteProps.canPickUpMoveable, getInfoPanelFlagsPerTile and canPlaceMoveable through Wrap (late,
 -- guarded), once each for every mod: compare them with vanilla after a game update.
 require "Moveables/ISMoveableSpriteProps"
 local Wrap = require "TraditionalPreservationCore/Wrap"
 
 local Appliances = require "TraditionalPreservationCore/Appliances"
+local WallHung = require "TraditionalPreservationCore/WallHung"
 
 local Placement = {}
 
@@ -42,18 +43,27 @@ function Placement.keepInPlace(test)
 end
 
 -- Putting down: each rule is fits(spriteName, square), false to refuse. Every rule must pass, so their order never
--- decides; vanilla's own check runs after them.
+-- decides; vanilla's own check runs after them, or a wall-hung tile's (Placement.wallHung) in its place.
 local placeRules = {}
+local wallHungSprites = {}
+local placeWrapped = false
+
+local function wrapPlace()
+    if placeWrapped then return end
+    placeWrapped = true
+    Wrap.method("ISMoveableSpriteProps", "canPlaceMoveable", function(vanillaCanPlace, self, character, square, item)
+        for _, ruleFits in ipairs(placeRules) do
+            if not ruleFits(self.spriteName, square) then return false end
+        end
+        if wallHungSprites[self.spriteName] then
+            return WallHung.fits(square, self.spriteName)
+        end
+        return vanillaCanPlace(self, character, square, item)
+    end)
+end
 
 local function placeRule(fits)
-    if #placeRules == 0 then
-        Wrap.method("ISMoveableSpriteProps", "canPlaceMoveable", function(vanillaCanPlace, self, character, square, item)
-            for _, ruleFits in ipairs(placeRules) do
-                if not ruleFits(self.spriteName, square) then return false end
-            end
-            return vanillaCanPlace(self, character, square, item)
-        end)
-    end
+    wrapPlace()
     table.insert(placeRules, fits)
 end
 
@@ -99,6 +109,16 @@ end
 -- is a set of sprite names.
 function Placement.offAppliances(sprites)
     placeOnly(sprites, function(square) return not Appliances.onSquare(square) end)
+end
+
+-- Wall-hung tiles (a set of sprite names or a list, as a mod's Tiles.STATIONS) go down on a wall above what stands on the floor: TP Core's WallHung.fits
+-- in place of vanilla's WallObject test, which refuses a cask or a crate under them. The build menu asks the same
+-- through TraditionalPreservationCore.wallHungFits (OnIsValid).
+function Placement.wallHung(sprites)
+    wrapPlace()
+    for indexOrSprite, sprite in pairs(sprites) do
+        wallHungSprites[type(indexOrSprite) == "number" and sprite or indexOrSprite] = true
+    end
 end
 
 return Placement

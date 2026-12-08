@@ -80,9 +80,6 @@ function KeepingTooltip.fluidLines(item)
     return { keeps, KeepingTooltip.whereLine(forecast) }
 end
 
--- Vanilla's Fridge Effectiveness sandbox (1-6) as the share of a day a powered fridge counts (Food.getFridgeFactor).
-local FRIDGE_FACTORS = { 0.4, 0.3, 0.2, 0.1, 0.03, 0 }
-
 -- A TP food on vanilla's clock (no place keeping of its own: salt fish, smoked meat, sausage...): how far it is through
 -- its script's days, worked from its age (user, session 92: "fish and meat doesn't have the keeping lines F&V has").
 -- Vanilla ages it a day a day times the Food Spoilage setting, a powered fridge's share of that, a freezer not at all;
@@ -94,12 +91,7 @@ function KeepingTooltip.clockLines(item)
     local offAge, offAgeMax = item:getOffAge(), item:getOffAgeMax()
     if not offAgeMax or offAgeMax >= 1e8 then return nil end
     local place = FluidAgeing.placeOfItem(item)
-    local rate = FluidAgeing.foodRotSpeed()
-    if place == FluidAgeing.FREEZER then
-        rate = 0
-    elseif place == FluidAgeing.FRIDGE then
-        rate = rate * (FRIDGE_FACTORS[SandboxVars and SandboxVars.FridgeFactor] or 0.2)
-    end
+    local rate = FluidAgeing.vanillaRate(place)
     local age = item:getAge()
     local function days(left) return rate > 0 and math.max(left, 0) / rate or math.huge end
     local forecast = { place = place, celsius = place == FluidAgeing.FRIDGE and FluidAgeing.FRIDGE_C or nil, rate = rate,

@@ -503,6 +503,13 @@ FluidAgeing.CONTAINER_PLACES.testclamp = nil
 
 SandboxVars = { FoodRotSpeed = 5 }
 check("Very Slow 0.4", FluidAgeing.foodRotSpeed() == 0.4)
+SandboxVars = nil
+check("vanilla's own pace: a day a day anywhere, a fridge 0.2 at the default, a freezer none",
+    FluidAgeing.vanillaRate("Basement") == 1 and FluidAgeing.vanillaRate(FluidAgeing.FRIDGE) == 0.2
+    and FluidAgeing.vanillaRate(FluidAgeing.FREEZER) == 0)
+SandboxVars = { FoodRotSpeed = 1, FridgeFactor = 1 }
+check("with Food Spoilage and Fridge Effectiveness in", FluidAgeing.vanillaRate("Open") == 1.7
+    and math.abs(FluidAgeing.vanillaRate(FluidAgeing.FRIDGE) - 0.68) < 1e-9)
 SandboxVars = sandbox
 
 -- The tooltip's forecast: read-only, a copy brought up to now, at the place given.

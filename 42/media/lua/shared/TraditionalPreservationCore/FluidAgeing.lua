@@ -50,6 +50,18 @@ local FOOD_ROT_SPEEDS = { 1.7, 1.4, 1, 0.7, 0.4 }
 function FluidAgeing.foodRotSpeed()
     return FOOD_ROT_SPEEDS[SandboxVars and SandboxVars.FoodRotSpeed] or 1
 end
+
+-- Vanilla's Fridge Effectiveness sandbox (1-6) as the share of a day a powered fridge counts (Food.getFridgeFactor).
+local FRIDGE_FACTORS = { 0.4, 0.3, 0.2, 0.1, 0.03, 0 }
+
+-- How fast vanilla's own clock ages food at a place (FluidAgeing's place names): days a day, Food Spoilage in; a
+-- powered fridge its Fridge Effectiveness share, a powered freezer none, anywhere else a day a day.
+function FluidAgeing.vanillaRate(place)
+    if place == FluidAgeing.FREEZER then return 0 end
+    local rate = FluidAgeing.foodRotSpeed()
+    if place == FluidAgeing.FRIDGE then rate = rate * (FRIDGE_FACTORS[SandboxVars and SandboxVars.FridgeFactor] or 0.2) end
+    return rate
+end
 -- A first look on the heat counts as this many hours, so the hold has started.
 local FIRST_HOT_LOOK = 1e-6
 

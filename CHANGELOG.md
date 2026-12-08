@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.99
+- `FluidAgeing.vanillaRate(place)`: vanilla's own pace for food at a place (Food Spoilage in, a powered fridge its
+  Fridge Effectiveness share, a freezer none), shared, where it was a table in `KeepingTooltip.clockLines`; the
+  tooltip uses it (no change in game). For Fish & Meat's maturing at vanilla's pace. test_fluid_ageing.
+
 ## 0.1.98
 - **Every TP food shows how long it keeps** (user, session 92: "fish and meat doesn't have the keeping lines F&V
   has"). A TP food that keeps on vanilla's clock (salt fish, charque, smoked fish and meat, sausages, stockfish, hams,

@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.97
+- **Salting Tub Info says which cure is spoiling** (user, session 92: a Country Cure at 11 C read *Spoiling (Warm cure)*,
+  which means over 20 C). A kind's status may give `spoiling = "long"`: the window then reads the new
+  `spoilingLongCure` word (`IGUI_..._TubSpoilingLongCure`, *Spoiling (Long cure, over 10°C)*), else the warm cure's as
+  before.
+
 ## 0.1.96
 - **Smokehouse Info's Place row shows the fire's warmth** (user, session 92: "5C next to a banked hearth is wrong";
   mock `WIP/TPCore/art/smokehouse_place_mock.png` A). The smoulder's lift moves here from Fish & Meat

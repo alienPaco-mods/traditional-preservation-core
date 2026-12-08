@@ -227,6 +227,7 @@
   "IGUI_TraditionalPreservationCore_TubButtonAll": "Take All (%1)",
   "IGUI_TraditionalPreservationCore_TubButtonUnpack": "Unpack (%1)",
   "IGUI_TraditionalPreservationCore_TubSpoilingCure": "Spoiling (Warm cure), %1",
+  "IGUI_TraditionalPreservationCore_TubSpoilingLongCure": "Spoiling (Long cure, over 10°C), %1",
   "IGUI_TraditionalPreservationCore_TubSpoiled": "%1 spoiled",
   "IGUI_TraditionalPreservationCore_TubNotForTub": "The tub doesn't take that",
   "IGUI_TraditionalPreservationCore_TubBusy": "Salted and weighed down: nothing more goes in until the last piece is out",

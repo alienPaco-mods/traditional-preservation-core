@@ -35,7 +35,7 @@ local WORDS = {
     bandCuringText = KEY .. "TubBandCuringText", barText = KEY .. "TubBarText", holdsNone = KEY .. "TubHoldsNone",
     holdsWeight = KEY .. "TubHoldsWeight", dropPut = KEY .. "TubDropPut", noteDrag = KEY .. "TubNoteDrag", note = KEY .. "TubNote",
     buttonOne = KEY .. "TubButtonOne", buttonAll = KEY .. "TubButtonAll", buttonUnpack = KEY .. "TubButtonUnpack",
-    spoilingWarmCure = KEY .. "TubSpoilingCure", spoiled = KEY .. "TubSpoiled",
+    spoilingWarmCure = KEY .. "TubSpoilingCure", spoilingLongCure = KEY .. "TubSpoilingLongCure", spoiled = KEY .. "TubSpoiled",
     holdsName = KEY .. "TubHoldsName", holdsCount = KEY .. "TubHoldsCount", contents = KEY .. "TubContents", lore = KEY .. "TubLore",
     start = MENU .. "TubStart", button = KEY .. "TubButtonStart", startHelp = KEY .. "TubStartHelp", bar = KEY .. "TubBar",
     refusal = function(refusal, tub) return say(KEY .. "Tub" .. refusal, SaltingTub.salt(tub)) end,
@@ -474,7 +474,9 @@ function TubWindow:render()
         y = self:bar(y, wordOf("bar", tub.method), status.progress, slow and SLOW_COLOUR or CURE_COLOUR,
             say(WORDS.barText, UI.percent(status.progress), UI.percent(status.rate)))
         if status.spoiling or status.spoiled > 0 then
-            table.insert(notes, say(status.spoiling and WORDS.spoilingWarmCure or WORDS.spoiled, UI.percent(status.spoiled)))
+            -- status.spoiling may say why: "long" (a long cure too warm) reads apart from a warm cure.
+            local spoilingWord = status.spoiling == "long" and WORDS.spoilingLongCure or WORDS.spoilingWarmCure
+            table.insert(notes, say(status.spoiling and spoilingWord or WORDS.spoiled, UI.percent(status.spoiled)))
         end
     elseif status.stage == SaltingTub.DONE and (tub.spoiled or 0) > 0 then
         table.insert(notes, say(WORDS.spoiled, UI.percent(tub.spoiled)))

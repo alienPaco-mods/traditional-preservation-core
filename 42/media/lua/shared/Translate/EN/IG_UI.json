@@ -214,6 +214,7 @@
   "IGUI_TraditionalPreservationCore_TubBandPausedText": "the cure has stopped",
   "IGUI_TraditionalPreservationCore_TubBandCuringText": "cured in about %1",
   "IGUI_TraditionalPreservationCore_TubBarText": "%1, %2 speed",
+  "IGUI_TraditionalPreservationCore_TubBarTextLeft": "%1, %2 speed, %3 left",
   "IGUI_TraditionalPreservationCore_TubHoldsName_empty": "Tub",
   "IGUI_TraditionalPreservationCore_TubHoldsNone": "empty",
   "IGUI_TraditionalPreservationCore_TubHoldsWeight": "%1 / %2 weight",

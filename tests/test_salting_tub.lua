@@ -187,7 +187,11 @@ require = function(name)
     if name:find("^TraditionalPreservation") or name:find("^TimedActions/TP") then return realRequire(name) end
 end
 ISBaseTimedAction = H.class("ISBaseTimedAction")
-require "TraditionalPreservationCore/SaltingTubUI"
+local SaltingTubUI = require "TraditionalPreservationCore/SaltingTubUI"
+-- The Working bar gives the time left while it cures, spoiling or not (user, session 93); none while paused.
+check("the bar says the time left", SaltingTubUI.barText({ progress = 0.51, rate = 1, hoursLeft = 30 }) == "51%, 100% speed, 30 hours left"
+    and #H.textWarnings == 0)
+check("paused, only progress and speed", SaltingTubUI.barText({ progress = 0.51, rate = 0 }) == "51%, 0% speed")
 local function tubObject(record)
     local modData = { movableData = { [SaltingTub.KEY] = record } }
     return { getSprite = function() return { getName = function() return Tiles.TUB_SPRITES[1] end } end,

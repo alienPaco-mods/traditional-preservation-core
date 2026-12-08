@@ -32,7 +32,7 @@ local WORDS = {
     paused = KEY .. "TubPaused", infoEmpty = KEY .. "TubInfoEmpty", bandEmptyText = KEY .. "TubBandEmptyText",
     bandPackingText = KEY .. "TubBandPackingText", bandDoneText = KEY .. "TubBandDoneText", bandSpoiling = KEY .. "TubBandSpoiling",
     bandSpoilingText = KEY .. "TubBandSpoilingText", bandPausedText = KEY .. "TubBandPausedText",
-    bandCuringText = KEY .. "TubBandCuringText", barText = KEY .. "TubBarText", holdsNone = KEY .. "TubHoldsNone",
+    bandCuringText = KEY .. "TubBandCuringText", barText = KEY .. "TubBarText", barTextLeft = KEY .. "TubBarTextLeft", holdsNone = KEY .. "TubHoldsNone",
     holdsWeight = KEY .. "TubHoldsWeight", dropPut = KEY .. "TubDropPut", noteDrag = KEY .. "TubNoteDrag", note = KEY .. "TubNote",
     buttonOne = KEY .. "TubButtonOne", buttonAll = KEY .. "TubButtonAll", buttonUnpack = KEY .. "TubButtonUnpack",
     spoilingWarmCure = KEY .. "TubSpoilingCure", spoilingLongCure = KEY .. "TubSpoilingLongCure", spoiled = KEY .. "TubSpoiled",
@@ -333,6 +333,13 @@ function SaltingTubUI.band(tub, status)
     return WORDS.stage .. "Curing", say(WORDS.bandCuringText, UI.durationText(status.hoursLeft)), InfoWindow.BAND_WORKING
 end
 
+-- The Working bar's text: progress and speed, and the time left while it cures (user, session 93: a spoiling cure
+-- showed it nowhere, its band saying the spoiling); none while paused.
+function SaltingTubUI.barText(status)
+    if not status.hoursLeft then return say(WORDS.barText, UI.percent(status.progress), UI.percent(status.rate)) end
+    return say(WORDS.barTextLeft, UI.percent(status.progress), UI.percent(status.rate), UI.durationText(status.hoursLeft))
+end
+
 -- The share of the tub taken: by weight or by count, whichever is fuller.
 local function fullShare(capacity, count, weight)
     if capacity.pieces <= 0 or capacity.weight <= 0 then return 0 end   -- no kind registered: an empty tub
@@ -472,7 +479,7 @@ function TubWindow:render()
         local slow = status.spoiling or not status.hoursLeft
         y = self:section(y, "IGUI_TraditionalPreservationCore_SectionWorking")
         y = self:bar(y, wordOf("bar", tub.method), status.progress, slow and SLOW_COLOUR or CURE_COLOUR,
-            say(WORDS.barText, UI.percent(status.progress), UI.percent(status.rate)))
+            SaltingTubUI.barText(status))
         if status.spoiling or status.spoiled > 0 then
             -- status.spoiling may say why: "long" (a long cure too warm) reads apart from a warm cure.
             local spoilingWord = status.spoiling == "long" and WORDS.spoilingLongCure or WORDS.spoilingWarmCure

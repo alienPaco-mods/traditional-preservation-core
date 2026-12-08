@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.101
+- **Salting Tub Info's Working bar says the time left** (user, session 93: a spoiling cure showed it nowhere, its
+  band saying the spoiling): *51%, 100% speed, 5 days left* while it cures, spoiling or not; paused, progress and
+  speed only (`SaltingTubUI.barText`). test_salting_tub.
+
 ## 0.1.100
 - **A wall-hung tile goes above a cask or a crate** (user, session 93: the Fermenting Shelf refused the wall above
   the Orléans cask and the Fermentation Vessel): new shared `WallHung` (`WallHung.fits`, the build menu's

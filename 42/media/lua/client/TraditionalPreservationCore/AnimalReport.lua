@@ -156,6 +156,12 @@ local function found()
     return entries
 end
 
+-- The day of the game as the calendar counts it, the first day 1: the world's hours count from the start's time of
+-- day (07:00), so whole 24-hour spans alone fall a day behind before that hour.
+local function calendarDay(gameTime, hours)
+    return math.floor((hours + gameTime:getStartTimeOfDay()) / 24) + 1
+end
+
 function AnimalReport.text(playerObj)
     local gameTime = getGameTime()
     local hours = gameTime:getWorldAgeHours()
@@ -180,7 +186,7 @@ function AnimalReport.text(playerObj)
     local out = {
         "Traditional Preservation animals, save " .. tostring(getWorld():getWorld()),
         string.format("In game: %04d-%02d-%02d %02d:%02d, day %d (hours=%.2f)", gameTime:getYear(), gameTime:getMonth() + 1,
-            gameTime:getDay() + 1, gameTime:getHour(), gameTime:getMinutes(), math.floor(hours / 24) + 1, hours),
+            gameTime:getDay() + 1, gameTime:getHour(), gameTime:getMinutes(), calendarDay(gameTime, hours), hours),
         string.format("Player at %d, %d, %d", math.floor(playerObj:getX()), math.floor(playerObj:getY()), math.floor(playerObj:getZ())),
         string.format("Animals loaded: %d (an animal far from the player isn't loaded and isn't listed)", #entries),
     }

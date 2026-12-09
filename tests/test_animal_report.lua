@@ -80,7 +80,8 @@ DesignationZoneAnimal = { getAllZones = function() return jlist({ zone, zone }) 
     getZoneF = function(x, y) return x == 5720 and y == 5740 and zone or nil end }
 function getGameTime()
     return { getWorldAgeHours = function() return 1500.5 end, getYear = function() return 1993 end, getMonth = function() return 8 end,
-        getDay = function() return 10 end, getHour = function() return 9 end, getMinutes = function() return 5 end }
+        getDay = function() return 10 end, getHour = function() return 9 end, getMinutes = function() return 5 end,
+        getStartTimeOfDay = function() return 7 end }
 end
 function getWorld() return { getWorld = function() return "TPLongGame" end } end
 local player = { getX = function() return 5720.4 end, getY = function() return 5735.9 end, getZ = function() return 0 end }

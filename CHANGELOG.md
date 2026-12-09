@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.104
+- **The station and animal reports count the day by the calendar**: the day in their header was whole 24-hour spans
+  of world time, which starts at 07:00, so before 7 in the morning it read a day behind (day 131 at 06:53 on day
+  132). It now adds the start's time of day (`getStartTimeOfDay`). test_station_report.
+
 ## 0.1.103
 - **The Stone Hearth is a crafting surface**: its tiles (bare or with the cauldron, every look) carry
   `GenericCraftingSurface`, so recipes that want a table or counter (vanilla's AnySurfaceCraft, such as Chop Log

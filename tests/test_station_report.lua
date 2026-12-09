@@ -18,7 +18,8 @@ end
 UIFont = { Small = "small" }
 function getGameTime()
     return { getWorldAgeHours = function() return 300.5 end, getYear = function() return 1993 end, getMonth = function() return 6 end,
-        getDay = function() return 20 end, getHour = function() return 14 end, getMinutes = function() return 5 end }
+        getDay = function() return 20 end, getHour = function() return 14 end, getMinutes = function() return 5 end,
+        getStartTimeOfDay = function() return 7 end }
 end
 function getTexture(name) return { name = name } end
 function getCore() return { getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end } end
@@ -109,6 +110,15 @@ local report = StationReport.text(playerObj)
 check("the header: the save, the date and hours, the player", report:find("save TPLongGame", 1, true) ~= nil
     and report:find("In game: 1993-07-21 14:05, day 13 (hours=300.50)", 1, true) ~= nil
     and report:find("Player at 12, 21, 0", 1, true) ~= nil)
+local clock = getGameTime
+function getGameTime()
+    local gameTime = clock()
+    gameTime.getWorldAgeHours, gameTime.getHour, gameTime.getMinutes = function() return 3143.89 end, function() return 6 end,
+        function() return 53 end
+    return gameTime
+end
+check("the day as the calendar counts it: before 07:00 too", StationReport.text(playerObj):find("06:53, day 132 (hours=3143.89)", 1, true) ~= nil)
+getGameTime = clock
 local _, blocks = report:gsub("\n== ", "")
 check("three stations: the two-tile one once", blocks == 3 and report:find("Stations loaded: 3", 1, true) ~= nil)
 check("by title, then west to east", report:find("== BrokenWindow (5, 5, 0)", 1, true) < report:find("== Test Info (10, 20, 0)", 1, true)

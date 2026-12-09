@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.103
+- **The Stone Hearth is a crafting surface**: its tiles (bare or with the cauldron, every look) carry
+  `GenericCraftingSurface`, so recipes that want a table or counter (vanilla's AnySurfaceCraft, such as Chop Log
+  Into Firewood) can be done standing at it. Hearths already built get it too. Needs a game restart.
+
 ## 0.1.102
 - **Drying Cloth: "about about 5 days left" fixed.** The lot line (menu, Info, station report) put "about" in front of
   a time that already has it in days; it reads *24%, about 5 days left* or *24%, 30 hours left*.

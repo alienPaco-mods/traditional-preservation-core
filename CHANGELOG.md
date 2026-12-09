@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.102
+- **Drying Cloth: "about about 5 days left" fixed.** The lot line (menu, Info, station report) put "about" in front of
+  a time that already has it in days; it reads *24%, about 5 days left* or *24%, 30 hours left*.
+
 ## 0.1.101
 - **Salting Tub Info's Working bar says the time left** (user, session 93: a spoiling cure showed it nowhere, its
   band saying the spoiling): *51%, 100% speed, 5 days left* while it cures, spoiling or not; paused, progress and

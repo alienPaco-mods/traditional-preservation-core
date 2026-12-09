@@ -111,7 +111,7 @@
   "IGUI_TraditionalPreservationCore_ClothSpoiled": "Gone off: it lay wet too long",
   "IGUI_TraditionalPreservationCore_ClothWaits_still": "Waiting: the air in a shut room doesn't move. Open a window.",
   "IGUI_TraditionalPreservationCore_ClothWaits_frozen": "Waiting: too cold to dry",
-  "IGUI_TraditionalPreservationCore_ClothLeft": "%1, about %2 left",
+  "IGUI_TraditionalPreservationCore_ClothLeft": "%1, %2 left",
   "IGUI_TraditionalPreservationCore_ClothTooHot": "Too hot here: it will die.",
   "IGUI_TraditionalPreservationCore_ClothFull": "The cloth is full.",
   "IGUI_TraditionalPreservationCore_ClothLayHelp": "Lays them side by side as one lot, to dry by the air where the cloth lies. Room for %1 more.",

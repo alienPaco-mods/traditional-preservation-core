@@ -1,5 +1,16 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.105
+- **A TP item's description wraps in its tooltip** (user, 2026-12-10, mock `WIP/TPCore/art/item_tooltip_wrap_mock.png`
+  panel B): vanilla draws an item's text as one line, so a long TP description (112 run past 110 characters, the
+  longest 421) made the inventory and loot tooltip as wide as the screen and pushed it to the left edge. ItemTooltip
+  now breaks every line of a TP item's text between words at the item's name's width, 360 to 440 px at the Small
+  tooltip font (scaled with the font option), in vanilla's description colour. Vanilla and other mods' items are left
+  alone.
+- **A station list's hover can say the piece's state** in place of its stand-in item's keeping lines (panel C):
+  PieceList's `row.keepLines(item)` gives lines that `KeepingTooltip.override` puts there; nil keeps the item's own.
+  test_item_tooltip.
+
 ## 0.1.104
 - **The station and animal reports count the day by the calendar**: the day in their header was whole 24-hour spans
   of world time, which starts at 07:00, so before 7 in the morning it read a day behind (day 131 at 06:53 on day

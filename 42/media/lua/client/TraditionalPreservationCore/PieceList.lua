@@ -14,13 +14,15 @@
 -- menu (function(context), or nil: a right click on the row opens it, as the window's drop targets do), item
 -- (function() -> InventoryItem, or nil: the piece as it would come off; its hover is then the inventory's own item
 -- tooltip, ISToolTipInv, as in the loot window, made again at most once a second), itemKey (what the made item is
--- kept by while hovered: the piece's id) }.
+-- kept by while hovered: the piece's id), keepLines (function(item) -> lines, or nil: the piece's state on the
+-- station in place of the made item's keeping lines, KeepingTooltip.override; nil from it keeps the item's own) }.
 -- A window builds a new rows table in refresh; the list lays it out again only when the table or the tab changes.
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISComboBox"
 require "ISUI/ISButton"
 require "Entity/ISUI/Components/Crafting/ISToolTipItemSlot"
 require "ISUI/ISToolTipInv"
+local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
 
 local PieceList = ISScrollingListBox:derive("TraditionalPreservationCorePieceList")
 
@@ -328,6 +330,11 @@ local function hoveredItem(list, row)
     if list.itemKey ~= key or not list.itemAt or now - list.itemAt > PieceList.ITEM_MS then
         local ok, made = pcall(row.item)
         list.itemKey, list.itemAt, list.itemMade = key, now, ok and made or nil
+        -- The piece's state on the station in place of the stand-in's keeping lines, when the row gives it.
+        if list.itemMade and row.keepLines then
+            local okLines, lines = pcall(row.keepLines, list.itemMade)
+            if okLines and lines ~= nil then KeepingTooltip.override(list.itemMade, lines) end
+        end
     end
     return list.itemMade
 end

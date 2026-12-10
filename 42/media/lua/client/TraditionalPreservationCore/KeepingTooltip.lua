@@ -103,7 +103,22 @@ end
 
 local cache = setmetatable({}, { __mode = "k" })
 
+-- A stand-in's lines in place of its keeping: a piece on a station isn't where its item says, so a station's list
+-- (PieceList, row.keepLines) gives the piece's own state there (user, 2026-12-10: "fresh for 6 days here" on a
+-- piece drying, which doesn't spoil hanging). lines: a list, or false for none; nil gives the item's own back.
+local overrides = setmetatable({}, { __mode = "k" })
+
+function KeepingTooltip.override(item, lines)
+    overrides[item] = lines
+    cache[item] = nil
+end
+
 local function textOf(item)
+    local override = overrides[item]
+    if override ~= nil then
+        if not override or #override == 0 or not KeepingTooltip.shown() then return nil end
+        return table.concat(override, "\n")
+    end
     local lines = byType[item:getFullType()]
     if not lines and Container.of(item) then lines = KeepingTooltip.fluidLines end
     if not lines then lines = KeepingTooltip.clockLines end

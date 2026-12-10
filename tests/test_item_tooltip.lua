@@ -131,4 +131,30 @@ clock = clock + KeepingTooltip.CACHE_MS
 ISToolTipInv.render({ item = food("Base.Apple", 1, 5, 10) })
 check("a vanilla food: no lines (vanilla's own clock is vanilla's)", drawn == nil, drawn)
 
+-- A TP item's text wraps at its name's width, within MIN_W to MAX_W (a font here: 6 px a character, Small and its own
+-- the same height), so a long description no longer makes the box as wide as the screen.
+UIFont = { Small = "small" }
+function getTextManager() return { getFontHeight = function() return 14 end } end
+ItemTooltip.measure = function(_, s) return #s * 6 end
+local described = item("TraditionalPreservationFishMeat.CuredMeat", string.rep("salted and dried ", 40))
+function described:getDisplayName() return "Beef (Country Cured)" end
+ISToolTipInv.render({ item = described, tooltip = { getFont = function() return "small" end } })
+local widest, lines = 0, 0
+for line in (drawn .. "\n"):gmatch("(.-)\n") do widest, lines = math.max(widest, #line * 6), lines + 1 end
+check("a long description wraps: no line past MAX_W, several lines", widest <= ItemTooltip.MAX_W and lines > 5, drawn)
+check("a short name wraps at MIN_W", ItemTooltip.wrapWidth("small", "Beef") == ItemTooltip.MIN_W)
+check("the item's own text is put back unwrapped", described.tooltip == string.rep("salted and dried ", 40))
+ISToolTipInv.render({ item = item("Base.Apple", string.rep("long vanilla text ", 40)), tooltip = { getFont = function() return "small" end } })
+check("a vanilla item's text is left as it is", not drawn:find("\n"))
+
+-- A station's list gives its stand-in the piece's state in place of the keeping lines (KeepingTooltip.override).
+clock = clock + KeepingTooltip.CACHE_MS
+local standIn = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40)
+KeepingTooltip.override(standIn, { "Not spoiling while it hangs." })
+ISToolTipInv.render({ item = standIn })
+check("an overridden stand-in shows the piece's lines, not its own clock", drawn == "Not spoiling while it hangs.", drawn)
+KeepingTooltip.override(standIn, nil)
+ISToolTipInv.render({ item = standIn })
+check("and nil gives its own keeping back", drawn ~= nil and drawn:find("Fresh for", 1, true) ~= nil, drawn)
+
 H.done()

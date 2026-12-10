@@ -124,6 +124,39 @@ check("three stations: the two-tile one once", blocks == 3 and report:find("Stat
 check("by title, then west to east", report:find("== BrokenWindow (5, 5, 0)", 1, true) < report:find("== Test Info (10, 20, 0)", 1, true)
     and report:find("== Test Info (10, 20, 0)", 1, true) < report:find("== Test Info (30, 40, 0)", 1, true))
 
+-- A fluid that goes off in a world container that is no station (an Amphora of skim milk): a block of its own, what
+-- it holds and how long it keeps; a station's own fluid isn't listed twice.
+local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
+local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
+local Container = require "TraditionalPreservationCore/Container"
+local milk = { isEmpty = function() return false end, getAmount = function() return 13 end,
+    getPrimaryFluid = function() return { getTranslatedName = function() return "Cow's Skim Milk" end } end }
+local amphora = { getFluidContainer = function() return milk end, getEntityDisplayName = function() return "Amphora" end,
+    getModData = function() return {} end }
+local stationWithMilk = a
+stationWithMilk.getFluidContainer = function() return milk end
+local plainCell, realKindIn, realLines, realFluidIn = getCell, FluidAgeing.fluidKindIn, KeepingTooltip.fluidLines, Container.fluidIn
+FluidAgeing.fluidKindIn = function(container) return container == milk and {} or nil end
+KeepingTooltip.fluidLines = function() return { "Fresh for about 9 days here, sours in about 14", "1°C (Open air), ages 0.10 days a day" } end
+Container.fluidIn = function() return "SkimCowMilk" end
+UI.fluidName = function() return "Cow's Skim Milk" end
+function getCell()
+    return { getGridSquare = function(_, x, y, z)
+        local square = plainCell():getGridSquare(x, y, z)
+        if x == 14 and y == 22 and z == 0 then
+            return { getObjects = function() return H.list({ amphora }) end }
+        end
+        if square then square.getObjects = function() return H.list({ stationWithMilk }) end end
+        return square
+    end }
+end
+local withFluids = StationReport.text(playerObj)
+check("an Amphora of skim milk: its own block, what it holds, how long it keeps there",
+    withFluids:find("== Amphora (14, 22, 0)\n  Holds: Cow's Skim Milk 13.0 L\n  Fresh for about 9 days here", 1, true) ~= nil, withFluids)
+check("counted in the header apart from the stations", withFluids:find("Stations loaded: 3", 1, true) ~= nil
+    and withFluids:find("Containers of a fluid that goes off, within 30 tiles: 1", 1, true) ~= nil)
+getCell, FluidAgeing.fluidKindIn, KeepingTooltip.fluidLines, Container.fluidIn = plainCell, realKindIn, realLines, realFluidIn
+
 local written = {}
 function getPlayer() return playerObj end
 function getFileWriter(name, create, append)

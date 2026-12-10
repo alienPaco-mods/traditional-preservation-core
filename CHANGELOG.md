@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.106
+- **The station report lists fluids that go off in world containers** (user, 2026-12-17: the long save's Amphora of
+  skim milk): an Amphora, a rain barrel or a bucket on the floor holding milk, kefir, blood or wort (FluidAgeing), no
+  station and within `StationReport.FLUID_REACH` (30) tiles of the player on their floor and the next, gets a block
+  of its own: what it holds and its keeping lines (how long it keeps there, where and how fast), read-only. Counted
+  in the header apart from the stations. test_station_report.
+
 ## 0.1.105
 - **A TP item's description wraps in its tooltip** (user, 2026-12-10, mock `WIP/TPCore/art/item_tooltip_wrap_mock.png`
   panel B): vanilla draws an item's text as one line, so a long TP description (112 run past 110 characters, the

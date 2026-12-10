@@ -11,6 +11,9 @@
 local Station = require "TraditionalPreservationCore/Station"
 local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
 local UI = require "TraditionalPreservationCore/UI"
+local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
+local Container = require "TraditionalPreservationCore/Container"
+local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
 
 local StationReport = {}
 
@@ -158,6 +161,52 @@ local function found()
     return stations
 end
 
+-- Fluids that go off (FluidAgeing: milk, kefir, blood, wort) in a world container that is no station (an Amphora, a
+-- rain barrel, a bucket on the floor), FLUID_REACH tiles round the player on their floor and the ones next to it
+-- (user, 2026-12-17: the skim milk in the long save's Amphora). Each its own block: what it holds and, as an
+-- item's keeping lines say, how long it keeps there. Read-only: the forecast doesn't move its record.
+StationReport.FLUID_REACH = 30
+
+local function fluidName(container)
+    local name = Container.fluidIn(container)
+    if name then return UI.fluidName(name) end
+    local fluid = container:getPrimaryFluid()
+    return fluid and fluid:getTranslatedName() or "?"
+end
+
+local function holderName(isoObject)
+    if isoObject.getEntityDisplayName then
+        local ok, name = pcall(isoObject.getEntityDisplayName, isoObject)
+        if ok and name and name ~= "" then return name end
+    end
+    if instanceof(isoObject, "IsoWorldInventoryObject") and isoObject:getItem() then return isoObject:getItem():getDisplayName() end
+    return isoObject:getObjectName() or "Container"
+end
+
+local function fluidBlocks(playerObj, stations)
+    local blocks, cell = {}, getCell()
+    local px, py, pz = math.floor(playerObj:getX()), math.floor(playerObj:getY()), math.floor(playerObj:getZ())
+    local reach = StationReport.FLUID_REACH
+    for z = pz - 1, pz + 1 do
+        for x = px - reach, px + reach do
+            for y = py - reach, py + reach do
+                local square = cell:getGridSquare(x, y, z)
+                local objects = square and square:getObjects()
+                for i = 0, objects and objects:size() - 1 or -1 do
+                    local isoObject = objects:get(i)
+                    local ok, container = pcall(Container.of, isoObject)
+                    if ok and container and not stations[isoObject] and FluidAgeing.fluidKindIn(container) then
+                        local lines = { string.format("Holds: %s %.1f L", fluidName(container), container:getAmount()) }
+                        for _, line in ipairs(KeepingTooltip.fluidLines(isoObject) or {}) do table.insert(lines, plain(line)) end
+                        table.insert(blocks, { title = holderName(isoObject), x = x, y = y, z = z, lines = lines })
+                    end
+                end
+            end
+        end
+    end
+    return blocks
+end
+
 local function where(station)
     local square = station:getSquare()
     return square:getX(), square:getY(), square:getZ()
@@ -173,13 +222,17 @@ end
 function StationReport.text(playerObj)
     local gameTime = getGameTime()
     local hours = gameTime:getWorldAgeHours()
-    local blocks = {}
+    local blocks, stations = {}, {}
     for _, entry in ipairs(found()) do
+        stations[entry.station] = true
         local lines, window = StationReport.linesOf(entry.class, playerObj, entry.station)
         local x, y, z = where(entry.station)
         local title = plain(window and window.title or entry.class.Type or "?")
         table.insert(blocks, { title = title, x = x, y = y, z = z, lines = lines })
     end
+    local stationCount = #blocks
+    local ok, fluids = pcall(fluidBlocks, playerObj, stations)
+    for _, block in ipairs(ok and fluids or {}) do table.insert(blocks, block) end
     table.sort(blocks, function(a, b)
         if a.title ~= b.title then return a.title < b.title end
         if a.x ~= b.x then return a.x < b.x end
@@ -191,7 +244,8 @@ function StationReport.text(playerObj)
         string.format("In game: %04d-%02d-%02d %02d:%02d, day %d (hours=%.2f)", gameTime:getYear(), gameTime:getMonth() + 1,
             gameTime:getDay() + 1, gameTime:getHour(), gameTime:getMinutes(), calendarDay(gameTime, hours), hours),
         string.format("Player at %d, %d, %d", math.floor(playerObj:getX()), math.floor(playerObj:getY()), math.floor(playerObj:getZ())),
-        string.format("Stations loaded: %d (a station far from the player isn't loaded and isn't listed)", #blocks),
+        string.format("Stations loaded: %d (a station far from the player isn't loaded and isn't listed)", stationCount),
+        string.format("Containers of a fluid that goes off, within %d tiles: %d", StationReport.FLUID_REACH, #blocks - stationCount),
     }
     for _, block in ipairs(blocks) do
         table.insert(out, "")

@@ -42,6 +42,9 @@ check("kit(\"flue\") gives both flue kits and their tools", #player.given == bef
 before = #player.given
 run("kit", "hole")
 check("kit(\"hole\") gives a stove food, an oven food and a pot", #player.given == before + 3)
+before = #player.given
+run("kit", "ledger")
+check("kit(\"ledger\") gives what a Base Ledger is built from: a hammer, a saw, 4 planks, 4 nails, a Journal, a Pen", #player.given == before + 12)
 check("smokehouse says so when none is near", run("smokehouse"):find("No Smokehouse", 1, true) ~= nil)
 check("cloth says so when none is near", run("cloth"):find("No Drying Cloth", 1, true) ~= nil)
 check("dryCloth dries nothing when no cloth is near", run("dryCloth", 48):find("Dried 0 lot(s) on 0 cloth(s) by 48.0 hours", 1, true) ~= nil)

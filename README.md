@@ -1,8 +1,8 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.122)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.123)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
-TP Core is the mod every Traditional Preservation mod requires (Salt, Fish, Yeast, Vinegar, Dairy). It holds what they share: the weather record and the places a station can stand in, station tracking, popups and info windows, fluids that go off, seasoning a food after it is made, and the series' shared stations, the **Stone Hearth**, the **Forged Cauldron** fitted over it, the **Smokehouse**, the **Drying Cloth**, the **Salting Tub**, the **Brine Barrel** and the racks (the **Drying Frame**, the **Hanging Beam** and the **Gantry**). On its own it adds only those, and the cauldron's forge recipe.
+TP Core is the mod every Traditional Preservation mod requires (Salt, Fish, Yeast, Vinegar, Dairy). It holds what they share: the weather record and the places a station can stand in, station tracking, popups and info windows, fluids that go off, seasoning a food after it is made, and the series' shared stations, the **Stone Hearth**, the **Forged Cauldron** fitted over it, the **Smokehouse**, the **Drying Cloth**, the **Salting Tub**, the **Brine Barrel** and the racks (the **Drying Frame**, the **Hanging Beam** and the **Gantry**), and the **Base Ledger**'s desk. On its own it adds only those, and the cauldron's forge recipe.
 
 This file describes the mod as a player meets it. How to work on the code, the tests and the `tp` tool: `DEVGUIDE.md`.
 
@@ -161,6 +161,10 @@ A Sheet spread on the floor, two Stones holding its corners down, one corner tur
 
 **For a mod** (`shared/TraditionalPreservationCore/DryingCloth.lua`): `DryingCloth.register{ name, title, types, room, perLot, hours, curve, killAbove, sprite(spot, state), layable(item), lay(items), give(lot, inventory, state) }` at load (`room`: what one piece takes of the cloth's `DryingCloth.ROOM`, 50; `perLot`: optional most pieces in a lot, 1 for a kind whose lay data is one piece's; `sprite`: the overlay for spot 0 to 4). The lots live in the object's modData `tpcCloth` (`{ lots = { lot, ... }, nextId }` in the order laid, a lot `{ id, kind, count, data, dry, heat, dead }`; a record from before the room, five slots with `false` when free, is packed on first look); `dry` and `heat` are FluidAgeing ages on the cloth's ledger (`TraditionalPreservationCoreCloth`, one process per kind), brought up to now at each look. `DryingCloth.lay` (as many as fit; returns the lot's id and the count), `take` (by id), `fits`, `roomUsed`, `update`, `status`, `state` ("wet", "dry", "dead"), `spotLots`. The World (`server/.../DryingClothWorld.lua`) records the weather into the ledger and draws each spot's overlay (the kind's `sprite`; `tools/cloth_art.py` gives `lot_spot` for the art); the menu, the window and the keep-in-place rule are `client/.../DryingClothUI.lua`; the action `TPDryingCloth`. Tiles 100 and 101. `TPC.kit("cloth")`, `TPC.cloth()` and `TPC.dryCloth(hours)` in the console.
 
+## The Base Ledger
+
+A plank writing desk with the base's ledger open on it and a pen beside it. Built from the **Build menu, Furniture** (Carpentry 1): a hammer and a saw kept, 4 Planks, 4 Nails, a Journal or a Notebook and a pen or a pencil (any of vanilla's pens, not a crayon or a marker), the book and the pen going into the desk. Two facings; it can be picked up and turned as a moveable. Its window, every TP station and the stored food and fluids within 30 tiles as you last saw them, is still to come: for now the desk only stands. Tiles 110 and 111 (`tools/ledger_tiles.py`), entity `Base_Ledger`; `TPC.kit("ledger")` in the console.
+
 ## Doors keep their front free
 
 `Doors` (shared) keeps a list of tiles with a door or fire mouth and the way each opens (`Doors.register`): the Stone Hearth's door and the Smokehouse's, every look, and mods add theirs. None is built or put down with something in front of its door: an object that blocks placing (`BlocksPlacement`, `solid`, `solidtrans`) or a wall on that edge. And nothing checked stands on a tile in front of one's door. The build menu asks `TraditionalPreservationCore.doorFits` (the entities' `OnIsValid`); putting a moveable down asks `UI.keepDoorsFree(sprites)`, where every mod adds its door-less stations (`Tiles.STATIONS`); every TP entity script has an `OnIsValid` that asks it (test_doors checks). Dairy's crock asks `TraditionalPreservationCore.offAppliances` (`Appliances.lua`): no stove, fridge or washer under it either. Vanilla furniture isn't checked. `TPC.doors()` says what is in the way.
@@ -270,6 +274,7 @@ In debug mode, `TPC.help()` in the Lua console lists the Stone Hearth's, the cau
 - Cooking in a banked firebox is slowed only while the area is loaded, which is also the only time vanilla cooks.
 - A banked Stone Hearth's own heat, light and firebox heat aren't saved by the game; the mod puts them back as soon as it is refreshed after a load (within a second).
 - Vanilla's fuel info window (from the fuel line in the fireplace menu) says Unlit for a banked Stone Hearth; the menu line and the Stone Hearth window say Banked.
+- The Base Ledger's desk has no window or menu yet.
 - The tiledef number 5173 must be unique among your active mods.
 - Multiplayer is not supported. This mod is singleplayer only for now.
 

@@ -66,4 +66,6 @@ return {
     CHAMBER_SMOKE = 90,
     CLOTH = 100,
     CLOTHS = { "traditionalpreservationcore_01_100", "traditionalpreservationcore_01_101" },
+    LEDGER = 110,
+    LEDGERS = { "traditionalpreservationcore_01_110", "traditionalpreservationcore_01_111" },
 }

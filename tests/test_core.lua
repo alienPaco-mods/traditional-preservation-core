@@ -605,6 +605,15 @@ for _, name in ipairs({ "cask_0", "cask_1", "shelf_0", "rug_0" }) do
     if ISMoveableSpriteProps.canPlaceMoveable({ spriteName = name }, nil, squareWith()) == false then refused = refused + 1 end
 end
 check("keepDoorsFree: a list or a set, other sprites not asked", refused == 3 and #asked == 3)
+-- The Base Ledger's desk keeps out of a door's front too, both facings.
+local Tiles = require "TraditionalPreservationCore/Tiles"
+require "TraditionalPreservationCore/BaseLedgerUI"
+refused = 0
+for _, name in ipairs(Tiles.LEDGERS) do
+    placed = false
+    if ISMoveableSpriteProps.canPlaceMoveable({ spriteName = name }, nil, squareWith()) == false then refused = refused + 1 end
+end
+check("the Base Ledger's desk keeps doors free, both facings", #Tiles.LEDGERS == 2 and refused == 2)
 Doors.fits = savedFits
 
 -- Yeast, Fish and Vinegar were checked here against their old code when each moved onto the core (2026-11-09).

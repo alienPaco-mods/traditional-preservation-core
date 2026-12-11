@@ -1,0 +1,12 @@
+module Base
+{
+    xuiSkin default
+    {
+        entity ES_BaseLedger
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Base Ledger,
+            Icon = Item_BaseLedger,
+        }
+    }
+}

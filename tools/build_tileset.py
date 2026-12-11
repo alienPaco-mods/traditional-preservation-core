@@ -2,8 +2,9 @@
 """Builds the TP Core art: the shared stations' tileset (42/media/*.tiles and texturepacks/*.pack), their build icons,
 the mod icon, the Stone Hearth's menu icons and the generated Tiles.lua. Also the Smokehouse (from tile CHAMBER), a
 2 x 2 shed painted by tools/smokehouse_tiles.py, with its overlays, the Salting Tub (salting_tub_tiles.py), the
-Brine Barrel (brine_barrel_tiles.py) and the racks (rack_tiles.py: the Drying Frame, the Hanging Beam and the Gantry;
-their build icons carry Fish & Meat's fish, so its tools/build_tileset.py writes those).
+Brine Barrel (brine_barrel_tiles.py), the racks (rack_tiles.py: the Drying Frame, the Hanging Beam and the Gantry;
+their build icons carry Fish & Meat's fish, so its tools/build_tileset.py writes those) and the Base Ledger's desk
+(ledger_tiles.py).
 
 The Stone Hearth: a Stone Hearth with the Forged Cauldron fitted (design 2026-11-13, after Alpine cheese kettles on a
 crane). The Stone Hearth's knee-high block of split fieldstone, as vanilla's kilns are built, four fifths of a tile
@@ -217,6 +218,8 @@ BARREL_LIDDED = 108
 RACKS = {"frame": 102, "medium": 104, "large": 106}
 RACK_STACKS = {"frame": 8, "medium": 4, "large": 2}
 RACK_PROPS = {"frame": ("Frame", "100"), "medium": ("BeamMedium", "100"), "large": ("BeamLarge", "150")}
+# The Base Ledger (ledger_tiles.py): the desk, one tile a face.
+LEDGER = 110
 SMOKE_LOOKS = ["Lit", "Banked"]
 HAM_A = -0.26             # across the front-left tile's end wall, between its corner and the door's post
 HAM_TOP = 98              # px up to the bone's knob; the nail is above it
@@ -1093,6 +1096,9 @@ for face_index, face in enumerate(FACES):
         custom, weight = RACK_PROPS[name]
         TILE_PROPS[base + face_index] = [("BlocksPlacement", ""), ("CustomName", custom), ("Facing", face), ("GroupName", "Drying"),
                                          ("IsMoveAble", ""), ("PickUpWeight", weight), ("solidtrans", "")]
+    # A GroupName links the facings, so a moved desk rotates.
+    TILE_PROPS[LEDGER + face_index] = [("BlocksPlacement", ""), ("CustomName", "Ledger"), ("Facing", face), ("GroupName", "Base"),
+                                       ("IsMoveAble", ""), ("PickUpWeight", "60"), ("solidtrans", "")]
     for look in range(len(SMOKE_LOOKS)):
         for col in range(2):
             TILE_PROPS[CHAMBER_SMOKE + (face_index * 2 + look) * 2 + col] = [("Facing", face)]
@@ -1348,6 +1354,8 @@ def lua_tiles():
         "CHAMBER_SMOKE": CHAMBER_SMOKE,
         "CLOTH": CLOTH,
         "CLOTHS": [prefix + str(CLOTH + face) for face in range(len(FACES))],
+        "LEDGER": LEDGER,
+        "LEDGERS": [prefix + str(LEDGER + face) for face in range(len(FACES))],
     }
 
 
@@ -1373,6 +1381,7 @@ def main():
     import salting_tub_tiles as salting_tub
     import brine_barrel_tiles as brine_barrel
     import rack_tiles
+    import ledger_tiles
     import smokehouse_tiles as shed  # it imports this file for the shared painters, so only once this one is loaded
     media = Path(__file__).resolve().parent.parent / "42" / "media"
     pzart.write_lua_tiles(media, MOD, lua_tiles(), "tools/build_tileset.py")
@@ -1405,6 +1414,8 @@ def main():
         tiles[BARREL + face], tiles[BARREL_WEIGHTED + face], tiles[BARREL_LIDDED + face] = brine_barrel.barrel_tiles(face)
         assert all(RACKS[rack] + face not in tiles for rack in RACKS)
         tiles[RACKS["frame"] + face], tiles[RACKS["medium"] + face], tiles[RACKS["large"] + face] = rack_tiles.rack_tiles(face)
+        assert LEDGER + face not in tiles
+        tiles[LEDGER + face] = ledger_tiles.ledger_tiles(face)
     pzart.write_pack(media / "texturepacks" / f"{NAME}.pack", tiles, NAME, TILESET, PAGE_SIZE)
     pzart.write_tiles(media / f"{NAME}.tiles", [(TILESET, COLUMNS, ROWS)], TILE_PROPS)
     # The Drying Cloth lies flat as a rug: a character standing on it is drawn over it (user, session 77).
@@ -1432,6 +1443,7 @@ def main():
     barrel = tiles[BARREL].copy()
     barrel.alpha_composite(tiles[BARREL_WEIGHTED])
     pzart.write_build_icon(barrel, media / "textures" / "Item_BrineBarrel.png")
+    pzart.write_build_icon(tiles[LEDGER], media / "textures" / "Item_BaseLedger.png")
     # The mod list shows the cauldron steaming.
     pzart.write_mod_icon(tiles[CAULDRON_LOOKS["Steam"]], media.parent / "icon.png")
     if len(sys.argv) > 1:

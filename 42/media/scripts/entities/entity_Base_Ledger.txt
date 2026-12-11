@@ -1,0 +1,53 @@
+module TraditionalPreservationCore
+{
+    entity Base_Ledger
+    {
+        /* The Base Ledger (ROADMAP section 12; mock WIP/TPCore/art/base_ledger_mock.png): a plank writing desk with a
+           ledger open on it. Its window lists every TP station and the stored food and fluids within 30 tiles, as the
+           player last saw them. A convenience: it gates nothing. The Journal or Notebook and the pen go into the desk. */
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_BaseLedger,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            isThumpable = false,
+            OnIsValid = TraditionalPreservationCore.doorFits,
+            face S
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_110,
+                }
+            }
+            face E
+            {
+                layer
+                {
+                    row = traditionalpreservationcore_01_111,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureSmall,
+            time = 120,
+            SkillRequired = Woodwork:1,
+            xpAward = Woodwork:10,
+            category = Furniture,
+            Tags = Carpentry,
+            Tooltip = Tooltip_craft_BaseLedgerDesc,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 1 tags[base:saw;base:smallsaw;base:crudesaw] mode:keep flags[MayDegradeLight],
+                item 4 [Base.Plank],
+                item 4 [Base.Nails],
+                item 1 [Base.Journal;Base.Notebook],
+                item 1 [Base.Pen;Base.BluePen;Base.RedPen;Base.GreenPen;Base.PenFancy;Base.PenMultiColor;Base.PenSpiffo;Base.Pencil;Base.PencilSpiffo],
+            }
+        }
+    }
+}

@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.123
+- **The Base Ledger's desk** (ROADMAP section 12, step 2; mock `art/base_ledger_mock.png`, go 2026-12-11 with a plain
+  pen in place of the quill): entity `Base_Ledger`, Build menu, Furniture, Carpentry 1 (a hammer and a saw kept, 4
+  Planks, 4 Nails, a Journal or a Notebook, a pen or a pencil by type), tiles 110 and 111 painted by
+  `tools/ledger_tiles.py`, its build icon, `TPC.kit("ledger")`. No window yet.
+
 ## 0.1.122
 - `TPC.inventory`'s KEEPING list adds the days at 1× (each food's own script pace from its age, wherever it is), beside
   the days where it sits: the gap is what the cold is saving, and what to move below ground before spring (user,

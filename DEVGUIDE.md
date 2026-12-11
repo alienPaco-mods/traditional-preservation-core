@@ -415,7 +415,7 @@ local Weather = require "TraditionalPreservationCore/Weather"
      `keepingRules.curve` is days of age a day counts as by temperature, read at Core's place temperature (fridge 4 C,
      freezer stopped, by a fire or banked embers as the stations: `FluidAgeing.placeOfItem` asks `Fire.placeOf` of
      whatever holds the item, and each look notes the fire's fuel on the clock, `FluidAgeing.noteFire`; the stretch
-     after counts by the clock at the fire's heat while that fuel lasted, the rest at the place under it). The keeper's `keep(item)` brings an item up to now on its own ledger (`keepingRules.ledgerKey`) and
+     after counts by the clock at the fire's heat while that fuel lasted, the rest at the place under it). The keeper's `keep(item)` first brings vanilla's own clock up to now (`FluidAgeing.ageNow`: in single player vanilla ages a container's food only when the window draws it, so any look that reads an age calls it first), then brings an item up to now on its own ledger (`keepingRules.ledgerKey`) and
      modData clock (`keepingRules.modDataKey`); `keepingRules.enabled` is the sandbox switch, `keepingRules.days` sets fresh and rotten days on
      an item whose script has none. The mod's World calls `keeper.recordWeather(now, temperature)` in its `Weather.onReading`;
      `PlaceKeepingUI.watch(keeper, types)` looks at the items (Fish & Meat looks at its crocks in its own look);

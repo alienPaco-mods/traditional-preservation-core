@@ -51,6 +51,15 @@ function FluidAgeing.foodRotSpeed()
     return FOOD_ROT_SPEEDS[SandboxVars and SandboxVars.FoodRotSpeed] or 1
 end
 
+-- Brings vanilla's own ageing of a food item up to now (Food.updateAge). In single player, with rotten food left in
+-- place (the sandbox's DaysForRottenFoodRemoval off), vanilla ages food in a container only when the inventory window
+-- draws it (ISInventoryPane), after a keeper's look on the container being shown: a look reading the age first saw
+-- the age of the last draw, and the hours since were added after it at vanilla's pace, never given back (user,
+-- 2026-12-23: beef in an outdoor crate at -9 C went stale overnight). Every look that reads an item's age calls this first.
+function FluidAgeing.ageNow(item)
+    if item.updateAge then item:updateAge() end
+end
+
 -- Vanilla's Fridge Effectiveness sandbox (1-6) as the share of a day a powered fridge counts (Food.getFridgeFactor).
 local FRIDGE_FACTORS = { 0.4, 0.3, 0.2, 0.1, 0.03, 0 }
 

@@ -105,6 +105,7 @@ end
 -- Moves an item hours of frost nearer rotten (its script's DaysTotallyRotten), ruinHours taking it all the way,
 -- never past rotten. With a PlaceKeeping clock its base moves too, so the keeping goes on from there.
 function Frost.bite(item, hours, ruinHours, clock)
+    FluidAgeing.ageNow(item)
     local age = item:getAge()
     local rotten = item:getOffAgeMax()
     local frosted = math.min(age + hours / ruinHours * rotten, math.max(age, rotten))

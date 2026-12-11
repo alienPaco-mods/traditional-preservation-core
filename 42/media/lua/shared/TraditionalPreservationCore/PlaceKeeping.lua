@@ -126,6 +126,8 @@ function PlaceKeeping.new(keepingRules)
             item:setOffAge(days[1])
             item:setOffAgeMax(days[2])
         end
+        -- Vanilla's clock up to now, so it adds nothing on top of the age set here when the window draws the item.
+        FluidAgeing.ageNow(item)
         local itemModData = item:getModData()
         local clock = itemModData[keepingRules.modDataKey]
         local fire, holder

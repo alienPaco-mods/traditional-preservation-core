@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.110
+- **Keepers bring vanilla's clock up to now before a look** (`FluidAgeing.ageNow`): in single player with rotten food
+  left in place, vanilla ages food in a container only when the inventory window draws it, which came after the look
+  on the container being shown, so the hours since the last draw were added after the look, at vanilla's pace.
+  `PlaceKeeping` and `Frost.bite` call it first; Fish & Meat's raw keeping too (user, 2026-12-23: beef in an outdoor
+  crate at -9 C went stale overnight).
+
 ## 0.1.109
 - `TPC.inventory` shows which books and magazines are read (vanilla's own check, as the inventory greys them out), and
   the pages read on a skill book begun.

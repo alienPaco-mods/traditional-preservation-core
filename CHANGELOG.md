@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.112
+- No doubled "about" in the Salting Tub's band and the Brine Barrel's brine line ("cured in about about 16 days"): the time text says "about" itself.
+
 ## 0.1.111
 - `Recipes.addItems`' example and its test name Fish & Meat's Pack Potted Meat (Put Meat in Lard is gone).
 

@@ -43,6 +43,7 @@ function TPC.help()
     say(string.format("TPC.dryCloth(hours)  every wet lot on the Drying Cloths within %d tiles dries this many hours at full speed (default 24)", CLOTH_RADIUS))
     say(string.format("TPC.food(r)          food on you and in containers within r tiles (default %d), summed by name and state: count, weight, kcal, hunger; totals, days at %d kcal, salt uses. Remembers each container for TPC.foodTotal()", FOOD_RADIUS, DAY_KCAL))
     say("TPC.foodTotal()      everything TPC.food() has read so far (each container as last seen) plus what is on you, summed; TPC.foodReset() forgets them")
+    say("TPC.inventory(r, m)  everything within r tiles (default 80): you, containers and the bags in them, the floor, vehicles; by category: count, weight, kcal, uses left; fluids; placed things. m: only names containing it")
     say("TPC.crops(r)         living crops within r tiles (default 60) by kind: plants, stages, ready dates, expected yield and its kcal, hunger and weight at Farming now")
     say("TPC.pieceList(n)     a sample info window with n made-up pieces (default 14) in Core's scrolling list, on the floor you stand on: scroll, sort switch, tabs, warnings, hover popups")
 end
@@ -733,6 +734,139 @@ function TPC.crops(radius)
     say(string.format("TOTAL expected harvest %.0f kcal, %.0f hunger, %.1f weight: %.1f days at %d kcal", total.kcal,
         total.hunger, total.weight, total.kcal / DAY_KCAL, DAY_KCAL))
     if dead > 0 then say(string.format("(%d dead or rotten plants left out)", dead)) end
+end
+
+-- Everything within radius tiles (floors -1 to 2), for taking stock (user, 2026-12-22: firewood, tools, food, nails):
+-- the inventory and the bags in it, every container (and the bags in those), the floor, and the trunks and seats of
+-- the vehicles near; fluids in items and in world containers (an Amphora, a barrel) by fluid. Only loaded squares.
+-- What a station keeps in its own record (a tub, a rack, a barrel) is no item: the station report has it.
+-- match: only names containing it (any case), as TPC.inventory(80, "nail").
+function TPC.inventory(radius, match)
+    radius = radius or 80
+    match = match and string.lower(match) or nil
+    local player = getPlayer()
+    local px, py = math.floor(player:getX()), math.floor(player:getY())
+    local cell, rows, fluids = getCell(), {}, {}
+    local function addFluid(container)
+        if container and not container:isEmpty() then
+            local fluid = container:getPrimaryFluid()
+            local name = fluid and fluid:getTranslatedName() or "Mixed fluid"
+            fluids[name] = (fluids[name] or 0) + container:getAmount()
+        end
+    end
+    -- Placed things (furniture, an anvil, a station), by the name vanilla's moveables give them (ISMoveableSpriteProps):
+    -- an entity's own name, else GroupName + CustomName; a many-tile piece once, at its anchor tile. Floors, and walls
+    -- (no CustomName), are left out. An object with no entity name of its own reads the translated default
+    -- (GameEntity.getEntityDisplayName, 42.22: "Generic Entity Name"), which counts as none.
+    local placed = {}
+    local defaultKey = GameEntity.getDefaultEntityDisplayName()
+    local defaultName = Translator.getEntityText(defaultKey)
+    local function addPlaced(object)
+        if instanceof(object, "IsoWorldInventoryObject") or object:isFloor() then return end
+        local sprite = object:getSprite()
+        local props = sprite and sprite:getProperties()
+        local name = object.getEntityDisplayName and object:getEntityDisplayName()
+        if name == defaultName or name == defaultKey then name = nil end
+        if not name and props and props:has("CustomName") then
+            local grid = sprite:getSpriteGrid()
+            if grid and grid:getAnchorSprite() and grid:getAnchorSprite() ~= sprite then return end
+            name = Translator.getMoveableDisplayName((props:has("GroupName") and (props:get("GroupName") .. " ") or "")
+                .. props:get("CustomName"))
+        end
+        if not name then return end
+        if not match or string.find(string.lower(name), match, 1, true) then placed[name] = (placed[name] or 0) + 1 end
+    end
+    local addItem
+    local function addContainer(container)
+        if not container then return end
+        local items = container:getItems()
+        for i = 0, items:size() - 1 do addItem(items:get(i)) end
+    end
+    addItem = function(item)
+        local name = item:getDisplayName()
+        if not match or string.find(string.lower(name), match, 1, true) then
+            local row = rows[name]
+            if not row then
+                row = { name = name, count = 0, weight = 0, kcal = 0, uses = 0, maxUses = 0,
+                    category = item:getDisplayCategory() or "Other" }
+                rows[name] = row
+            end
+            row.count, row.weight = row.count + 1, row.weight + item:getUnequippedWeight()
+            if instanceof(item, "Food") then
+                row.kcal = row.kcal + item:getCalories()
+            elseif item:IsDrainable() then
+                row.uses, row.maxUses = row.uses + item:getCurrentUses(), row.maxUses + item:getMaxUses()
+            end
+        end
+        pcall(function() addFluid(item:getFluidContainer()) end)
+        if instanceof(item, "InventoryContainer") then addContainer(item:getInventory()) end
+    end
+    addContainer(player:getInventory())
+    for z = -1, 2 do
+        for x = px - radius, px + radius do
+            for y = py - radius, py + radius do
+                local square = cell:getGridSquare(x, y, z)
+                if square then
+                    local objects = square:getObjects()
+                    for i = 0, objects:size() - 1 do
+                        local object = objects:get(i)
+                        for c = 0, object:getContainerCount() - 1 do addContainer(object:getContainerByIndex(c)) end
+                        pcall(function() addFluid(object:getFluidContainer()) end)
+                        addPlaced(object)
+                    end
+                    local onFloor = square:getWorldObjects()
+                    for i = 0, onFloor:size() - 1 do
+                        local item = onFloor:get(i):getItem()
+                        if item then addItem(item) end
+                    end
+                end
+            end
+        end
+    end
+    -- Vehicles, their parts as vanilla's inventory page reads them (ISInventoryPage), each on its own: one that fails is
+    -- counted and left out. IsoCell.getVehicles is a Set in 42.22 (no get: walked by its iterator).
+    local skipped = 0
+    local vehicles = {}
+    local iterator = cell:getVehicles():iterator()
+    while iterator:hasNext() do table.insert(vehicles, iterator:next()) end
+    do
+        for _, vehicle in ipairs(vehicles) do
+            local fine = pcall(function()
+                if math.abs(vehicle:getX() - px) <= radius and math.abs(vehicle:getY() - py) <= radius then
+                    for partIndex = 1, vehicle:getPartCount() do
+                        local part = vehicle:getPartByIndex(partIndex - 1)
+                        if part and part:getItemContainer() then addContainer(part:getItemContainer()) end
+                    end
+                end
+            end)
+            if not fine then skipped = skipped + 1 end
+        end
+    end
+    local list = {}
+    for _, row in pairs(rows) do table.insert(list, row) end
+    table.sort(list, function(a, b)
+        if a.category ~= b.category then return a.category < b.category end
+        return a.name < b.name
+    end)
+    say(string.format("INVENTORY within %d tiles%s, %s", radius, match and (' matching "' .. match .. '"') or "", nowText()))
+    say(fit("category", 16) .. "count  " .. fit("item", 48) .. "  weight  kcal or uses left")
+    local count, weight = 0, 0
+    for _, row in ipairs(list) do
+        say(fit(row.category, 16) .. num(row.count, 5) .. "  " .. fit(row.name, 48) .. num(row.weight, 8, 1)
+            .. (row.kcal > 0 and num(row.kcal, 9) or "")
+            .. (row.maxUses > 0 and string.format("  %d/%d uses", row.uses, row.maxUses) or ""))
+        count, weight = count + row.count, weight + row.weight
+    end
+    local names = {}
+    for name in pairs(fluids) do table.insert(names, name) end
+    table.sort(names)
+    for _, name in ipairs(names) do say(fit("Fluid", 16) .. "       " .. fit(name, 48) .. num(fluids[name], 8, 1) .. " L") end
+    names = {}
+    for name in pairs(placed) do table.insert(names, name) end
+    table.sort(names)
+    for _, name in ipairs(names) do say(fit("Placed", 16) .. num(placed[name], 5) .. "  " .. name) end
+    say(string.format("TOTAL %d items in %d kinds, %.1f weight", count, #list, weight))
+    if skipped > 0 then say(string.format("(%d vehicles couldn't be read and are left out)", skipped)) end
 end
 
 say("Debug commands loaded. Type TPC.help() in the Lua console.")

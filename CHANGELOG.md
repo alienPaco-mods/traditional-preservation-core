@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.108
+- **`TPC.inventory(r, m)`** (user, 2026-12-22: "an inventory of my firewood, tools, food, nails"): everything within `r`
+  tiles (80 by default), floors -1 to 2: what you carry and the bags in it, every container and the bags in those, the
+  floor, the vehicles' trunks and seats; by category and name with count, weight and kcal; fluids by kind (items and
+  world containers); uses left for drainables; placed things by name (furniture, stations; a many-tile piece
+  once); `m` filters by name. Only loaded squares; station records aren't items.
+
 ## 0.1.107
 - **`Frost.rateKind(process, rate)`**: a kind on the frost ledger counted at any rate by place temperature, not only
   frozen or not (Fish & Meat 0.4.127's raw meat and fish keeping by place). `Frost.point` is one, a rate of 1 at or

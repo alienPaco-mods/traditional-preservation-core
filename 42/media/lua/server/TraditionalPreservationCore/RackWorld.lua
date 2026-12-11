@@ -52,7 +52,10 @@ local sprites = {}
 for _, name in ipairs(Rack.SPRITES) do table.insert(sprites, name) end
 for _, name in ipairs(Tiles.CHAMBERS) do table.insert(sprites, name) end
 
-local tracker = Station.tracker({ sprites = sprites, newSessionState = newSessionState, refresh = refresh })
+-- scan: a rack built this session is found as soon as a player is near, not only once something hangs on it (user,
+-- 2026-12-26: new empty Hanging Beams in the basement missed the station report). newSessionState turns down
+-- anything else by its sprite.
+local tracker = Station.tracker({ sprites = sprites, newSessionState = newSessionState, refresh = refresh, scan = true })
 
 World.track = tracker.track
 

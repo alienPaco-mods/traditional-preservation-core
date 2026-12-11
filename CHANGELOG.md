@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.114
+- A rack built this session (Drying Frame, Hanging Beam, Gantry) is tracked as soon as you're near it, as the Smokehouse
+  and Brine Barrel are: an empty new one missed the station report (and its drawing) until something hung on it or
+  the game was reloaded (user, 2026-12-26: new beams in the basement).
+
 ## 0.1.113
 - **`TPC.inventory` flags what stops being fresh within 48 hours** (user, 2026-12-25): a SOON list (goes stale or
   rots, soonest first) and a NOT FRESH list (stale or rotten already), each with where it is, by its keeping where it

@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.118
+- **Keeping times in tooltips** (`KeepingTooltip.days`, every TP mod's keeping lines; user, 2026-12-29): whole hours up
+  to 48 hours, about N days up to 90 days, then about N months, N days, and past 12 months about N years, N months,
+  N days (years of 365 days, the rest in months of 30, parts that are nothing left out: a cheese's 1095 days reads
+  "about 3 years", a sealed paste crock's months as months).
+
 ## 0.1.117
 - An empty rack by a fire shows the fire's warmth whatever kind draws it (`RackUI.fireView`): the first registered kind
   draws an empty rack, Dairy's when Dairy is on, and it read the room (user, 2026-12-27: empty beams by the banked

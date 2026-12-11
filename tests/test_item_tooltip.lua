@@ -124,6 +124,14 @@ clock = clock + KeepingTooltip.CACHE_MS
 ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40, fridge("fridge")) })
 check("in a powered fridge: five times as long (0.2 a day), with the fridge's line", drawn ~= nil
     and drawn:find("80", 1, true) ~= nil and drawn:find("ages 0.20", 1, true) ~= nil, drawn)
+check("keeping times: hours up to 48, days up to 90, then months and days", KeepingTooltip.days(1.5):find("36", 1, true)
+    and KeepingTooltip.days(25.6):find("26", 1, true) and not KeepingTooltip.days(25.6):find("month", 1, true)
+    and KeepingTooltip.days(90):find("90", 1, true) and KeepingTooltip.days(120) == "about 4 months"
+    and KeepingTooltip.days(182) == "about 6 months, 2 days" and KeepingTooltip.days(151) == "about 5 months, 1 day"
+    and KeepingTooltip.days(360) == "about 12 months" and KeepingTooltip.days(364) == "about 12 months, 4 days"
+    and KeepingTooltip.days(395) == "about 1 year, 1 month" and KeepingTooltip.days(1095) == "about 3 years"
+    and KeepingTooltip.days(2190) == "about 6 years" and KeepingTooltip.days(400) == "about 1 year, 1 month, 5 days",
+    KeepingTooltip.days(395))
 local numbers = KeepingTooltip.forecastOf(food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40))
 check("forecastOf gives the numbers behind the lines: stale in 16 days, rotten in 35", numbers ~= nil
     and math.abs(numbers.stale - 16) < 1e-6 and math.abs(numbers.rotten - 35) < 1e-6)

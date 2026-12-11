@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.120
+- `Uses.itemsWhere(character, test)`: every item in reach that passes a test, as a craft sees it (Yeast's refresh water).
+
 ## 0.1.119
 - **Station bands say keeping times the tooltips' way** (`UI.keepTime`, which `KeepingTooltip.days` now is): the Brine
   Barrel's "Keeps about 6 months, 2 days more here", not "182 more days" (user, 2026-12-29: "do the bands too").

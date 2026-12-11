@@ -47,6 +47,18 @@ local function inReach(character, tag, byType)
     return all
 end
 
+-- Every item in reach that passes test, as a craft sees it (the inventory and bags, the containers and floor round
+-- the character), for a mod that takes something by its own rule (Yeast's refresh water).
+function Uses.itemsWhere(character, test)
+    local all = {}
+    for _, reachable in ipairs(reach(character)) do
+        local container, recurse = reachable[1], reachable[2]
+        local found = recurse and container:getAllEvalRecurse(test) or container:getAllEval(test)
+        for i = 0, found:size() - 1 do table.insert(all, found:get(i)) end
+    end
+    return all
+end
+
 -- The items with the tag (or, byType, of the full type) in reach that have uses left.
 function Uses.carried(character, tag, byType)
     local items = {}

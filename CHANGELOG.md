@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.109
+- `TPC.inventory` shows which books and magazines are read (vanilla's own check, as the inventory greys them out), and
+  the pages read on a skill book begun.
+
 ## 0.1.108
 - **`TPC.inventory(r, m)`** (user, 2026-12-22: "an inventory of my firewood, tools, food, nails"): everything within `r`
   tiles (80 by default), floors -1 to 2: what you carry and the bags in it, every container and the bags in those, the

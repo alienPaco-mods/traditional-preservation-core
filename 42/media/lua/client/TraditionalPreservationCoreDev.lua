@@ -787,7 +787,7 @@ function TPC.inventory(radius, match)
         if not match or string.find(string.lower(name), match, 1, true) then
             local row = rows[name]
             if not row then
-                row = { name = name, count = 0, weight = 0, kcal = 0, uses = 0, maxUses = 0,
+                row = { name = name, count = 0, weight = 0, kcal = 0, uses = 0, maxUses = 0, read = 0, books = 0,
                     category = item:getDisplayCategory() or "Other" }
                 rows[name] = row
             end
@@ -796,6 +796,16 @@ function TPC.inventory(radius, match)
                 row.kcal = row.kcal + item:getCalories()
             elseif item:IsDrainable() then
                 row.uses, row.maxUses = row.uses + item:getCurrentUses(), row.maxUses + item:getMaxUses()
+            elseif item:IsLiterature() then
+                -- Read as vanilla greys it out (ISInventoryPane:isLiteratureRead): every page, every recipe taught,
+                -- a skill book below your level; else the pages read so far, on a skill book.
+                row.books = row.books + 1
+                if ISInventoryPane.isLiteratureRead(nil, player, item) then
+                    row.read = row.read + 1
+                elseif item:getNumberOfPages() > 0 then
+                    local pages = player:getAlreadyReadPages(item:getFullType())
+                    if pages > 0 then row.pages = string.format("%d/%d pages", pages, item:getNumberOfPages()) end
+                end
             end
         end
         pcall(function() addFluid(item:getFluidContainer()) end)
@@ -849,12 +859,14 @@ function TPC.inventory(radius, match)
         return a.name < b.name
     end)
     say(string.format("INVENTORY within %d tiles%s, %s", radius, match and (' matching "' .. match .. '"') or "", nowText()))
-    say(fit("category", 16) .. "count  " .. fit("item", 48) .. "  weight  kcal or uses left")
+    say(fit("category", 16) .. "count  " .. fit("item", 48) .. "  weight  kcal, uses left or read")
     local count, weight = 0, 0
     for _, row in ipairs(list) do
         say(fit(row.category, 16) .. num(row.count, 5) .. "  " .. fit(row.name, 48) .. num(row.weight, 8, 1)
             .. (row.kcal > 0 and num(row.kcal, 9) or "")
-            .. (row.maxUses > 0 and string.format("  %d/%d uses", row.uses, row.maxUses) or ""))
+            .. (row.maxUses > 0 and string.format("  %d/%d uses", row.uses, row.maxUses) or "")
+            .. (row.books > 0 and string.format("  read %d/%d", row.read, row.books) or "")
+            .. (row.pages and ("  " .. row.pages) or ""))
         count, weight = count + row.count, weight + row.weight
     end
     local names = {}

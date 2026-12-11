@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.111
+- `Recipes.addItems`' example and its test name Fish & Meat's Pack Potted Meat (Put Meat in Lard is gone).
+
 ## 0.1.110
 - **Keepers bring vanilla's clock up to now before a look** (`FluidAgeing.ageNow`): in single player with rotten food
   left in place, vanilla ages food in a container only when the inventory window draws it, which came after the look

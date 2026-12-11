@@ -107,7 +107,7 @@ end
 -- Widens every plain item line (no fluid hanging off it) of a mod's recipe that names an item in extra, so a recipe can
 -- take another mod's item only when that mod is on: Fish & Meat's Potted Meat takes Dairy's Clarified Butter. A
 -- script naming an item no mod has would break the recipe. Same rules as addFluids: from OnInitWorld, once a line.
---     Recipes.addItems("TraditionalPreservationFishMeat.PutMeatInLard", { ["Base.Lard"] = { "Mod.Fat" } }, "TPFM")
+--     Recipes.addItems("TraditionalPreservationFishMeat.PackPottedMeat", { ["Base.Lard"] = { "Mod.Fat" } }, "TPFM")
 function Recipes.addItems(fullName, extra, tag)
     local recipe = ScriptManager.instance:getCraftRecipe(fullName)
     if not recipe then

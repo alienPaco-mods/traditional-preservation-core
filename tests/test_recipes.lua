@@ -94,7 +94,7 @@ check("rewrite: nil leaves a line alone", Recipes.rewriteFluids("Base.churn_butt
 local pot = script("item 1 [Base.Pot] mode:destroy")
 local fat = script("item 1 [Base.Lard;Mod.Tallow] flags[ItemCount] mode:destroy")
 local salt = script("item 1 tags[base:salt]")
-local potted = { name = "PutMeatInLard", inputs = jlist({ pot, fat, salt }), lines = jlist({ pot, fat, salt }) }
+local potted = { name = "PackPottedMeat", inputs = jlist({ pot, fat, salt }), lines = jlist({ pot, fat, salt }) }
 function potted:getName() return self.name end
 function potted:getInputs() return self.inputs end
 function potted:getIoLines() return self.lines end
@@ -105,14 +105,14 @@ function potted:Load(name, text)
     self.inputs:add(newItem)
     self.lines:add(newItem)
 end
-ScriptManager = { instance = { getCraftRecipe = function(_, name) return name == "Mod.PutMeatInLard" and potted or nil end } }
+ScriptManager = { instance = { getCraftRecipe = function(_, name) return name == "Mod.PackPottedMeat" and potted or nil end } }
 local BUTTER = { ["Base.Lard"] = { "Dairy.ClarifiedButter" } }
-check("an item line gains the item", Recipes.addItems("Mod.PutMeatInLard", BUTTER, "T") == 1
+check("an item line gains the item", Recipes.addItems("Mod.PackPottedMeat", BUTTER, "T") == 1
     and itemLoads[1].text == "{ inputs { item 1 [Base.Lard;Mod.Tallow;Dairy.ClarifiedButter] flags[ItemCount] mode:destroy, } }")
 local pins, plines = potted.inputs.items, potted.lines.items
 check("in the old line's place, in inputs and lines", #pins == 3 and pins[1] == pot and pins[3] == salt
     and pins[2].line:find("Dairy.ClarifiedButter", 1, true) and #plines == 3 and plines[2] == pins[2])
-check("a second world changes nothing", Recipes.addItems("Mod.PutMeatInLard", BUTTER, "T") == 0 and #itemLoads == 1)
+check("a second world changes nothing", Recipes.addItems("Mod.PackPottedMeat", BUTTER, "T") == 0 and #itemLoads == 1)
 
 -- Magazines
 local listed = Recipes.withLearned({ "base:kitchentools", "Forge_Cooking_Pot" }, "TraditionalPreservationCore.Forge_TPCauldron")

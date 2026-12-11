@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.116
+- `Rack.now` keeps the fire note on the rack as well (`rack.fireside`), so a window shows it with nothing hanging.
+
 ## 0.1.115
 - `Rack.firesideOf(station, now)`: a rack by a lit or banked fire (Fireside), its mode and when its fuel runs out;
   `Rack.now` hands it to the kinds after the ledger argument, so what hangs can dry by the fire (Fish & Meat 0.4.142).

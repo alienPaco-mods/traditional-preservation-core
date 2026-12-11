@@ -339,7 +339,10 @@ function Rack.now(station)
     local rack, place = Rack.of(station), Rack.place(station)
     local now = getGameTime():getWorldAgeHours()
     local shed = place == Smokehouse.PLACE
-    Rack.update(rack, place, now, shed and Smokehouse.fireOf(station) or nil, nil, not shed and Rack.firesideOf(station, now) or nil)
+    local fireside = not shed and Rack.firesideOf(station, now) or nil
+    -- Kept on the rack too, so its window shows the fire even with nothing hanging (rack.fireside, or nil).
+    rack.fireside = fireside
+    Rack.update(rack, place, now, shed and Smokehouse.fireOf(station) or nil, nil, fireside)
     return rack, place
 end
 

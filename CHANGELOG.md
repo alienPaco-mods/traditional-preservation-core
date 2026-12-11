@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.121
+- `TPC.inventory` ends with a **KEEPING** list (user, 2026-12-29: "what eats first, what eats last"): every food and
+  fluid that ages, by name and place, soonest first, with kcal and days to stale and to rotten as it keeps there. Fluids in placed containers (an Amphora of milk) too.
+
 ## 0.1.120
 - `Uses.itemsWhere(character, test)`: every item in reach that passes a test, as a craft sees it (Yeast's refresh water).
 

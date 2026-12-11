@@ -781,6 +781,20 @@ function TPC.inventory(radius, match)
         entry.count = entry.count + 1
         if hours and hours < entry.hours then entry.hours = hours end
     end
+    -- How long each food keeps where it is (KeepingTooltip.forecastOf), by name and place: the soonest of its pieces to
+    -- go stale and to rot, in days (math.huge while it doesn't age), for the KEEPING list.
+    local keeping = {}
+    local function keep(name, where, forecast, kcal)
+        local key = name .. "|" .. where
+        local entry = keeping[key]
+        if not entry then
+            entry = { name = name, where = where, count = 0, kcal = 0, stale = math.huge, rotten = math.huge }
+            keeping[key] = entry
+        end
+        entry.count, entry.kcal = entry.count + 1, entry.kcal + kcal
+        if forecast.stale then entry.stale = math.min(entry.stale, forecast.stale) else entry.staleNow = true end
+        if forecast.rotten then entry.rotten = math.min(entry.rotten, forecast.rotten) end
+    end
     local function judge(name, forecast, rottenNow, staleNow, where)
         if rottenNow then return note(notFresh, name, "rotten", where) end
         if not forecast then return end
@@ -841,8 +855,10 @@ function TPC.inventory(radius, match)
             if instanceof(item, "Food") or item:getFluidContainer() then
                 local food = instanceof(item, "Food")
                 local forecast = (not food or not item:isRotten()) and KeepingTooltip.forecastOf(item) or nil
+                local where = whereOf(item)
                 judge(name, forecast, food and item:isRotten(), food and not item:isFresh() or (forecast and forecast.staleNow),
-                    whereOf(item))
+                    where)
+                if forecast then keep(name, where, forecast, food and item:getCalories() or 0) end
             end
             if instanceof(item, "Food") then
                 row.kcal = row.kcal + item:getCalories()
@@ -877,8 +893,9 @@ function TPC.inventory(radius, match)
                         local fluidForecast = object.getFluidContainer and object:getFluidContainer() and KeepingTooltip.fluidForecastOf(object)
                         if fluidForecast then
                             local fluid = object:getFluidContainer():getPrimaryFluid()
-                            judge((fluid and fluid:getTranslatedName() or "Fluid") .. " (" .. object:getObjectName() .. ")",
-                                fluidForecast, false, fluidForecast.staleNow, "placed " .. squareText(square))
+                            local fluidName = (fluid and fluid:getTranslatedName() or "Fluid") .. " (" .. object:getObjectName() .. ")"
+                            judge(fluidName, fluidForecast, false, fluidForecast.staleNow, "placed " .. squareText(square))
+                            keep(fluidName, "placed " .. squareText(square), fluidForecast, 0)
                         end
                         addPlaced(object)
                     end
@@ -955,6 +972,23 @@ function TPC.inventory(radius, match)
     say(string.format("NOT FRESH now (%d)", #notFreshList))
     for _, entry in ipairs(notFreshList) do
         say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. fit(entry.state, 14) .. "  " .. entry.where)
+    end
+    -- Every food and fluid that ages, soonest first: days until stale (or, stale already, until rotten), as it keeps
+    -- where it is; "-" while it doesn't age there (frozen, a sealed crock in the frost).
+    local keptList = {}
+    for _, entry in pairs(keeping) do
+        entry.first = entry.staleNow and entry.rotten or math.min(entry.stale, entry.rotten)
+        table.insert(keptList, entry)
+    end
+    table.sort(keptList, function(a, b)
+        if a.first ~= b.first then return a.first < b.first end
+        return a.name < b.name
+    end)
+    local function daysText(days) return days == math.huge and "-" or string.format("%.1f", days) end
+    say(string.format("KEEPING, soonest first (%d): count, food, kcal, days to stale, days to rotten, where", #keptList))
+    for _, entry in ipairs(keptList) do
+        say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. num(entry.kcal, 8) .. "  "
+            .. fit(entry.staleNow and "stale" or daysText(entry.stale), 8) .. fit(daysText(entry.rotten), 8) .. entry.where)
     end
 end
 

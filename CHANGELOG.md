@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.107
+- **`Frost.rateKind(process, rate)`**: a kind on the frost ledger counted at any rate by place temperature, not only
+  frozen or not (Fish & Meat 0.4.127's raw meat and fish keeping by place). `Frost.point` is one, a rate of 1 at or
+  below its point. test_frost.
+
 ## 0.1.106
 - **The station report lists fluids that go off in world containers** (user, 2026-12-17: the long save's Amphora of
   skim milk): an Amphora, a rain barrel or a bucket on the floor holding milk, kefir, blood or wort (FluidAgeing), no

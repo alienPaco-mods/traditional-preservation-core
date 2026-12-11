@@ -79,4 +79,11 @@ check("bite: 12 of a starter's 48 hours are a quarter of the way to rotten, the 
 Frost.bite(item, 100, 12)
 check("bite: never past rotten", item.age == 10)
 
+-- A kind at any rate by place temperature (Frost.rateKind): its hours count at the rate, a point's too.
+local half = Frost.rateKind("testHalfRate", function(celsius) return celsius < 10 and 0.5 or 0 end)
+check("a rate kind is named once, its process its save key", Frost.rateKind("testHalfRate", function() return 1 end) == half
+    and half.process == "testHalfRate" and half.rate(5) == 0.5 and half.rate(15) == 0)
+check("a point is a rate kind of 1 at or below it", Frost.point(-3).rate(-3) == 1 and Frost.point(-3).rate(-2.9) == 0
+    and Frost.point(-3).celsius == -3)
+
 H.done()

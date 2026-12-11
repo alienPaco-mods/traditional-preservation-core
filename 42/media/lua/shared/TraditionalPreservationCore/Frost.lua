@@ -23,10 +23,17 @@ local filledLedger, filledCount, count = nil, 0, 0
 -- Its process name is a save key: "frostAt" and the point (frostAt-1, frostAt-2.5). Named at load, before the first
 -- reading, so every stretch is counted.
 function Frost.point(celsius)
-    local process = "frostAt" .. string.format("%g", celsius)
+    local kind = Frost.rateKind("frostAt" .. string.format("%g", celsius), function(placeC) return placeC <= celsius and 1 or 0 end)
+    kind.celsius = celsius
+    return kind
+end
+
+-- A kind counted on this ledger at any rate by place temperature, not only frozen or not (Fish & Meat's raw meat
+-- keeping by place: the share of each hour a cold place takes off its ageing). process is a save key: never rename
+-- it. Named at load, before the first reading, as a point is. Frost.catchUp gives its rate's hours.
+function Frost.rateKind(process, rate)
     if not kinds[process] then
-        local function rate(placeC) return placeC <= celsius and 1 or 0 end
-        kinds[process] = { process = process, rate = rate, celsius = celsius }
+        kinds[process] = { process = process, rate = rate }
         processes[process] = rate
         count = count + 1
     end

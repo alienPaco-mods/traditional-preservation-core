@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.113
+- **`TPC.inventory` flags what stops being fresh within 48 hours** (user, 2026-12-25): a SOON list (goes stale or
+  rots, soonest first) and a NOT FRESH list (stale or rotten already), each with where it is, by its keeping where it
+  is: TP's keeping by place, a fluid's (milk in a jar or an Amphora), else vanilla's clock.
+- `KeepingTooltip.forecastOf(item)` and `fluidForecastOf(isoObject)`: the numbers behind an item's keeping lines, from
+  whatever its registered keeper's lines were made from, so a report needs nothing from each mod.
+
 ## 0.1.112
 - No doubled "about" in the Salting Tub's band and the Brine Barrel's brine line ("cured in about about 16 days"): the time text says "about" itself.
 

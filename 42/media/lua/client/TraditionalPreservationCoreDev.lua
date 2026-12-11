@@ -19,6 +19,7 @@ local HOT_TEST_C = 90   -- TPC.hot's steam: above CauldronFluid.HOT_C, so it sho
 local CLOTH_RADIUS = 3
 local DAY_KCAL = 2500   -- TPC.food and TPC.crops: a day's food, the long save's ledger figure
 local FOOD_RADIUS = 1
+local SOON_HOURS = 48   -- TPC.inventory flags what stops being fresh within this (user, 2026-12-25: stale or rotten)
 
 local function say(text) print("[TPC] " .. text) end
 
@@ -740,13 +741,58 @@ end
 -- the inventory and the bags in it, every container (and the bags in those), the floor, and the trunks and seats of
 -- the vehicles near; fluids in items and in world containers (an Amphora, a barrel) by fluid. Only loaded squares.
 -- What a station keeps in its own record (a tub, a rack, a barrel) is no item: the station report has it.
--- match: only names containing it (any case), as TPC.inventory(80, "nail").
+-- match: only names containing it (any case), as TPC.inventory(80, "nail"). Then what stops being fresh within
+-- SOON_HOURS (goes stale, or rots) and what is stale or rotten already, each with where it is, by its keeping here
+-- (KeepingTooltip.forecastOf: TP's keeping by place, a fluid's, else vanilla's clock).
 function TPC.inventory(radius, match)
+    -- A client module that wraps the tooltip: loaded here, so the console loads without it (tests).
+    local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
     radius = radius or 80
     match = match and string.lower(match) or nil
     local player = getPlayer()
     local px, py = math.floor(player:getX()), math.floor(player:getY())
     local cell, rows, fluids = getCell(), {}, {}
+    local soon, notFresh = {}, {}
+    local function squareText(square) return string.format("%d,%d,%d", square:getX(), square:getY(), square:getZ()) end
+    -- Where an item is: carried, a container (its type) and its square, a vehicle, or the floor.
+    local function whereOf(item)
+        local container = item:getOutermostContainer()
+        if container == player:getInventory() then return "carried" end
+        if container then
+            local parent = container:getParent()
+            local square = parent and parent.getSquare and parent:getSquare()
+            if square then return container:getType() .. " " .. squareText(square) end
+            local part = container:getVehiclePart()
+            if part then return "vehicle " .. squareText(part:getVehicle():getSquare()) end
+            return container:getType()
+        end
+        local world = item:getWorldItem()
+        local square = world and world:getSquare()
+        return square and ("floor " .. squareText(square)) or "?"
+    end
+    -- Adds a thing that goes off to the soon or not-fresh lists, by name, state and place.
+    local function note(list, name, state, where, hours)
+        local key = name .. "|" .. state .. "|" .. where
+        local entry = list[key]
+        if not entry then
+            entry = { name = name, state = state, where = where, count = 0, hours = hours }
+            list[key] = entry
+        end
+        entry.count = entry.count + 1
+        if hours and hours < entry.hours then entry.hours = hours end
+    end
+    local function judge(name, forecast, rottenNow, staleNow, where)
+        if rottenNow then return note(notFresh, name, "rotten", where) end
+        if not forecast then return end
+        if staleNow then
+            note(notFresh, name, "stale", where)
+            if forecast.rotten and forecast.rotten * 24 <= SOON_HOURS then note(soon, name, "rots in", where, forecast.rotten * 24) end
+        elseif forecast.stale and forecast.stale * 24 <= SOON_HOURS then
+            note(soon, name, "stale in", where, forecast.stale * 24)
+        elseif not forecast.stale and forecast.rotten and forecast.rotten * 24 <= SOON_HOURS then
+            note(soon, name, "rots in", where, forecast.rotten * 24)
+        end
+    end
     local function addFluid(container)
         if container and not container:isEmpty() then
             local fluid = container:getPrimaryFluid()
@@ -792,6 +838,12 @@ function TPC.inventory(radius, match)
                 rows[name] = row
             end
             row.count, row.weight = row.count + 1, row.weight + item:getUnequippedWeight()
+            if instanceof(item, "Food") or item:getFluidContainer() then
+                local food = instanceof(item, "Food")
+                local forecast = (not food or not item:isRotten()) and KeepingTooltip.forecastOf(item) or nil
+                judge(name, forecast, food and item:isRotten(), food and not item:isFresh() or (forecast and forecast.staleNow),
+                    whereOf(item))
+            end
             if instanceof(item, "Food") then
                 row.kcal = row.kcal + item:getCalories()
             elseif item:IsDrainable() then
@@ -822,6 +874,12 @@ function TPC.inventory(radius, match)
                         local object = objects:get(i)
                         for c = 0, object:getContainerCount() - 1 do addContainer(object:getContainerByIndex(c)) end
                         pcall(function() addFluid(object:getFluidContainer()) end)
+                        local fluidForecast = object.getFluidContainer and object:getFluidContainer() and KeepingTooltip.fluidForecastOf(object)
+                        if fluidForecast then
+                            local fluid = object:getFluidContainer():getPrimaryFluid()
+                            judge((fluid and fluid:getTranslatedName() or "Fluid") .. " (" .. object:getObjectName() .. ")",
+                                fluidForecast, false, fluidForecast.staleNow, "placed " .. squareText(square))
+                        end
                         addPlaced(object)
                     end
                     local onFloor = square:getWorldObjects()
@@ -879,6 +937,25 @@ function TPC.inventory(radius, match)
     for _, name in ipairs(names) do say(fit("Placed", 16) .. num(placed[name], 5) .. "  " .. name) end
     say(string.format("TOTAL %d items in %d kinds, %.1f weight", count, #list, weight))
     if skipped > 0 then say(string.format("(%d vehicles couldn't be read and are left out)", skipped)) end
+    local function sorted(list, byHours)
+        local out = {}
+        for _, entry in pairs(list) do table.insert(out, entry) end
+        table.sort(out, function(a, b)
+            if byHours and a.hours ~= b.hours then return a.hours < b.hours end
+            if a.state ~= b.state then return a.state < b.state end
+            return a.name < b.name
+        end)
+        return out
+    end
+    local soonList, notFreshList = sorted(soon, true), sorted(notFresh)
+    say(string.format("SOON: not fresh within %d h (%d)", SOON_HOURS, #soonList))
+    for _, entry in ipairs(soonList) do
+        say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. fit(string.format("%s %.0f h", entry.state, entry.hours), 14) .. "  " .. entry.where)
+    end
+    say(string.format("NOT FRESH now (%d)", #notFreshList))
+    for _, entry in ipairs(notFreshList) do
+        say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. fit(entry.state, 14) .. "  " .. entry.where)
+    end
 end
 
 say("Debug commands loaded. Type TPC.help() in the Lua console.")

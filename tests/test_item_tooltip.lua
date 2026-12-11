@@ -124,6 +124,13 @@ clock = clock + KeepingTooltip.CACHE_MS
 ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40, fridge("fridge")) })
 check("in a powered fridge: five times as long (0.2 a day), with the fridge's line", drawn ~= nil
     and drawn:find("80", 1, true) ~= nil and drawn:find("ages 0.20", 1, true) ~= nil, drawn)
+local numbers = KeepingTooltip.forecastOf(food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40))
+check("forecastOf gives the numbers behind the lines: stale in 16 days, rotten in 35", numbers ~= nil
+    and math.abs(numbers.stale - 16) < 1e-6 and math.abs(numbers.rotten - 35) < 1e-6)
+local stale = KeepingTooltip.forecastOf(food("TraditionalPreservationFishMeat.SmokedBloodSausage", 25, 21, 40))
+check("once stale, no stale days, rotten in 15", stale.stale == nil and math.abs(stale.rotten - 15) < 1e-6)
+check("any food, not only TP's, on vanilla's clock", KeepingTooltip.forecastOf(food("Base.Bread", 1, 3, 6)) ~= nil)
+check("nothing for rotten food", KeepingTooltip.forecastOf(food("Base.Bread", 7, 3, 6)) == nil)
 clock = clock + KeepingTooltip.CACHE_MS
 ISToolTipInv.render({ item = food("TraditionalPreservationFishMeat.SmokedBloodSausage", 5, 21, 40, fridge("freezer")) })
 check("in a powered freezer: it doesn't age", drawn ~= nil and drawn:find("Doesn't age", 1, true) ~= nil, drawn)

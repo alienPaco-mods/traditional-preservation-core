@@ -47,8 +47,12 @@ function KeepingTooltip.keeperLines(keeper, item, factor, place)
     return KeepingTooltip.forecastLines(forecast)
 end
 
+-- The last forecast a keeper's lines were made from, for KeepingTooltip.forecastOf.
+local captured
+
 -- The lines of a forecast ({ place, celsius, rate, stale, rotten }), for a mod that works out its own.
 function KeepingTooltip.forecastLines(forecast)
+    captured = forecast
     if not forecast.rotten then return nil end
     local keeps
     if forecast.rotten == math.huge then
@@ -68,6 +72,8 @@ function KeepingTooltip.fluidLines(item)
     if not forecast then return nil end
     if forecast.sealed then return { getText("IGUI_TraditionalPreservationCore_KeepSealed") } end
     if not forecast.spoil then return nil end
+    captured = { place = forecast.place, celsius = forecast.celsius, rate = forecast.rate, stale = forecast.turn,
+        rotten = forecast.spoil, staleNow = forecast.turned }
     local keeps
     local words = forecast.words or {}
     if forecast.spoil == math.huge then
@@ -84,21 +90,53 @@ end
 -- its script's days, worked from its age (user, session 92: "fish and meat doesn't have the keeping lines F&V has").
 -- Vanilla ages it a day a day times the Food Spoilage setting, a powered fridge's share of that, a freezer not at all;
 -- the second line only in a fridge or freezer, where it differs. Nil for anything else, or once rotten.
-function KeepingTooltip.clockLines(item)
-    if not instanceof(item, "Food") or item:isRotten() or not item:getFullType():find("^TraditionalPreservation") then
-        return nil
-    end
+-- Any food on vanilla's clock where it is: { place, celsius, rate, stale, rotten } in days, or nil for food that doesn't
+-- spoil or is rotten.
+local function clockForecast(item)
+    if not instanceof(item, "Food") or item:isRotten() then return nil end
     local offAge, offAgeMax = item:getOffAge(), item:getOffAgeMax()
     if not offAgeMax or offAgeMax >= 1e8 then return nil end
     local place = FluidAgeing.placeOfItem(item)
     local rate = FluidAgeing.vanillaRate(place)
     local age = item:getAge()
     local function days(left) return rate > 0 and math.max(left, 0) / rate or math.huge end
-    local forecast = { place = place, celsius = place == FluidAgeing.FRIDGE and FluidAgeing.FRIDGE_C or nil, rate = rate,
+    return { place = place, celsius = place == FluidAgeing.FRIDGE and FluidAgeing.FRIDGE_C or nil, rate = rate,
         stale = age < offAge and days(offAge - age) or nil, rotten = days(offAgeMax - age) }
+end
+
+function KeepingTooltip.clockLines(item)
+    if not instanceof(item, "Food") or not item:getFullType():find("^TraditionalPreservation") then return nil end
+    local forecast = clockForecast(item)
+    if not forecast then return nil end
     local lines = KeepingTooltip.forecastLines(forecast)
-    if lines and place ~= FluidAgeing.FRIDGE and place ~= FluidAgeing.FREEZER then lines[2] = nil end
+    if lines and forecast.place ~= FluidAgeing.FRIDGE and forecast.place ~= FluidAgeing.FREEZER then lines[2] = nil end
     return lines
+end
+
+-- The numbers behind an item's keeping lines, for a report (TPC.inventory): { place, celsius, rate, stale, rotten },
+-- the days left as its keeping has them where it is (stale nil once stale, math.huge while it doesn't age; a fluid's
+-- turning is its stale, its spoiling its rotten, staleNow true once turned), or nil for food that doesn't spoil and anything already rotten. A
+-- registered keeper's own (whatever its lines were made from), a fluid's, else vanilla's clock for any food. Read-only,
+-- as the lines are, and shown or not by the sandbox.
+function KeepingTooltip.forecastOf(item)
+    captured = nil
+    local lines = byType[item:getFullType()]
+    if lines then
+        pcall(lines, item)
+        if captured then return captured end
+    end
+    if Container.of(item) then
+        pcall(KeepingTooltip.fluidLines, item)
+        if captured then return captured end
+    end
+    return clockForecast(item)
+end
+
+-- The same for a world object holding a fluid that goes off (an Amphora of milk), or nil.
+function KeepingTooltip.fluidForecastOf(isoObject)
+    captured = nil
+    pcall(KeepingTooltip.fluidLines, isoObject)
+    return captured
 end
 
 local cache = setmetatable({}, { __mode = "k" })

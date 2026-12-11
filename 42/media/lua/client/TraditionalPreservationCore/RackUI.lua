@@ -11,6 +11,7 @@
 -- is a key in WORDS, which a mod may replace (RackUI.words).
 require "TimedActions/TPRack"
 local Rack = require "TraditionalPreservationCore/Rack"
+local Weather = require "TraditionalPreservationCore/Weather"
 local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
 local StationReport = require "TraditionalPreservationCore/StationReport"
 local PiecesUI = require "TraditionalPreservationCore/PiecesUI"
@@ -139,13 +140,32 @@ end
 local onTake = RackUI.take
 
 -- What the window shows of a rack at place: its one kind's view, or each kind's on its own pieces put together.
+-- A rack by a fire (Rack.now's rack.fireside, its fuel not out): the fire's warmth in the Place row, empty or not,
+-- whatever kinds hang on it (their pieces dry by it).
+function RackUI.fireView(view, rack)
+    local fireside = rack.fireside
+    if not (view and fireside and fireside.place) then return view end
+    if fireside.untilHour and fireside.untilHour <= getGameTime():getWorldAgeHours() then return view end
+    view.temperature = Weather.placeTemperature(Weather.weatherModData(), fireside.place)
+    view.placeNote = getText(fireside.mode == "Banked" and "IGUI_TraditionalPreservationCore_PlaceEmbers"
+        or "IGUI_TraditionalPreservationCore_PlaceFireside")
+    return view
+end
+
+-- An empty rack: every registered kind's view merged (each one's notes and Station rows), as a rack holding several
+-- kinds is, not the first registered's alone (user, 2026-12-27: an empty beam showed only the stomachs' notes).
 function RackUI.viewOf(station, rack, place)
     local ids = kindsShown(rack)
-    if #ids == 0 then return mainUI().view(station, rack, place) end
-    if #ids == 1 and #Rack.kindsOn(rack) == 1 then return KIND_UI[ids[1]].view(station, rack, place) end
+    if #ids == 0 then
+        local views = {}
+        for _, id in ipairs(UI_ORDER) do table.insert(views, KIND_UI[id].view(station, rack, place)) end
+        if #views == 0 then return nil end
+        return RackUI.fireView(#views == 1 and views[1] or mergedView(rack, views), rack)
+    end
+    if #ids == 1 and #Rack.kindsOn(rack) == 1 then return RackUI.fireView(KIND_UI[ids[1]].view(station, rack, place), rack) end
     local views = {}
     for _, id in ipairs(ids) do table.insert(views, KIND_UI[id].view(station, Rack.own(rack, id), place)) end
-    return mergedView(rack, views)
+    return RackUI.fireView(mergedView(rack, views), rack)
 end
 
 -- Why Take Done is greyed: the first hung kind's say on its own pieces, or the first registered's on an empty rack.

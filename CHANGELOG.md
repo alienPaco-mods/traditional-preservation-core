@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.117
+- An empty rack by a fire shows the fire's warmth whatever kind draws it (`RackUI.fireView`): the first registered kind
+  draws an empty rack, Dairy's when Dairy is on, and it read the room (user, 2026-12-27: empty beams by the banked
+  hearth still read -3 C).
+- An empty rack's window merges every registered kind's view (their notes and Station rows), not the first
+  registered's alone (it showed only Dairy's stomach notes); the fire reading (`RackUI.fireView`) on every rack window.
+
 ## 0.1.116
 - `Rack.now` keeps the fire note on the rack as well (`rack.fireside`), so a window shows it with nothing hanging.
 

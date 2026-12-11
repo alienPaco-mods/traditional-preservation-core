@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.122
+- `TPC.inventory`'s KEEPING list adds the days at 1× (each food's own script pace from its age, wherever it is), beside
+  the days where it sits: the gap is what the cold is saving, and what to move below ground before spring (user,
+  2026-12-29).
+
 ## 0.1.121
 - `TPC.inventory` ends with a **KEEPING** list (user, 2026-12-29: "what eats first, what eats last"): every food and
   fluid that ages, by name and place, soonest first, with kcal and days to stale and to rotten as it keeps there. Fluids in placed containers (an Amphora of milk) too.

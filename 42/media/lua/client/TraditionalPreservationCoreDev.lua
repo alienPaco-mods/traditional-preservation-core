@@ -747,6 +747,7 @@ end
 function TPC.inventory(radius, match)
     -- A client module that wraps the tooltip: loaded here, so the console loads without it (tests).
     local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
+    local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
     radius = radius or 80
     match = match and string.lower(match) or nil
     local player = getPlayer()
@@ -784,16 +785,26 @@ function TPC.inventory(radius, match)
     -- How long each food keeps where it is (KeepingTooltip.forecastOf), by name and place: the soonest of its pieces to
     -- go stale and to rot, in days (math.huge while it doesn't age), for the KEEPING list.
     local keeping = {}
-    local function keep(name, where, forecast, kcal)
+    -- base: a food's days left at its own script pace from its age, wherever it is (Food Spoilage in): what it would
+    -- have on a warm shelf (raw meat's script days are 20 C's, a kept food's its keeper's reference, a 15 C cellar's),
+    -- so the gap to its days here is what the place is saving (user, 2026-12-29: what to move as the seasons change).
+    local rotSpeed = FluidAgeing.foodRotSpeed()
+    local function keep(name, where, forecast, kcal, item)
         local key = name .. "|" .. where
         local entry = keeping[key]
         if not entry then
-            entry = { name = name, where = where, count = 0, kcal = 0, stale = math.huge, rotten = math.huge }
+            entry = { name = name, where = where, count = 0, kcal = 0, stale = math.huge, rotten = math.huge,
+                baseStale = math.huge, baseRotten = math.huge }
             keeping[key] = entry
         end
         entry.count, entry.kcal = entry.count + 1, entry.kcal + kcal
         if forecast.stale then entry.stale = math.min(entry.stale, forecast.stale) else entry.staleNow = true end
         if forecast.rotten then entry.rotten = math.min(entry.rotten, forecast.rotten) end
+        if item and instanceof(item, "Food") and rotSpeed > 0 then
+            local age = item:getAge()
+            if age < item:getOffAge() then entry.baseStale = math.min(entry.baseStale, (item:getOffAge() - age) / rotSpeed) end
+            entry.baseRotten = math.min(entry.baseRotten, math.max(item:getOffAgeMax() - age, 0) / rotSpeed)
+        end
     end
     local function judge(name, forecast, rottenNow, staleNow, where)
         if rottenNow then return note(notFresh, name, "rotten", where) end
@@ -858,7 +869,7 @@ function TPC.inventory(radius, match)
                 local where = whereOf(item)
                 judge(name, forecast, food and item:isRotten(), food and not item:isFresh() or (forecast and forecast.staleNow),
                     where)
-                if forecast then keep(name, where, forecast, food and item:getCalories() or 0) end
+                if forecast then keep(name, where, forecast, food and item:getCalories() or 0, item) end
             end
             if instanceof(item, "Food") then
                 row.kcal = row.kcal + item:getCalories()
@@ -985,10 +996,13 @@ function TPC.inventory(radius, match)
         return a.name < b.name
     end)
     local function daysText(days) return days == math.huge and "-" or string.format("%.1f", days) end
-    say(string.format("KEEPING, soonest first (%d): count, food, kcal, days to stale, days to rotten, where", #keptList))
+    say(string.format("KEEPING, soonest first (%d): count, food, kcal, days to stale and rotten here, at 1x (its own pace, a warm shelf), where", #keptList))
     for _, entry in ipairs(keptList) do
+        local base = entry.baseRotten == math.huge and "-" or
+            ((entry.staleNow or entry.baseStale == math.huge) and "stale" or daysText(entry.baseStale)) .. "/" .. daysText(entry.baseRotten)
         say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. num(entry.kcal, 8) .. "  "
-            .. fit(entry.staleNow and "stale" or daysText(entry.stale), 8) .. fit(daysText(entry.rotten), 8) .. entry.where)
+            .. fit(entry.staleNow and "stale" or daysText(entry.stale), 8) .. fit(daysText(entry.rotten), 8)
+            .. fit(base, 15) .. entry.where)
     end
 end
 

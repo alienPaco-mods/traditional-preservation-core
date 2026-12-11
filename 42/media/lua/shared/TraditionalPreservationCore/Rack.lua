@@ -159,7 +159,7 @@ function Rack.progress(piece)
 end
 
 -- Brings every hanging piece up to now at place, the rack's place at this look (in the Smokehouse, fire is the joined
--- Stone Hearth's: its fireModData, or nil). A piece done stops there, its hour kept: from then it ages as food does. A
+-- Stone Hearth's: its fireModData, or nil; by a fire elsewhere, Rack.firesideOf's after the kinds' first argument). A piece done stops there, its hour kept: from then it ages as food does. A
 -- piece that didn't dry at all since the last look counts those hours as stalled (its kind reads them when it comes
 -- off early). A piece hung before pieces had ids gets one here. Anything after fire goes to the kinds' update.
 function Rack.update(rack, place, now, fire, ...)
@@ -337,8 +337,22 @@ end
 -- Stone Hearth's fire.
 function Rack.now(station)
     local rack, place = Rack.of(station), Rack.place(station)
-    Rack.update(rack, place, getGameTime():getWorldAgeHours(), place == Smokehouse.PLACE and Smokehouse.fireOf(station) or nil)
+    local now = getGameTime():getWorldAgeHours()
+    local shed = place == Smokehouse.PLACE
+    Rack.update(rack, place, now, shed and Smokehouse.fireOf(station) or nil, nil, not shed and Rack.firesideOf(station, now) or nil)
     return rack, place
+end
+
+-- A rack by a fire (Fireside: a lit or banked fire within its radius on the same floor): { mode = "Banked" or
+-- "Stoked", untilHour (when its fuel runs out, nil for no count) }, or nil. A kind's update gets it after the ledger
+-- argument; the pieces count the fire's warmth for the hours it lasts (Fish & Meat's F.placeGain).
+function Rack.firesideOf(station, now)
+    local Fireside = require "TraditionalPreservationCore/Fireside"
+    local Fire = require "TraditionalPreservationCore/Fire"
+    local firePlace, fire = Fireside.placeOf(station)
+    if not fire then return nil end
+    local hours = Fire.fuelHours(fire)
+    return { mode = Fire.isBanked(fire) and "Banked" or "Stoked", untilHour = hours and now + hours or nil, place = firePlace }
 end
 
 return Rack

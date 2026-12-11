@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.115
+- `Rack.firesideOf(station, now)`: a rack by a lit or banked fire (Fireside), its mode and when its fuel runs out;
+  `Rack.now` hands it to the kinds after the ledger argument, so what hangs can dry by the fire (Fish & Meat 0.4.142).
+
 ## 0.1.114
 - A rack built this session (Drying Frame, Hanging Beam, Gantry) is tracked as soon as you're near it, as the Smokehouse
   and Brine Barrel are: an empty new one missed the station report (and its drawing) until something hung on it or

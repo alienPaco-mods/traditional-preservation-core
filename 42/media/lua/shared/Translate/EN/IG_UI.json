@@ -261,7 +261,7 @@
   "IGUI_TraditionalPreservationCore_BarrelBrineOnly": "%1 L of brine",
   "IGUI_TraditionalPreservationCore_BarrelReadyIn": "Ready in about %1, if the temperature holds",
   "IGUI_TraditionalPreservationCore_BarrelStalled": "Stopped: too cold",
-  "IGUI_TraditionalPreservationCore_BarrelKeepsFor": "Keeps about %1 more days here",
+  "IGUI_TraditionalPreservationCore_BarrelKeepsFor": "Keeps %1 more here",
   "IGUI_TraditionalPreservationCore_BarrelKeepsForever": "Frozen: it keeps",
   "IGUI_TraditionalPreservationCore_BarrelBrineKeeps": "the brine keeps %1 here",
   "IGUI_TraditionalPreservationCore_BarrelHelpEmpty": "The barrel holds what the mods give it to keep in brine; with none of them on, it takes nothing.",

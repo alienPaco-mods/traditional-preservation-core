@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.119
+- **Station bands say keeping times the tooltips' way** (`UI.keepTime`, which `KeepingTooltip.days` now is): the Brine
+  Barrel's "Keeps about 6 months, 2 days more here", not "182 more days" (user, 2026-12-29: "do the bands too").
+
 ## 0.1.118
 - **Keeping times in tooltips** (`KeepingTooltip.days`, every TP mod's keeping lines; user, 2026-12-29): whole hours up
   to 48 hours, about N days up to 90 days, then about N months, N days, and past 12 months about N years, N months,

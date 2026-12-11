@@ -386,7 +386,7 @@ local function nextText(status)
         return say(WORDS.readyIn, UI.hoursText(status.hoursLeft))
     elseif status.stage == BrineBarrel.READY then
         if not status.daysLeft then return getText(WORDS.keepsForever) end
-        return say(WORDS.keepsFor, string.format("%.0f", status.daysLeft))
+        return say(WORDS.keepsFor, UI.keepTime(status.daysLeft))
     elseif status.stage == BrineBarrel.BRINE and status.hoursLeft then
         return say(WORDS.brineKeeps, UI.durationText(status.hoursLeft))
     end

@@ -162,6 +162,34 @@ function UI.durationText(hours)
     return UI.say("IGUI_TraditionalPreservationCore_AboutDays", string.format("%.0f", math.floor(hours / 24 + 0.5)))
 end
 
+-- A keeping time, in days, as tooltips and station bands say it (user, 2026-12-29): whole hours up to 48 hours, about N days up to 90 days, then about
+-- N months, N days, and past 12 months about N years, N months, N days (a year of YEAR_DAYS, the rest in months of
+-- MONTH_DAYS, so a cheese's 1095 days reads 3 years; a part that is nothing left out), every TP mod's keeping lines alike.
+UI.MONTH_DAYS = 30
+UI.YEAR_DAYS = 365
+UI.DAYS_UP_TO = 90
+local YEAR_MONTHS = 12
+
+local function part(count, one, many)
+    if count == 1 then return getText(one) end
+    return UI.say(many, tostring(count))
+end
+
+function UI.keepTime(days)
+    if days * 24 <= UI.DAYS_FROM_HOURS then return UI.hoursText(days * 24) end
+    local whole = math.floor(days + 0.5)
+    if whole <= UI.DAYS_UP_TO then return UI.say("IGUI_TraditionalPreservationCore_AboutDays", tostring(whole)) end
+    local years = whole > YEAR_MONTHS * UI.MONTH_DAYS and math.floor(whole / UI.YEAR_DAYS) or 0
+    local left = whole - years * UI.YEAR_DAYS
+    local months = math.floor(left / UI.MONTH_DAYS)
+    local rest = left - months * UI.MONTH_DAYS
+    local parts = {}
+    if years > 0 then table.insert(parts, part(years, "IGUI_TraditionalPreservationCore_TimeYear", "IGUI_TraditionalPreservationCore_TimeYears")) end
+    if months > 0 then table.insert(parts, part(months, "IGUI_TraditionalPreservationCore_TimeMonth", "IGUI_TraditionalPreservationCore_TimeMonths")) end
+    if rest > 0 then table.insert(parts, part(rest, "IGUI_TraditionalPreservationCore_TimeDay", "IGUI_TraditionalPreservationCore_TimeDays")) end
+    return UI.say("IGUI_TraditionalPreservationCore_AboutTime", table.concat(parts, ", "))
+end
+
 -- A wait in few letters, for a holding's state line under a tank: "<1h", whole hours up to two days ("30h"), then
 -- whole days to the nearest ("3d").
 function UI.shortDuration(hours)

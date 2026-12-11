@@ -49,6 +49,14 @@ InfoWindow.BAND_WORKING = { { 0.35, 0.6, 0.3 }, { 0.12, 0.22, 0.11 } }
 InfoWindow.BAND_WAITING = { { 0.75, 0.55, 0.2 }, { 0.27, 0.2, 0.07 } }
 InfoWindow.BAND_AT_RISK = { { 0.6, 0.3, 0.25 }, { 0.24, 0.11, 0.09 } }
 InfoWindow.BAND_IDLE = { { 0.51, 0.51, 0.51 }, { 0.18, 0.18, 0.18 } }   -- nothing in it: grey, as a fire that is out
+
+-- A band's colour (its first table, as band takes it) as a rank, most urgent highest: idle 0, working 1, waiting 2,
+-- at risk 3. A colour of a window's own counts as working.
+local BAND_RANKS = { [InfoWindow.BAND_IDLE[1]] = 0, [InfoWindow.BAND_WORKING[1]] = 1, [InfoWindow.BAND_WAITING[1]] = 2,
+    [InfoWindow.BAND_AT_RISK[1]] = 3 }
+function InfoWindow.bandRank(colour)
+    return BAND_RANKS[colour] or 1
+end
 InfoWindow.BUTTON_HEIGHT, InfoWindow.BUTTON_GAP, InfoWindow.BUTTON_PAD, InfoWindow.BUTTON_ICON = 24, 8, 12, 16
 -- Text colours { r, g, b }: a row's label, its value, the notes; a bar's empty part and border.
 InfoWindow.LABEL_COLOUR = { 0.7, 0.7, 0.7 }

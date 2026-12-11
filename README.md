@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.123)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.124)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -163,7 +163,7 @@ A Sheet spread on the floor, two Stones holding its corners down, one corner tur
 
 ## The Base Ledger
 
-A plank writing desk with the base's ledger open on it and a pen beside it. Built from the **Build menu, Furniture** (Carpentry 1): a hammer and a saw kept, 4 Planks, 4 Nails, a Journal or a Notebook and a pen or a pencil (any of vanilla's pens, not a crayon or a marker), the book and the pen going into the desk. Two facings; it can be picked up and turned as a moveable. Its window, every TP station and the stored food and fluids within 30 tiles as you last saw them, is still to come: for now the desk only stands. Tiles 110 and 111 (`tools/ledger_tiles.py`), entity `Base_Ledger`; `TPC.kit("ledger")` in the console.
+A plank writing desk with the base's ledger open on it and a pen beside it. Built from the **Build menu, Furniture** (Carpentry 1): a hammer and a saw kept, 4 Planks, 4 Nails, a Journal or a Notebook and a pen or a pencil (any of vanilla's pens, not a crayon or a marker), the book and the pen going into the desk. Two facings; it can be picked up and turned as a moveable. Its window is still to come, but the ledger already takes notes: within 30 tiles of a desk (any floor), each station you pass within 3 tiles or whose menu you open is written down as its Info window shows it, with the hour; each container is listed as one to look in when you pass it, and its food and fluids that go off are written down when the inventory windows show it; food on a floor and fluid in a placed container (an Amphora, a bucket) when you pass within 3 tiles. A station seen again is written over at most every 10 game minutes; one gone, or food gone from a floor, is struck out when you are near again. The notes are kept in the save (`BaseLedger.lua`, `BaseLedgerLook.lua`); `TPC.ledger()` prints them. Tiles 110 and 111 (`tools/ledger_tiles.py`), entity `Base_Ledger`; `TPC.kit("ledger")` in the console.
 
 ## Doors keep their front free
 
@@ -274,7 +274,7 @@ In debug mode, `TPC.help()` in the Lua console lists the Stone Hearth's, the cau
 - Cooking in a banked firebox is slowed only while the area is loaded, which is also the only time vanilla cooks.
 - A banked Stone Hearth's own heat, light and firebox heat aren't saved by the game; the mod puts them back as soon as it is refreshed after a load (within a second).
 - Vanilla's fuel info window (from the fuel line in the fireplace menu) says Unlit for a banked Stone Hearth; the menu line and the Stone Hearth window say Banked.
-- The Base Ledger's desk has no window or menu yet.
+- The Base Ledger's desk has no window or menu yet; its notes show in the console (`TPC.ledger()`).
 - The tiledef number 5173 must be unique among your active mods.
 - Multiplayer is not supported. This mod is singleplayer only for now.
 

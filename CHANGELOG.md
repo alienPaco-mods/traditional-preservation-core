@@ -1,5 +1,16 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.124
+- **The Base Ledger takes notes** (ROADMAP section 12, step 3): `BaseLedger` (shared) keeps the sightings in global
+  ModData by tile, only within 30 tiles of a desk; `BaseLedgerLook` (client) writes them: each game minute within 3
+  tiles (desks noted and struck out, stations as their Info window shows them at most every 10 game minutes, containers
+  passed listed to look in, food on a floor and fluid in placed containers), the containers the inventory windows show
+  (food rows: count, kcal, when the soonest goes stale and rots there, not ageing, never spoils, the days at 1x), and a
+  station whose right-click menu opens. What is gone is struck out when the player is near again. `TPC.ledger()`.
+- `StationReport.stationOf(isoObject)`; `linesOf` keeps the window's band with a rank (`InfoWindow.bandRank`) and the
+  times its lines say through Core's formatters (`reportTimes`); `StationReport.aged(lines, times, hoursAgo)` says
+  them again as of later, so a note's "ready in about 22 days" reads about 19 three days on.
+
 ## 0.1.123
 - **The Base Ledger's desk** (ROADMAP section 12, step 2; mock `art/base_ledger_mock.png`, go 2026-12-11 with a plain
   pen in place of the quill): entity `Base_Ledger`, Build menu, Furniture, Carpentry 1 (a hammer and a saw kept, 4

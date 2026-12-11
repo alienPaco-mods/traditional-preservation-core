@@ -26,6 +26,14 @@ function StationReport.add(class, stationOf)
     table.insert(windows, { class = class, stationOf = stationOf })
 end
 
+-- The station an object a tracker holds is part of, and the window class it opens; nil for anything else.
+function StationReport.stationOf(isoObject)
+    for _, window in ipairs(windows) do
+        local station = window.stationOf(isoObject)
+        if station then return station, window.class end
+    end
+end
+
 -- Text the windows mark up for the game's rich text, plain.
 local function plain(text)
     text = tostring(text or "")
@@ -89,7 +97,12 @@ local function recorder(class, playerObj, station, lines)
     for _, name in ipairs(DRAWING) do window[name] = noop end
     local function add(text) table.insert(lines, text) end
     window.top = function() return 0 end
-    window.band = function(_, word, text) add(string.upper(plain(word)) .. ": " .. plain(text)) return 0 end
+    -- The band also kept as itself, its colour as a rank (the Base Ledger sorts by it); the first a window draws.
+    window.band = function(self, word, text, colour)
+        add(string.upper(plain(word)) .. ": " .. plain(text))
+        self.reportBand = self.reportBand or { word = plain(word), text = plain(text), rank = InfoWindow.bandRank(colour) }
+        return 0
+    end
     window.section = function(_, y, label)
         if label ~= "IGUI_TraditionalPreservationCore_SectionStation" then add(plain(getText(label)) .. ":") end
         return y
@@ -128,20 +141,89 @@ local function recorder(class, playerObj, station, lines)
     return window
 end
 
--- What class's window on station shows, as lines, and the window; one line saying why if it couldn't be read.
+-- The times a window says, through Core's formatters, and how many hours each unit of the first argument is: while
+-- a window is read, each call is noted with the text it gave, so the Base Ledger can say the same phrase later for
+-- the time left (StationReport.aged). Only the outermost call: durationText and keepTime go through hoursText.
+StationReport.TIMED = { durationText = 1, shortDuration = 1, hoursText = 1, timeText = 1, keepTime = 24 }
+
+local function noteTimes(times)
+    local saved, depth = {}, 0
+    for name, hoursEach in pairs(StationReport.TIMED) do
+        local formatter = UI[name]
+        saved[name] = formatter
+        UI[name] = function(amount, ...)
+            depth = depth + 1
+            local ok, text = pcall(formatter, amount, ...)
+            depth = depth - 1
+            if not ok then error(text, 0) end
+            if depth == 0 and type(amount) == "number" and type(text) == "string" then
+                table.insert(times, { text = plain(text), hours = amount * hoursEach, formatter = name, key = (...) })
+            end
+            return text
+        end
+    end
+    return function()
+        for name, formatter in pairs(saved) do UI[name] = formatter end
+    end
+end
+
+-- The noted times that show in the lines, each text once.
+local function shownTimes(times, lines)
+    local shown, seen = {}, {}
+    local text = table.concat(lines, "\n")
+    for _, time in ipairs(times) do
+        if time.text ~= "" and not seen[time.text] and text:find(time.text, 1, true) then
+            seen[time.text] = true
+            table.insert(shown, time)
+        end
+    end
+    return shown
+end
+
+-- What class's window on station shows, as lines, and the window; one line saying why if it couldn't be read. The
+-- window keeps its band as reportBand and the times its lines say as reportTimes ({ text, hours, formatter, key }).
 function StationReport.linesOf(class, playerObj, station)
-    local lines = {}
+    local lines, times = {}, {}
     local frame = ISCollapsableWindow.render
     ISCollapsableWindow.render = noop   -- the title bar and frame: drawing only
+    local restore = noteTimes(times)
     local ok, result = pcall(function()
         local window = recorder(class, playerObj, station, lines)
         window:refresh()
         class.render(window)
         return window
     end)
+    restore()
     ISCollapsableWindow.render = frame
     if not ok then return { "(couldn't be read: " .. tostring(result) .. ")" }, nil end
+    result.reportTimes = shownTimes(times, lines)
     return lines, result
+end
+
+-- Lines read hoursAgo hours ago, said as of now: each noted time the hours less, through the formatter that said it.
+-- A time run out is left as it was; ranOut tells the window ("probably ready now"). Lines with no noted time stay.
+function StationReport.aged(lines, times, hoursAgo)
+    local aged, ranOut = {}, false
+    for index, line in ipairs(lines) do
+        for _, time in ipairs(times or {}) do
+            local start = line:find(time.text, 1, true)
+            if start then
+                local left = time.hours - hoursAgo
+                if left <= 0 then
+                    ranOut = true
+                else
+                    local formatter = UI[time.formatter]
+                    local amount = left / StationReport.TIMED[time.formatter]
+                    local ok, text = pcall(formatter, amount, time.key)
+                    if ok and type(text) == "string" then
+                        line = line:sub(1, start - 1) .. plain(text) .. line:sub(start + #time.text)
+                    end
+                end
+            end
+        end
+        aged[index] = line
+    end
+    return aged, ranOut
 end
 
 -- Each loaded station once, with the window it opens: { station, class }, by the window's title then west to
@@ -149,13 +231,10 @@ end
 local function found()
     local stations, seen = {}, {}
     Station.eachLoaded(function(isoObject)
-        for _, entry in ipairs(windows) do
-            local station = entry.stationOf(isoObject)
-            if station and not seen[station] then
-                seen[station] = true
-                table.insert(stations, { station = station, class = entry.class })
-                break
-            end
+        local station, class = StationReport.stationOf(isoObject)
+        if station and not seen[station] then
+            seen[station] = true
+            table.insert(stations, { station = station, class = class })
         end
     end)
     return stations

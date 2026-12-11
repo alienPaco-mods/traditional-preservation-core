@@ -44,6 +44,7 @@ function TPC.help()
     say(string.format("TPC.dryCloth(hours)  every wet lot on the Drying Cloths within %d tiles dries this many hours at full speed (default 24)", CLOTH_RADIUS))
     say(string.format("TPC.food(r)          food on you and in containers within r tiles (default %d), summed by name and state: count, weight, kcal, hunger; totals, days at %d kcal, salt uses. Remembers each container for TPC.foodTotal()", FOOD_RADIUS, DAY_KCAL))
     say("TPC.foodTotal()      everything TPC.food() has read so far (each container as last seen) plus what is on you, summed; TPC.foodReset() forgets them")
+    say("TPC.ledger()         the Base Ledger's sightings: its desks, each station as last seen (band, how long ago, its times said as of now) and each store (looked in or not, its food rows)")
     say("TPC.inventory(r, m)  everything within r tiles (default 80): you, containers and the bags in them, the floor, vehicles; by category: count, weight, kcal, uses left; fluids; placed things. m: only names containing it")
     say("TPC.crops(r)         living crops within r tiles (default 60) by kind: plants, stages, ready dates, expected yield and its kcal, hunger and weight at Farming now")
     say("TPC.pieceList(n)     a sample info window with n made-up pieces (default 14) in Core's scrolling list, on the floor you stand on: scroll, sort switch, tabs, warnings, hover popups")
@@ -746,6 +747,46 @@ end
 -- match: only names containing it (any case), as TPC.inventory(80, "nail"). Then what stops being fresh within
 -- SOON_HOURS (goes stale, or rots) and what is stale or rotten already, each with where it is, by its keeping here
 -- (KeepingTooltip.forecastOf: TP's keeping by place, a fluid's, else vanilla's clock).
+-- The Base Ledger's sightings as they are kept (BaseLedger), before its window shows them: the desks, every station
+-- by tile with its band, how long ago it was seen and its lines said as of now (StationReport.aged), every store,
+-- looked in or not, and its food rows with the hours to stale and rotten from now.
+function TPC.ledger()
+    local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
+    local StationReport = require "TraditionalPreservationCore/StationReport"
+    local kept, hours = BaseLedger.kept(), getGameTime():getWorldAgeHours()
+    local function sorted(map)
+        local tiles = {}
+        for tile in pairs(map) do table.insert(tiles, tile) end
+        table.sort(tiles)
+        return tiles
+    end
+    local desks = sorted(kept.desks)
+    say(string.format("Desks (%d): %s", #desks, #desks > 0 and table.concat(desks, "; ") or "none seen"))
+    for _, tile in ipairs(sorted(kept.stations)) do
+        local station = kept.stations[tile]
+        local lines, ranOut = StationReport.aged(station.lines or {}, station.times, hours - station.seenAt)
+        say(string.format("== %s (%s) %s, rank %s, seen %.1f h ago%s", tostring(station.title), tile, tostring(station.room or "outside"),
+            tostring(station.band and station.band.rank or "?"), hours - station.seenAt, ranOut and ", a time has run out" or ""))
+        for _, line in ipairs(lines) do say("   " .. line) end
+    end
+    local function due(at) return at and string.format("%.0f h", at - hours) or "-" end
+    for _, tile in ipairs(sorted(kept.stores)) do
+        local store = kept.stores[tile]
+        if not store.lookedIn then
+            say(string.format("-- %s (%s) %s: not looked in", tostring(store.name), tile, tostring(store.room or "outside")))
+        else
+            say(string.format("-- %s (%s) %s, seen %.1f h ago, %d foods", tostring(store.name), tile, tostring(store.room or "outside"),
+                hours - store.seenAt, #store.foods))
+            for _, food in ipairs(store.foods) do
+                local state = food.rotten and "rotten" or food.notAgeing and "not ageing" or food.keepsForever and "never spoils"
+                    or string.format("stale %s, rotten %s%s", food.staleNow and "now" or due(food.staleAt), due(food.rottenAt),
+                        food.place and (", " .. food.place) or "")
+                say(string.format("   %d %s, %.0f kcal: %s", food.count, food.name, food.kcal or 0, state))
+            end
+        end
+    end
+end
+
 function TPC.inventory(radius, match)
     -- A client module that wraps the tooltip: loaded here, so the console loads without it (tests).
     local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"

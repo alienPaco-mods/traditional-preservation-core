@@ -45,6 +45,18 @@ check("kit(\"hole\") gives a stove food, an oven food and a pot", #player.given 
 before = #player.given
 run("kit", "ledger")
 check("kit(\"ledger\") gives what a Base Ledger is built from: a hammer, a saw, 4 planks, 4 nails, a Journal, a Pen", #player.given == before + 12)
+-- The ledger's window module is the client's (StationReport needs the UI): a stand-in that leaves the lines as read.
+package.loaded["TraditionalPreservationCore/StationReport"] = { aged = function(lines) return lines, false end }
+check("ledger with nothing seen: no desks", run("ledger"):find("Desks (0): none seen", 1, true) ~= nil)
+local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
+BaseLedger.addDesk(5, 6, 0)
+BaseLedger.seeStation(7, 6, 0, { title = "Salting Tub", room = "basement", band = { rank = 1 }, lines = { "CURING: 18 hours" } })
+BaseLedger.findStore(8, 6, 0, "Crate")
+BaseLedger.seeStore(9, 6, 0, nil, { name = "Fridge", foods = { { name = "Milk", count = 2, kcal = 300, staleAt = 112, rottenAt = 160 } } })
+local ledger = run("ledger")
+check("ledger: the desk, a station as seen, a store not looked in and one with its food", ledger:find("Desks (1): 5,6,0", 1, true)
+    and ledger:find("== Salting Tub (7,6,0) basement, rank 1, seen 0.0 h ago", 1, true) and ledger:find("CURING: 18 hours", 1, true)
+    and ledger:find("Crate (8,6,0) outside: not looked in", 1, true) and ledger:find("2 Milk, 300 kcal: stale 12 h, rotten 60 h", 1, true))
 check("smokehouse says so when none is near", run("smokehouse"):find("No Smokehouse", 1, true) ~= nil)
 check("cloth says so when none is near", run("cloth"):find("No Drying Cloth", 1, true) ~= nil)
 check("dryCloth dries nothing when no cloth is near", run("dryCloth", 48):find("Dried 0 lot(s) on 0 cloth(s) by 48.0 hours", 1, true) ~= nil)

@@ -1,0 +1,277 @@
+-- Traditional Preservation core: what the player sees goes into the Base Ledger (BaseLedger holds the sightings).
+-- Every game minute the tiles within BaseLedger.SIGHT of the player on their floor are looked over: a desk there is
+-- noted (or struck out when gone), and within a desk's reach each station is written down as its Info window shows
+-- it (StationReport), the food on the floor and the fluid in placed containers (an Amphora, a bucket) with how long
+-- each keeps there, and each container passed is listed as one to look in. A container's food is written down when
+-- the inventory windows show it (opened, or vanilla's loot reach beside it), and a station's when its right-click
+-- menu opens (its Info window opens from there).
+local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
+local StationReport = require "TraditionalPreservationCore/StationReport"
+local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
+local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
+local Container = require "TraditionalPreservationCore/Container"
+local Tiles = require "TraditionalPreservationCore/Tiles"
+
+local BaseLedgerLook = {}
+
+local DESKS = {}
+for _, name in ipairs(Tiles.LEDGERS) do DESKS[name] = true end
+
+local function isDesk(isoObject)
+    local sprite = isoObject:getSprite()
+    return sprite ~= nil and DESKS[sprite:getName()] == true
+end
+
+local function roomOf(square)
+    local room = square and square:getRoom()
+    return room and room:getName() or nil
+end
+
+local function now()
+    return getGameTime():getWorldAgeHours()
+end
+
+-- Food, and a fluid that goes off (milk, kefir, wort: not water or fuel).
+local function isKept(item)
+    if instanceof(item, "Food") then return true end
+    local fluid = Container.of(item)   -- a bucket on the floor: its world item's
+    return fluid ~= nil and not fluid:isEmpty() and FluidAgeing.fluidKindIn(fluid) ~= nil
+end
+
+-- What a list of items holds as the ledger's food rows, one a name: how many, the kcal, and when the soonest of them
+-- goes stale and rots where it is (KeepingTooltip.forecastOf: TP's keeping by place, a fluid's, else vanilla's clock),
+-- in world hours. A food that doesn't age where it is (frozen, a freezer) is notAgeing; one that never spoils
+-- (fats) keepsForever. baseStaleDays and baseRottenDays: its days left at its own script pace from its age, wherever
+-- it is (as TPC.inventory's 1x), for the window's storage forecast.
+function BaseLedgerLook.foodsIn(items)
+    local rows, order, hours = {}, {}, now()
+    local rotSpeed = FluidAgeing.foodRotSpeed()
+    for _, item in ipairs(items) do
+        local name = item:getDisplayName()
+        local food = instanceof(item, "Food")
+        local row = rows[name]
+        if not row then
+            row = { name = name, count = 0, kcal = 0 }
+            rows[name] = row
+            table.insert(order, row)
+        end
+        row.count = row.count + 1
+        if food then row.kcal = row.kcal + item:getCalories() end
+        local forecast = not (food and item:isRotten()) and KeepingTooltip.forecastOf(item) or nil
+        if food and item:isRotten() then
+            row.rotten = true
+        elseif not forecast then
+            if food then row.keepsForever = true end
+        else
+            row.place = row.place or forecast.place
+            if forecast.stale == nil or forecast.staleNow then row.staleNow = true end
+            if forecast.stale == math.huge and forecast.rotten == math.huge then row.notAgeing = true end
+            if forecast.stale and forecast.stale < math.huge then
+                row.staleAt = math.min(row.staleAt or math.huge, hours + forecast.stale * 24)
+            end
+            if forecast.rotten and forecast.rotten < math.huge then
+                row.rottenAt = math.min(row.rottenAt or math.huge, hours + forecast.rotten * 24)
+            end
+        end
+        if food and rotSpeed > 0 and not item:isRotten() then
+            local age = item:getAge()
+            if age < item:getOffAge() then
+                row.baseStaleDays = math.min(row.baseStaleDays or math.huge, (item:getOffAge() - age) / rotSpeed)
+            end
+            row.baseRottenDays = math.min(row.baseRottenDays or math.huge, math.max(item:getOffAgeMax() - age, 0) / rotSpeed)
+        end
+    end
+    return order
+end
+
+-- Every item of a container that keeps or goes off, bags inside included.
+local function keptItems(container, into)
+    local items = container:getAllEvalRecurse(isKept)
+    for i = 0, items:size() - 1 do table.insert(into, items:get(i)) end
+    return into
+end
+
+local function holderName(isoObject)
+    if isoObject.getEntityDisplayName then
+        local ok, name = pcall(isoObject.getEntityDisplayName, isoObject)
+        if ok and name and name ~= "" then return name end
+    end
+    return isoObject:getObjectName() or "Container"
+end
+
+-- A station written down as its window shows it now.
+function BaseLedgerLook.seeStation(playerObj, station, class)
+    local square = station:getSquare()
+    if not square then return end
+    local lines, window = StationReport.linesOf(class, playerObj, station)
+    BaseLedger.seeStation(square:getX(), square:getY(), square:getZ(), {
+        title = window and window.title or class.Type, room = roomOf(square),
+        band = window and window.reportBand or nil, lines = lines, times = window and window.reportTimes or nil })
+end
+
+-- What stands on a square's floor: the food on it, and the fluid in a placed container (not a station's). One store,
+-- or nil when there is none.
+local function placedOn(square)
+    local items, fluids = {}, {}
+    local onFloor = square:getWorldObjects()
+    for i = 0, onFloor:size() - 1 do
+        local item = onFloor:get(i):getItem()
+        if item and isKept(item) then table.insert(items, item) end
+        if item and instanceof(item, "InventoryContainer") then keptItems(item:getInventory(), items) end
+    end
+    local isoObjects = square:getObjects()
+    for i = 0, isoObjects:size() - 1 do
+        local isoObject = isoObjects:get(i)
+        if not instanceof(isoObject, "IsoWorldInventoryObject") and not StationReport.stationOf(isoObject) then
+            local ok, container = pcall(Container.of, isoObject)
+            local forecast = ok and container and FluidAgeing.fluidKindIn(container) and KeepingTooltip.fluidForecastOf(isoObject)
+            if forecast then
+                local fluid = container:getPrimaryFluid()
+                table.insert(fluids, { name = string.format("%s, %.1f L (%s)", fluid and fluid:getTranslatedName() or "Fluid",
+                    container:getAmount(), holderName(isoObject)), count = 1, kcal = 0, place = forecast.place,
+                    staleNow = forecast.staleNow or nil,
+                    staleAt = forecast.stale and forecast.stale < math.huge and now() + forecast.stale * 24 or nil,
+                    rottenAt = forecast.rotten and forecast.rotten < math.huge and now() + forecast.rotten * 24 or nil,
+                    notAgeing = forecast.stale == math.huge and forecast.rotten == math.huge or nil })
+            end
+        end
+    end
+    if #items == 0 and #fluids == 0 then return nil end
+    local foods = BaseLedgerLook.foodsIn(items)
+    for _, fluid in ipairs(fluids) do table.insert(foods, fluid) end
+    return foods
+end
+
+-- The look round a player: desks, stations, what is placed and the containers passed.
+function BaseLedgerLook.lookAround(playerObj)
+    local square = playerObj:getSquare()
+    if not square then return end
+    local cell, radius = getCell(), BaseLedger.SIGHT
+    local x, y, z = square:getX(), square:getY(), square:getZ()
+    local desks, found, squares = {}, {}, {}
+    for dx = -radius, radius do
+        for dy = -radius, radius do
+            local there = cell:getGridSquare(x + dx, y + dy, z)
+            local isoObjects = there and there:getObjects()
+            if there then table.insert(squares, there) end
+            for i = 0, isoObjects and isoObjects:size() - 1 or -1 do
+                local isoObject = isoObjects:get(i)
+                if isDesk(isoObject) then
+                    desks[BaseLedger.tile(x + dx, y + dy, z)] = { x = x + dx, y = y + dy }
+                else
+                    table.insert(found, { square = there, isoObject = isoObject })
+                end
+            end
+        end
+    end
+    -- The desks first: one built, or picked up, this minute counts at once.
+    for tile, desk in pairs(BaseLedger.kept().desks) do
+        if desk.z == z and math.abs(desk.x - x) <= radius and math.abs(desk.y - y) <= radius and not desks[tile] then
+            BaseLedger.removeDesk(desk.x, desk.y, desk.z)
+        end
+    end
+    for _, desk in pairs(desks) do BaseLedger.addDesk(desk.x, desk.y, z) end
+    if not BaseLedger.deskReaching(x, y) then return end
+    local stations, stores = {}, {}
+    for _, one in ipairs(found) do
+        local station, class = StationReport.stationOf(one.isoObject)
+        local stationSquare = station and station:getSquare()
+        if stationSquare then
+            local sx, sy, sz = stationSquare:getX(), stationSquare:getY(), stationSquare:getZ()
+            local tile = BaseLedger.tile(sx, sy, sz)
+            if not stations[tile] then
+                stations[tile] = true
+                if BaseLedger.stationDue(sx, sy, sz) then BaseLedgerLook.seeStation(playerObj, station, class) end
+            end
+        elseif not station and one.isoObject:getContainerCount() > 0 then
+            local there = one.square
+            stores[BaseLedger.tile(there:getX(), there:getY(), z)] = true
+            BaseLedger.findStore(there:getX(), there:getY(), z, holderName(one.isoObject), roomOf(there))
+        end
+    end
+    for _, there in ipairs(squares) do
+        local foods = placedOn(there)
+        if foods then
+            local tx, ty = there:getX(), there:getY()
+            stores[BaseLedger.tile(tx, ty, z, BaseLedger.STORE_PLACED)] = true
+            if BaseLedger.storeDue(tx, ty, z, BaseLedger.STORE_PLACED) then
+                BaseLedger.seeStore(tx, ty, z, BaseLedger.STORE_PLACED, { name = "Floor", room = roomOf(there), foods = foods })
+            end
+        end
+    end
+    BaseLedger.strikeOut(x, y, z, radius, stations, stores)
+end
+
+-- A world container the inventory windows show: on a placed object (a crate, a fridge, a counter), not a station, a
+-- vehicle, a bag or the floor.
+local function placedHolder(container)
+    local parent = container and container:getParent()
+    if not parent or not instanceof(parent, "IsoObject") or instanceof(parent, "IsoGameCharacter")
+        or instanceof(parent, "IsoWorldInventoryObject") or instanceof(parent, "BaseVehicle") then return nil end
+    if not parent:getSquare() or StationReport.stationOf(parent) then return nil end
+    return parent
+end
+
+-- The containers the inventory windows show, written down by their tile: every container on the tile together (a
+-- fridge's two, a counter's).
+function BaseLedgerLook.lookIn(containers)
+    local byTile, order = {}, {}
+    for _, container in ipairs(containers) do
+        local holder = placedHolder(container)
+        local square = holder and holder:getSquare()
+        if square and BaseLedger.deskReaching(square:getX(), square:getY()) then
+            local tile = BaseLedger.tile(square:getX(), square:getY(), square:getZ())
+            local seen = byTile[tile]
+            if not seen then
+                seen = { square = square, name = holderName(holder), items = {} }
+                byTile[tile] = seen
+                table.insert(order, seen)
+            end
+            keptItems(container, seen.items)
+        end
+    end
+    for _, seen in ipairs(order) do
+        local square = seen.square
+        BaseLedger.seeStore(square:getX(), square:getY(), square:getZ(), nil,
+            { name = seen.name, room = roomOf(square), foods = BaseLedgerLook.foodsIn(seen.items) })
+    end
+end
+
+local function onLootRefresh(page, reason)
+    if reason ~= "end" or page.onCharacter then return end
+    local containers = {}
+    for _, button in ipairs(page.backpacks or {}) do
+        if button.inventory then table.insert(containers, button.inventory) end
+    end
+    local ok, failure = pcall(BaseLedgerLook.lookIn, containers)
+    if not ok then print("Base Ledger: couldn't note the containers: " .. tostring(failure)) end
+end
+
+local function onWorldMenu(playerIndex, _, worldobjects, test)
+    if test then return end
+    local playerObj = getSpecificPlayer(playerIndex)
+    local done = {}
+    for _, isoObject in ipairs(worldobjects or {}) do
+        local station, class = StationReport.stationOf(isoObject)
+        local square = station and station:getSquare()
+        if square and not done[station] and BaseLedger.deskReaching(square:getX(), square:getY()) then
+            done[station] = true
+            pcall(BaseLedgerLook.seeStation, playerObj, station, class)
+        end
+    end
+end
+
+local function everyMinute()
+    local playerObj = getPlayer()
+    if not playerObj or playerObj:isDead() then return end
+    local ok, failure = pcall(BaseLedgerLook.lookAround, playerObj)
+    if not ok then print("Base Ledger: couldn't look round: " .. tostring(failure)) end
+end
+
+if Events then
+    Events.EveryOneMinute.Add(everyMinute)
+    Events.OnRefreshInventoryWindowContainers.Add(onLootRefresh)
+    Events.OnFillWorldObjectContextMenu.Add(onWorldMenu)
+end
+
+return BaseLedgerLook

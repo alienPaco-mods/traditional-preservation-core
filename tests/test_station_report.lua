@@ -6,7 +6,9 @@ local check = H.check
 H.useModPaths()
 H.installGetText({ IGUI_TraditionalPreservationCore_PlaceAt = "%1°C (%2)", IGUI_TraditionalPreservationCore_StationPlace = "Place",
     IGUI_TraditionalPreservationCore_Place_AiredRoom = "Aired room", Test_SectionHolds = "Holds", Test_SectionList = "On it",
-    Test_Title = "Test Info", IGUI_TraditionalPreservationCore_HeatDegrees = "%1°C" })
+    Test_Title = "Test Info", IGUI_TraditionalPreservationCore_HeatDegrees = "%1°C",
+    IGUI_TraditionalPreservationCore_AboutDays = "about %1 days", IGUI_TraditionalPreservationCore_Hours = "%1 hours",
+    IGUI_TraditionalPreservationCore_UnderHour = "under an hour" })
 H.installEvents()
 H.installModData()
 
@@ -101,6 +103,34 @@ check("the list's header and rows, a warning and a note", text:find("On it:\n2 l
     .. "  - Kefir Grains: Dry (smoked 2 times)", 1, true) ~= nil)
 check("buttons and notes are left out", text:find("Take All", 1, true) == nil and text:find("a note", 1, true) == nil)
 check("the frame is put back after", select(1, pcall(ISCollapsableWindow.render)) == false)
+
+local _, recorded = StationReport.linesOf(TestWindow, playerObj, a)
+check("the band kept as itself, a colour of the window's own as working", recorded.reportBand.word == "Drying"
+    and recorded.reportBand.text == "1 of 2 lots dry" and recorded.reportBand.rank == 1)
+check("band ranks: idle 0 to at risk 3", InfoWindow.bandRank(InfoWindow.BAND_IDLE[1]) == 0
+    and InfoWindow.bandRank(InfoWindow.BAND_WAITING[1]) == 2 and InfoWindow.bandRank(InfoWindow.BAND_AT_RISK[1]) == 3)
+local found, class = StationReport.stationOf(b2)
+check("stationOf: a tile of a two-tile station gives its record tile and its window", found == b1 and class == TestWindow
+    and StationReport.stationOf({ kind = "crate" }) == nil)
+
+-- A window that says its times through Core's formatters: each noted with its hours, said again as of later.
+local TimedWindow = InfoWindow:derive("TimedWindow")
+function TimedWindow:refresh() self.view = { left = UI.durationText(30) } end
+function TimedWindow:render()
+    local y = self:band("Fermenting", "ready in " .. UI.durationText(504), InfoWindow.BAND_WORKING[1], InfoWindow.BAND_WORKING[2])
+    self:row(y, "Test_Rows", "next turn in " .. self.view.left)
+    UI.hoursText(5)   -- said but not shown: not noted
+end
+local timedLines, timed = StationReport.linesOf(TimedWindow, playerObj, a)
+check("the times the lines say, with their hours; the formatters put back", #timed.reportTimes == 2
+    and timed.reportTimes[1].text == "30 hours" and timed.reportTimes[1].hours == 30
+    and timed.reportTimes[2].text == "about 21 days" and timed.reportTimes[2].hours == 504
+    and UI.durationText(504) == "about 21 days" and #StationReport.linesOf(TimedWindow, playerObj, a) == 2)
+local aged, ranOut = StationReport.aged(timedLines, timed.reportTimes, 72)
+check("three days on: about 18 days; the 30 hours run out and left as read", aged[1] == "FERMENTING: ready in about 18 days"
+    and aged[2] == "Test_Rows: next turn in 30 hours" and ranOut)
+aged, ranOut = StationReport.aged(timedLines, timed.reportTimes, 10)
+check("ten hours on: 20 hours, nothing run out", aged[2] == "Test_Rows: next turn in 20 hours" and not ranOut)
 
 local broken = StationReport.linesOf(BrokenWindow, playerObj, c)
 check("a window that fails says so in its place", #broken == 1 and broken[1]:find("couldn't be read", 1, true) ~= nil)

@@ -61,7 +61,7 @@ local BAND_NAMES = { [3] = "AtRisk", [2] = "Waiting", [1] = "Working", [0] = "Id
 
 -- What the player chose, kept while the game runs: the tab open and the sections folded, by key (user, session 96:
 -- every section folds). Idle starts folded, to its one line of names.
-local chosen = { tab = "stations", folded = { idle = true } }
+local chosen = { tab = "stations", folded = { Idle = true } }
 
 local LedgerWindow = InfoWindow:derive("TraditionalPreservationCoreLedgerWindow")
 BaseLedgerUI.Window = LedgerWindow

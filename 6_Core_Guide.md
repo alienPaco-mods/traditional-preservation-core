@@ -14,11 +14,12 @@
 6. The Smokehouse
 7. The Tub, the Barrel and the Racks
 8. The Drying Cloth
-9. Places
-10. Shared Rules
-11. How the Mods Feed Each Other
-12. Tips and Troubleshooting
-13. Settings and Compatibility
+9. The Base Ledger
+10. Places
+11. Shared Rules
+12. How the Mods Feed Each Other
+13. Tips and Troubleshooting
+14. Settings and Compatibility
 
 ---
 
@@ -57,6 +58,7 @@ Each mod works without the others. All of them need Core.
 | **Hanging Beam** | Carpentry 4 | 6 Planks, 6 Nails, 1 Large Hook; hammer kept | Fish & Meat |
 | **Gantry** | Carpentry 6 | 2 Logs, 2 Planks, 8 Nails, 2 Large Hooks; hammer kept | Fish & Meat |
 | **Drying Cloth** | None | A Sheet and 2 Stones, spread on a floor | Yeast's cakes, Dairy's kefir grains |
+| **Base Ledger** | Carpentry 1 | 4 Planks, 4 Nails, a Journal or Notebook, a pen or pencil; hammer and saw kept | Everyone: the base's stations and larder at a glance |
 
 A station with nothing to hold from the mods you run can be built, but takes nothing.
 
@@ -161,7 +163,28 @@ A Sheet on the floor, two Stones on its corners. Things dry on it by the air of 
 
 ---
 
-## 9. Places
+## 9. The Base Ledger
+
+A writing desk with the base's ledger open on it. It writes down what you see within **50 tiles** of it, on every floor, and its window lists it, the most urgent first.
+
+| The Base Ledger | |
+|---|---|
+| Build | Build menu, Furniture: Carpentry 1, 4 Planks, 4 Nails, a Journal or Notebook and a pen or pencil (both go into the desk) |
+| A station is noted | When you pass within 3 tiles of it, open its menu, close its Info window, or finish anything you do by it |
+| Food is noted | When a container shows in your loot window, or when it lies on the floor near you; an Amphora's milk the same |
+| Open it | Right-click the desk: **Base Ledger** |
+| Stations tab | Upcoming work, then every station by its state: At risk, Waiting, Working, Idle |
+| Larder tab | The calories by why they keep, what goes off within 48 hours, what has spoiled, then every food by how soon it rots |
+
+> *To keep the ledger true:* walk the base once a day. It shows what you saw, counted on to now: a time that ran out while you were away reads *probably ready now*, and a container you never opened is listed as **not looked in**.
+
+Hover a row for where it is and when you saw it; a food's hover adds how long it would keep in a basement. Every section folds with *hide* and *show*. A container you renamed goes by its name.
+
+> *Margin note:* a farm's day book was kept on the kitchen table: what was salted when, what hung where, what the cellar held. The walk round came first; the writing came after.
+
+---
+
+## 10. Places
 
 Every station in the series works by the temperature of the place it stands in. There is one weather record for the whole world, so a station goes on working while you are away. Every Info window and many tooltips name the place: *12 C (Indoors)*.
 
@@ -205,7 +228,7 @@ Any lit fire counts: a Stone Hearth, a fireplace, an antique stove, a brazier, a
 
 ---
 
-## 10. Shared Rules
+## 11. Shared Rules
 
 - **Everything counts while you are away.** Stations keep working in unloaded areas and catch up when you return.
 - **Info on the right click.** Every station has an **Info** row: its place, its temperature, what it holds and the time left where it stands.
@@ -227,7 +250,7 @@ Any lit fire counts: a Stone Hearth, a fireplace, an antique stove, a brazier, a
 
 ---
 
-## 11. How the Mods Feed Each Other
+## 12. How the Mods Feed Each Other
 
 | From | To | The link |
 |---|---|---|
@@ -256,7 +279,7 @@ Any lit fire counts: a Stone Hearth, a fireplace, an antique stove, a brazier, a
 
 ---
 
-## 12. Tips and Troubleshooting
+## 13. Tips and Troubleshooting
 
 - **Boil your water by the cauldronful.** Sixty litres of rain barrel water, clean in an afternoon.
 - **Bank it overnight.** A third of the wood, and what stands beside it is still at 24 C in the morning.
@@ -278,7 +301,7 @@ Any lit fire counts: a Stone Hearth, a fireplace, an antique stove, a brazier, a
 
 ---
 
-## 13. Settings and Compatibility
+## 14. Settings and Compatibility
 
 | Option | Default | Effect |
 |---|---|---|

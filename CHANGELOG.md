@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.126
+- **The Base Ledger, step 6** (ROADMAP section 12): Idle starts folded again (its fold was kept under another key);
+  `tests/test_base_ledger_window.lua` draws the window on stand-ins (both tabs, folds, hovers, scroll, the menu row);
+  the player's guide has a Base Ledger chapter (9; Places and the rest move one on), guides/ copy and zip rebuilt.
+
 ## 0.1.125
 - **The Base Ledger's window** (ROADMAP section 12, step 4; mock `art/base_ledger_info_mock.png`): right-click the desk,
   *Base Ledger*. A Ledger block (Place, Reach, Entries, Seen: how fresh the notes are), then two tabs. **Stations**:

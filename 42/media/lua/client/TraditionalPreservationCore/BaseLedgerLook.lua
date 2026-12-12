@@ -10,6 +10,7 @@
 local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
 local StationReport = require "TraditionalPreservationCore/StationReport"
 local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
+local BaseLedgerFarm = require "TraditionalPreservationCore/BaseLedgerFarm"
 local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Container = require "TraditionalPreservationCore/Container"
@@ -172,7 +173,8 @@ local function placedOn(square)
     return foods
 end
 
--- The look round a player: desks, stations, what is placed and the containers passed. fresh: write the stations and
+-- The look round a player: desks, stations, what is placed and the containers passed; within a desk's reach also the
+-- crops and animals (BaseLedgerFarm). fresh: write the stations and
 -- floors in sight now, however lately they were (an action of the player's just ended).
 function BaseLedgerLook.lookAround(playerObj, fresh)
     local square = playerObj:getSquare()
@@ -203,6 +205,8 @@ function BaseLedgerLook.lookAround(playerObj, fresh)
     end
     for _, desk in pairs(desks) do BaseLedger.addDesk(desk.x, desk.y, z) end
     if not BaseLedger.deskReaching(x, y) then return end
+    local farmed, failure = pcall(BaseLedgerFarm.lookAround, playerObj, x, y, z, fresh)
+    if not farmed then print("Base Ledger: couldn't look at the crops and animals: " .. tostring(failure)) end
     local stations, stores = {}, {}
     for _, one in ipairs(found) do
         local station, class = StationReport.stationOf(one.isoObject)

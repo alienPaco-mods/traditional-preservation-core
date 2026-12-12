@@ -1,13 +1,19 @@
--- Traditional Preservation core: the Base Ledger's desk and its window (ROADMAP section 12; mock
--- art/base_ledger_info_mock.png). The window lists what the ledger noted within the desk's reach (BaseLedger,
--- BaseLedgerLook), as last seen and said as of now (BaseLedgerBook): a Ledger block (Place, Reach, Entries, Seen),
--- then two tabs, each section of which folds (hide / show at its header's right; user, session 96). Stations: Upcoming
--- work, then the stations by band, At risk, Waiting, Working, Idle (folded to one line of names until shown), each row
--- its outline icon, name, room and when it was seen, its band word in the band's colour with its text, and its first
--- holding under it. Larder: the kcal noted by why they keep, what goes off within
--- 48 hours, what is stale or rotten, the containers not looked in, then Keeping, soonest first and Not ageing where
--- it is, as a table. Hovering a row shows where it is, when it was seen and, for food, its storage forecast. The body
--- under the tabs scrolls with the mouse wheel once the window reaches MAX_HEIGHT.
+-- Traditional Preservation core: the Base Ledger's desk and its window (ROADMAP section 12; mocks
+-- art/base_ledger_info_mock.png, art/base_ledger_farm_mock.png). The window lists what the ledger noted within the
+-- desk's reach (BaseLedger, BaseLedgerLook, BaseLedgerFarm), as last seen and said as of now (BaseLedgerBook): a Ledger
+-- block (Place, Reach, Entries, Seen), then Upcoming work, gathering every tab's (user, session 96: Now, within 24
+-- hours, within 7 days, later, Watch; each line tagged with its tab; at most UPCOMING_LINES), then four tabs, each
+-- section of which folds (hide / show at its header's right).
+--   Stations  by band, At risk, Waiting, Working, Idle (folded to one line of names until shown): each row its outline
+--             icon, name, room and when seen, its band word in the band's colour with its text, its first holding
+--   Larder    the kcal noted by why they keep, what goes off within 48 hours, what is stale or rotten, the
+--             containers not looked in, then Keeping, soonest first and Not ageing where it is, as a table
+--   Crops     Harvest (now, within 7 days, later), then the plots soonest first: phase, harvest, seed window, water,
+--             where each lies from the desk and what it needs, only what crop info showed at the Farming level then
+--   Animals   a section a pen (troughs, when seen), each kind with its count by type, then Pregnant (with the month
+--             it is about due), Udder and Care, only what animal info showed at the Animal Care level then
+-- Hovering a row shows where it is, when it was seen and more. The body under the tabs scrolls with the mouse wheel
+-- once the window reaches MAX_HEIGHT.
 -- The desk keeps out of a door's front, as every TP station does.
 local Tiles = require "TraditionalPreservationCore/Tiles"
 local UI = require "TraditionalPreservationCore/UI"
@@ -91,10 +97,14 @@ function LedgerWindow:refresh()
     local now = getGameTime():getWorldAgeHours()
     local kept = BaseLedgerBook.within(BaseLedger.kept(), { x = square:getX(), y = square:getY() })
     local stations = BaseLedgerBook.stations(kept, now)
+    local plots = BaseLedgerBook.plots(kept, now, { x = square:getX(), y = square:getY() })
+    local pens = BaseLedgerBook.pens(kept)
+    local animals = 0
+    for _ in pairs(kept.animals) do animals = animals + 1 end
     local Fire = require "TraditionalPreservationCore/Fire"
     local place = Fire.placeOf(self.station)
-    self.ledgerView = { stations = stations, byRank = BaseLedgerBook.byRank(stations),
-        upcoming = BaseLedgerBook.upcoming(stations), larder = BaseLedgerBook.larder(kept, now),
+    self.ledgerView = { stations = stations, byRank = BaseLedgerBook.byRank(stations), plots = plots, pens = pens,
+        animals = animals, work = BaseLedgerBook.work(stations, plots, pens), larder = BaseLedgerBook.larder(kept, now),
         coverage = BaseLedgerBook.coverage(kept, now), place = place,
         temperature = Weather.placeTemperature(Weather.weatherModData(), place) }
 end
@@ -116,7 +126,7 @@ end
 
 -- A row the mouse can rest on: its top and bottom in the window and its popup's lines.
 local function target(window, top, bottom, lines)
-    if bottom < window.bodyTop or top > window.bodyBottom then return end
+    if not window.drawingFixed and (bottom < window.bodyTop or top > window.bodyBottom) then return end
     table.insert(window.targets, { top = top, bottom = bottom, lines = lines })
 end
 
@@ -200,47 +210,112 @@ local function stationRow(window, y, station)
     return y + BaseLedgerUI.ROW_GAP
 end
 
--- Upcoming work: within 24 hours, within 7 days, later; each a label and its stations' band texts.
-local function upcomingBlock(window, y, upcoming)
+-- A plot's place in words: "11 tiles east", "here".
+local function plotWhere(plot)
+    if not plot.direction then return getText("IGUI_TraditionalPreservationCore_LedgerHere") end
+    return say("Bearing", tostring(plot.tiles), getText(LEDGER .. "Dir" .. plot.direction))
+end
+
+-- A pen's name, or "Outside a pen".
+local function penName(pen)
+    return pen.name or getText("IGUI_TraditionalPreservationCore_LedgerNoPen")
+end
+
+-- A month (0 to 11) as its name.
+local function monthName(month)
+    return getText(LEDGER .. "Month" .. tostring((month or 0) + 1))
+end
+
+local function timeText(hours)
+    return BaseLedgerBook.daysText(hours / 24)
+end
+
+local function pestText(plot)
+    local parts = {}
+    for pest, count in pairs(plot.pests or {}) do table.insert(parts, count .. " " .. pest) end
+    table.sort(parts)
+    return table.concat(parts, ", ")
+end
+
+-- An Upcoming line's text for one piece of work (BaseLedgerBook.work).
+function BaseLedgerUI.workText(entry)
+    local what, plot, pen, kind = entry.what, entry.plot, entry.pen, entry.kind
+    if what == "ranOut" then return entry.station.title .. ": " .. getText("IGUI_TraditionalPreservationCore_LedgerReadyNow") end
+    if what == "station" then return entry.station.title .. ": " .. entry.station.text end
+    if what == "ready" then return say("WorkReady", tostring(entry.count), plot.name, plotWhere(plot)) end
+    if what == "thirsty" then return say("WorkThirsty", tostring(entry.count), plot.name, plot.water or "", plotWhere(plot)) end
+    if what == "pests" then return say("WorkPests", plot.name, pestText(plot), plotWhere(plot)) end
+    if what == "harvest" then
+        return say("WorkHarvest", tostring(plot.count - plot.readyNow - plot.gone), plot.name, timeText(entry.hours), plotWhere(plot))
+    end
+    if what == "rot" then return say("WorkRot", tostring(plot.count), plot.name, timeText(entry.hours), plotWhere(plot)) end
+    if what == "feed" then return say("WorkNoFeed", penName(pen)) end
+    if what == "water" then return say("WorkNoWater", penName(pen)) end
+    if what == "pregnant" then
+        local pregnant = entry.pregnant
+        return say("WorkPregnant", penName(pen), pregnant.name or kind.kind, pregnant.word, monthName(pregnant.dueMonth))
+    end
+    local words = { hungry = "IGUI_Animal_Underfed", thirstyAnimals = "IGUI_Animal_Thirsty", sick = "IGUI_Animal_Sickly",
+        milk = "IGUI_Animal_UdderReady" }
+    return say("WorkAnimals", penName(pen), tostring(entry.count), kind.kind, getText(words[what]))
+end
+
+BaseLedgerUI.TAB_COLOURS = { stations = InfoWindow.LABEL_COLOUR, crops = InfoWindow.BAND_WORKING[1],
+    animals = InfoWindow.BAND_WAITING[1] }
+BaseLedgerUI.UPCOMING_LINES = 12   -- the block above the tabs shows at most this many lines; the rest as "and N more"
+
+-- Upcoming work, above the tabs (user, session 96: it gathers every tab's): Now, within 24 hours, within 7 days,
+-- later, Watch; each line tagged with its tab. Folded, one line of counts.
+local function upcomingBlock(window, y, work)
+    local spans = { { "UpcomingNow", work.now }, { "UpcomingDay", work.day }, { "UpcomingWeek", work.week },
+        { "UpcomingLater", work.later }, { "UpcomingWatch", work.watch } }
     local folded
     y, folded = foldHeader(window, y, "upcoming", getText("IGUI_TraditionalPreservationCore_LedgerUpcoming"))
-    if folded then return y end
     local lineHeight = InfoWindow.lineHeight()
-    local spans = { { "UpcomingDay", upcoming.day }, { "UpcomingWeek", upcoming.week }, { "UpcomingLater", upcoming.later } }
-    local labels = {}
-    for index, span in ipairs(spans) do labels[index] = getText(LEDGER .. span[1]) end
-    local layout = window:layoutFor(labels[1])
-    for index = 2, #labels do layout = window:layoutFor(labels[index]) end
-    local x, right = InfoWindow.PADDING + layout.labelWidth, window.width - InfoWindow.PADDING
-    local any = false
+    if folded then
+        local counts = {}
+        for _, span in ipairs(spans) do
+            if #span[2] > 0 then table.insert(counts, getText(LEDGER .. span[1]) .. ": " .. #span[2]) end
+        end
+        colour(window, #counts > 0 and table.concat(counts, ";  ") or getText(LEDGER .. "UpcomingNone"), InfoWindow.PADDING, y,
+            InfoWindow.HEADER_COLOUR)
+        return y + lineHeight
+    end
+    local labelWidth = 0
+    for _, span in ipairs(spans) do labelWidth = math.max(labelWidth, width(getText(LEDGER .. span[1]))) end
+    local tagWidth = 0
+    for _, tab in ipairs({ "TabNameStations", "TabNameCrops", "TabNameAnimals" }) do tagWidth = math.max(tagWidth, width(getText(LEDGER .. tab))) end
+    local x = InfoWindow.PADDING + labelWidth + InfoWindow.LABEL_GAP
+    local textX, right = x + tagWidth + 8, window.width - InfoWindow.PADDING
+    local shown, total, any = 0, 0, false
+    for _, span in ipairs(spans) do total = total + #span[2] end
     for index, span in ipairs(spans) do
-        if #span[2] > 0 then
+        if #span[2] > 0 and shown < BaseLedgerUI.UPCOMING_LINES then
             any = true
-            colour(window, labels[index], InfoWindow.PADDING, y, InfoWindow.LABEL_COLOUR)
-            for _, station in ipairs(span[2]) do
-                local top = y
-                local name = station.title .. "  "
-                colour(window, name, x, y, InfoWindow.VALUE_COLOUR)
-                local lines = wrappedLines(window, bandText(station), right - x - width(name))
-                for _, line in ipairs(lines) do
-                    colour(window, line, x + width(name), y, InfoWindow.NOTE_COLOUR)
-                    y = y + lineHeight
-                end
-                target(window, top, y, stationPopup(station))
+            colour(window, getText(LEDGER .. span[1]), InfoWindow.PADDING, y,
+                index == 1 and BaseLedgerUI.SOON_COLOUR or InfoWindow.LABEL_COLOUR)
+            for _, entry in ipairs(span[2]) do
+                if shown >= BaseLedgerUI.UPCOMING_LINES then break end
+                shown = shown + 1
+                local tag = getText(LEDGER .. "TabName" .. entry.tab:sub(1, 1):upper() .. entry.tab:sub(2))
+                colour(window, tag, x, y, BaseLedgerUI.TAB_COLOURS[entry.tab] or InfoWindow.LABEL_COLOUR)
+                colour(window, fit(BaseLedgerUI.workText(entry), right - textX), textX, y, InfoWindow.NOTE_COLOUR)
+                if entry.station then target(window, y, y + lineHeight, stationPopup(entry.station)) end
+                y = y + lineHeight
             end
-            y = y + InfoWindow.ROW_GAP
+            y = y + 2
         end
     end
-    if not any then
-        colour(window, getText("IGUI_TraditionalPreservationCore_LedgerUpcomingNone"), InfoWindow.PADDING, y, InfoWindow.NOTE_COLOUR)
-        y = y + lineHeight + InfoWindow.ROW_GAP
-    end
-    local note = getText("IGUI_TraditionalPreservationCore_LedgerEstimated")
-    for _, line in ipairs(wrappedLines(window, note, right - InfoWindow.PADDING)) do
-        colour(window, line, InfoWindow.PADDING, y, InfoWindow.HEADER_COLOUR)
+    if shown < total then
+        colour(window, say("UpcomingMore", tostring(total - shown)), textX, y, InfoWindow.HEADER_COLOUR)
         y = y + lineHeight
     end
-    return y
+    if not any then
+        colour(window, getText(LEDGER .. "UpcomingNone"), InfoWindow.PADDING, y, InfoWindow.NOTE_COLOUR)
+        y = y + lineHeight
+    end
+    colour(window, getText("IGUI_TraditionalPreservationCore_LedgerEstimated"), InfoWindow.PADDING, y, InfoWindow.HEADER_COLOUR)
+    return y + lineHeight
 end
 
 -- The idle stations folded to one line: their names, a count after a repeated one, the rest as "and N more".
@@ -264,7 +339,6 @@ function BaseLedgerUI.idleLine(stations)
 end
 
 local function stationsTab(window, y, view)
-    y = upcomingBlock(window, y, view.upcoming)
     local lineHeight = InfoWindow.lineHeight()
     if #view.stations == 0 then
         y = y + InfoWindow.SECTION_GAP
@@ -476,6 +550,193 @@ local function larderTab(window, y, view, now)
     return y
 end
 
+-- The Crops tab: Harvest (ready now, within 7 days, later), then the plots soonest first, a table of what crop info
+-- showed (phase, harvest, seed window, water) with where each lies and what needs doing under it.
+BaseLedgerUI.CROP_COLUMNS = { 0, 0.22, 0.42, 0.56, 0.82 }
+
+-- Counts by word, in the order given: "6 Blooming, 20 Almost Ready for Harvest".
+local function countsText(order, counts)
+    local parts = {}
+    for _, word in ipairs(order) do table.insert(parts, counts[word] .. " " .. word) end
+    return table.concat(parts, ", ")
+end
+
+local function plotPopup(plot, now)
+    local lines = { say("PopupPlot", tostring(plot.count), plot.name),
+        say("PopupPlotWhere", plotWhere(plot), tostring(plot.x), tostring(plot.y), tostring(plot.z),
+            BaseLedgerUI.seenText(math.max(now - plot.seenAt, 0))) }
+    for _, phase in ipairs(plot.phaseOrder) do table.insert(lines, plot.phases[phase] .. " " .. phase) end
+    if plot.water then table.insert(lines, getText("Farming_Water_levels") .. ": " .. plot.water) end
+    if plot.pests then table.insert(lines, getText("Farming_Disease") .. ": " .. (pestText(plot) ~= "" and pestText(plot) or getText("Farming_None"))) end
+    if not plot.timed then table.insert(lines, getText("IGUI_TraditionalPreservationCore_LedgerNoTimes")) end
+    return lines
+end
+
+local function cropsTab(window, y, view, now)
+    local lineHeight = InfoWindow.lineHeight()
+    local plots = view.plots
+    if #plots == 0 then
+        for _, line in ipairs(wrappedLines(window, getText("IGUI_TraditionalPreservationCore_LedgerNoCrops"), window.width - InfoWindow.PADDING * 2)) do
+            colour(window, line, InfoWindow.PADDING, y + InfoWindow.SECTION_GAP, InfoWindow.NOTE_COLOUR)
+            y = y + lineHeight
+        end
+        return y + InfoWindow.SECTION_GAP
+    end
+    local folded
+    y, folded = foldHeader(window, y, "harvest", getText("IGUI_TraditionalPreservationCore_LedgerHarvest"))
+    if not folded then
+        local spans = { { "UpcomingNow", {} }, { "UpcomingWeek", {} }, { "UpcomingLater", {} } }
+        for _, plot in ipairs(plots) do
+            local span = plot.readyNow > 0 and spans[1] or plot.harvest and (plot.harvest <= BaseLedgerBook.WEEK and spans[2] or spans[3])
+            if span then table.insert(span[2], (plot.readyNow > 0 and plot.readyNow or plot.count) .. " " .. plot.name) end
+        end
+        local layout = window:layoutFor(getText(LEDGER .. "UpcomingWeek"))
+        for _, span in ipairs(spans) do
+            colour(window, getText(LEDGER .. span[1]), InfoWindow.PADDING, y, InfoWindow.LABEL_COLOUR)
+            local text = #span[2] > 0 and table.concat(span[2], ", ") or getText("IGUI_TraditionalPreservationCore_LedgerNothing")
+            for _, line in ipairs(wrappedLines(window, text, window.width - InfoWindow.PADDING * 2 - layout.labelWidth)) do
+                colour(window, line, InfoWindow.PADDING + layout.labelWidth, y, InfoWindow.VALUE_COLOUR)
+                y = y + lineHeight
+            end
+        end
+        colour(window, getText("IGUI_TraditionalPreservationCore_LedgerTimesFarming"), InfoWindow.PADDING, y, InfoWindow.HEADER_COLOUR)
+        y = y + lineHeight
+    end
+    y, folded = foldHeader(window, y, "plots", getText("IGUI_TraditionalPreservationCore_LedgerPlots"))
+    if folded then return y end
+    local room = window.width - InfoWindow.PADDING * 2
+    local function columnX(index) return InfoWindow.PADDING + math.floor(room * BaseLedgerUI.CROP_COLUMNS[index]) end
+    local head = InfoWindow.HEADER_COLOUR
+    for index, key in ipairs({ "ColCrop", "ColPhase", "ColHarvest", "ColSeed", "ColWater" }) do
+        colour(window, getText(LEDGER .. key), columnX(index), y, head)
+    end
+    y = y + lineHeight
+    -- A row of cells: the crop column's text, then phase, harvest, seed window, water.
+    local function cropRow(rowY, first, phase, ready, harvestHours, bloom, rot, water, thirsty)
+        local harvest = ready > 0 and getText(LEDGER .. "Now") or harvestHours and timeText(harvestHours) or (phase and "-" or "")
+        local seed = bloom and say("BloomIn", timeText(bloom)) or rot and say("RotsIn", timeText(rot)) or (phase and "-" or "")
+        local cells = { first, phase or "", harvest, seed, water or "" }
+        local colours = { InfoWindow.VALUE_COLOUR, InfoWindow.LABEL_COLOUR,
+            ready > 0 and InfoWindow.BAND_WORKING[1] or InfoWindow.VALUE_COLOUR,
+            rot and not bloom and BaseLedgerUI.SOON_COLOUR or InfoWindow.LABEL_COLOUR,
+            thirsty and BaseLedgerUI.SOON_COLOUR or InfoWindow.LABEL_COLOUR }
+        for index, cell in ipairs(cells) do
+            local nextX = BaseLedgerUI.CROP_COLUMNS[index + 1] and columnX(index + 1) or window.width - InfoWindow.PADDING
+            colour(window, fit(cell, nextX - columnX(index) - 6), columnX(index), rowY, colours[index])
+        end
+    end
+    for _, plot in ipairs(plots) do
+        local top = y
+        -- One phase: one row. Mixed (session 96: 9 Wheat blooming among 17 almost ready): the crop's row with its
+        -- water, then a line a phase, furthest along first, each with its own count, harvest and seed window.
+        local mixed = #plot.phaseOrder > 1
+        if mixed then
+            cropRow(y, plot.count .. " " .. plot.name, nil, 0, nil, nil, nil, plot.water, plot.thirsty > 0)
+        else
+            cropRow(y, plot.count .. " " .. plot.name, plot.phase or "", plot.readyNow, plot.harvest, plot.bloom, plot.rot,
+                plot.water, plot.thirsty > 0)
+        end
+        y = y + lineHeight
+        local care = {}
+        if plot.thirsty > 0 then table.insert(care, plot.thirsty .. " " .. getText("Farming_Thirsty")) end
+        if plot.pests and pestText(plot) ~= "" then table.insert(care, pestText(plot)) end
+        if plot.gone > 0 then table.insert(care, say("Gone", tostring(plot.gone))) end
+        -- Plain punctuation only: the game's Small font has no middle dot (it drew "?", session 96).
+        local underX = InfoWindow.PADDING + 12
+        local where = plotWhere(plot) .. (#care > 0 and ":" or "")
+        colour(window, where, underX, y, InfoWindow.HEADER_COLOUR)
+        if #care > 0 then
+            colour(window, fit(table.concat(care, "; "), window.width - underX - width(where) - 20),
+                underX + width(where) + 6, y, BaseLedgerUI.SOON_COLOUR)
+        end
+        y = y + lineHeight
+        if mixed then
+            for _, phase in ipairs(plot.phaseOrder) do
+                local group = plot.groups[phase]
+                local countText = tostring(group.count)
+                cropRow(y, "", phase, group.readyNow, group.harvest, group.bloom, group.rot, nil, false)
+                colour(window, countText, columnX(2) - 10 - width(countText), y, InfoWindow.VALUE_COLOUR)
+                y = y + lineHeight
+            end
+        end
+        target(window, top, y, plotPopup(plot, now))
+    end
+    y = y + InfoWindow.ROW_GAP
+    for _, line in ipairs(wrappedLines(window, getText("IGUI_TraditionalPreservationCore_LedgerCropsNote"), room)) do
+        colour(window, line, InfoWindow.PADDING, y, InfoWindow.NOTE_COLOUR)
+        y = y + lineHeight
+    end
+    return y
+end
+
+-- The Animals tab: a section a pen (its troughs and when seen), each kind in it with its count by type, then
+-- Pregnant, Udder and Care as animal info showed them.
+local function animalsTab(window, y, view, now)
+    local lineHeight = InfoWindow.lineHeight()
+    if #view.pens == 0 then
+        for _, line in ipairs(wrappedLines(window, getText("IGUI_TraditionalPreservationCore_LedgerNoAnimals"), window.width - InfoWindow.PADDING * 2)) do
+            colour(window, line, InfoWindow.PADDING, y + InfoWindow.SECTION_GAP, InfoWindow.NOTE_COLOUR)
+            y = y + lineHeight
+        end
+        return y + InfoWindow.SECTION_GAP
+    end
+    local right = window.width - InfoWindow.PADDING
+    for _, pen in ipairs(view.pens) do
+        local folded
+        y, folded = foldHeader(window, y, "pen:" .. pen.key, penName(pen))
+        if not folded then
+            local top = y
+            local seen = BaseLedgerUI.seenText(math.max(now - pen.seenAt, 0))
+            local troughs = pen.troughs and say("Troughs", tostring(pen.troughs), string.format("%.1f", pen.feed or 0),
+                string.format("%.1f", pen.water or 0)) or getText("IGUI_TraditionalPreservationCore_LedgerNoTroughs")
+            colour(window, troughs, InfoWindow.PADDING, y, (pen.troughs and ((pen.feed or 0) <= 0 or (pen.water or 0) <= 0))
+                and BaseLedgerUI.SOON_COLOUR or InfoWindow.LABEL_COLOUR)
+            colour(window, seen, right - width(seen), y, InfoWindow.HEADER_COLOUR)
+            y = y + lineHeight + 2
+            target(window, top, y, { penName(pen), troughs, seen })
+            for _, kind in ipairs(pen.kinds) do
+                InfoWindow.drawBoldCentre(window, kind.kind, InfoWindow.PADDING + InfoWindow.boldWidth(kind.kind) / 2, y, InfoWindow.VALUE_COLOUR)
+                local types = kind.count .. ": " .. countsText(kind.typeOrder, kind.types)
+                colour(window, fit(types, right - InfoWindow.PADDING - InfoWindow.boldWidth(kind.kind) - 8),
+                    InfoWindow.PADDING + InfoWindow.boldWidth(kind.kind) + 8, y, InfoWindow.VALUE_COLOUR)
+                y = y + lineHeight
+                local pregnant = {}
+                for _, one in ipairs(kind.pregnant) do
+                    table.insert(pregnant, say("PregnantDue", one.name or kind.kind, one.word, monthName(one.dueMonth)))
+                end
+                local care = {}
+                for _, part in ipairs({ { "hungry", "IGUI_Animal_Underfed" }, { "thirsty", "IGUI_Animal_Thirsty" }, { "sick", "IGUI_Animal_Sickly" } }) do
+                    if kind[part[1]] > 0 then table.insert(care, kind[part[1]] .. " " .. getText(part[2])) end
+                end
+                local udders = {}
+                for word, count in pairs(kind.udders) do table.insert(udders, count .. " " .. word) end
+                table.sort(udders)
+                if kind.nursing > 0 then table.insert(udders, say("Nursing", tostring(kind.nursing))) end
+                local rows = {
+                    { "RowPregnant", #pregnant > 0 and table.concat(pregnant, "; ") or "-", InfoWindow.NOTE_COLOUR },
+                    { "RowUdder", #udders > 0 and table.concat(udders, ", ") or "-", InfoWindow.NOTE_COLOUR },
+                    { "RowCare", #care > 0 and table.concat(care, ", ") or getText("IGUI_TraditionalPreservationCore_LedgerAllWell"),
+                        #care > 0 and BaseLedgerUI.SOON_COLOUR or InfoWindow.HEADER_COLOUR },
+                }
+                for _, one in ipairs(rows) do
+                    colour(window, getText(LEDGER .. one[1]), InfoWindow.PADDING + 12, y, InfoWindow.LABEL_COLOUR)
+                    for _, line in ipairs(wrappedLines(window, one[2], right - InfoWindow.PADDING - 80)) do
+                        colour(window, line, InfoWindow.PADDING + 80, y, one[3])
+                        y = y + lineHeight
+                    end
+                end
+                y = y + 2
+            end
+        end
+    end
+    y = y + InfoWindow.ROW_GAP
+    for _, line in ipairs(wrappedLines(window, getText("IGUI_TraditionalPreservationCore_LedgerAnimalsNote"), right - InfoWindow.PADDING)) do
+        colour(window, line, InfoWindow.PADDING, y, InfoWindow.NOTE_COLOUR)
+        y = y + lineHeight
+    end
+    return y
+end
+
 -- The Ledger block: Place, Reach, Entries, Seen.
 local function ledgerBlock(window, y, view)
     y = window:section(y, "IGUI_TraditionalPreservationCore_LedgerSection")
@@ -483,7 +744,7 @@ local function ledgerBlock(window, y, view)
     y = window:row(y, "IGUI_TraditionalPreservationCore_LedgerReach", say("ReachValue", tostring(BaseLedger.REACH)))
     local coverage = view.coverage
     y = window:row(y, "IGUI_TraditionalPreservationCore_LedgerEntries",
-        say("EntriesValue", tostring(coverage.stations), tostring(coverage.containers)))
+        say("EntriesValue", tostring(coverage.stations), tostring(coverage.containers), tostring(#view.plots), tostring(coverage.pens)))
     return window:row(y, "IGUI_TraditionalPreservationCore_LedgerSeen", say("SeenValue", tostring(coverage.day),
         tostring(coverage.days), tostring(coverage.older), tostring(coverage.notLookedIn)))
 end
@@ -495,7 +756,8 @@ local function tabs(window, y, view)
     local x = InfoWindow.PADDING
     local larderCount = #view.larder.keeping + #view.larder.notAgeing + #view.larder.spoiled
     for _, tab in ipairs({ { "stations", say("TabStations", tostring(#view.stations)) },
-        { "larder", say("TabLarder", tostring(larderCount)) } }) do
+        { "larder", say("TabLarder", tostring(larderCount)) }, { "crops", say("TabCrops", tostring(#view.plots)) },
+        { "animals", say("TabAnimals", tostring(view.animals)) } }) do
         local tabWidth = width(tab[2]) + BaseLedgerUI.TAB_PAD * 2
         local open = chosen.tab == tab[1]
         local back = open and BaseLedgerUI.TAB_OPEN or BaseLedgerUI.TAB_SHUT
@@ -551,13 +813,24 @@ function LedgerWindow:render()
     self.spots, self.targets = {}, {}
     local now = getGameTime():getWorldAgeHours()
     local y = ledgerBlock(self, self:top(), view)
+    self.drawingFixed = true
+    y = upcomingBlock(self, y, view.work)
+    self.drawingFixed = false
     y = tabs(self, y + InfoWindow.SECTION_GAP, view)
     local maxHeight = math.min(BaseLedgerUI.MAX_HEIGHT, math.floor(getCore():getScreenHeight() * BaseLedgerUI.MAX_SCREEN))
     self.bodyTop, self.bodyBottom = y, maxHeight - InfoWindow.PADDING
     self:setStencilRect(0, self.bodyTop, self.width, self.bodyBottom - self.bodyTop)
     local start = y - self.scroll
     local bottom
-    if chosen.tab == "larder" then bottom = larderTab(self, start, view, now) else bottom = stationsTab(self, start, view) end
+    if chosen.tab == "larder" then
+        bottom = larderTab(self, start, view, now)
+    elseif chosen.tab == "crops" then
+        bottom = cropsTab(self, start, view, now)
+    elseif chosen.tab == "animals" then
+        bottom = animalsTab(self, start, view, now)
+    else
+        bottom = stationsTab(self, start, view)
+    end
     self:clearStencilRect()
     local content = bottom - start
     local room = self.bodyBottom - self.bodyTop
@@ -575,7 +848,7 @@ function LedgerWindow:render()
     -- The row under the mouse: lit, and its popup.
     if self:isMouseOver() then
         local mouseY = self:getMouseY()
-        if mouseY >= self.bodyTop and mouseY < self.bodyBottom then
+        if mouseY < self.bodyBottom then
             for _, one in ipairs(self.targets) do
                 if mouseY >= one.top and mouseY < one.bottom then
                     self:drawRect(InfoWindow.PADDING - 4, one.top, self.width - InfoWindow.PADDING * 2 + 8, one.bottom - one.top,

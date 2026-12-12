@@ -175,10 +175,12 @@ A writing desk with the base's ledger open on it. It writes down what you see wi
 | Open it | Right-click the desk: **Base Ledger** |
 | Stations tab | Upcoming work, then every station by its state: At risk, Waiting, Working, Idle |
 | Larder tab | The calories by why they keep, what goes off within 48 hours, what has spoiled, then every food by how soon it rots |
+| Crops tab | Each plot of a crop: its phase, harvest, seed window and water, and where it lies. Noted from about 10 tiles |
+| Animals tab | Each pen: its troughs, then its animals by kind, pregnant, udder and care. Noted from about 10 tiles |
 
 > *To keep the ledger true:* walk the base once a day. It shows what you saw, counted on to now: a time that ran out while you were away reads *probably ready now*, and a container you never opened is listed as **not looked in**.
 
-Hover a row for where it is and when you saw it; a food's hover adds how long it would keep in a basement. Every section folds with *hide* and *show*. A container you renamed goes by its name.
+Upcoming work, above the tabs, gathers what needs you now and what is due later from every tab. Crops and animals show only what you could tell yourself: what the crop info or animal info shows at your Farming or Animal Care (a pregnancy, from Animal Care 3, with the month it is about due). Hover a row for where it is and when you saw it; a food's hover adds how long it would keep in a basement. Every section folds with *hide* and *show*. A container you renamed goes by its name.
 
 > *Margin note:* a farm's day book was kept on the kitchen table: what was salted when, what hung where, what the cellar held. The walk round came first; the writing came after.
 

@@ -1,5 +1,24 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.127
+- **The Base Ledger notes crops and animals** (ROADMAP section 12; mock `art/base_ledger_farm_mock.png`, go given
+  session 96). Within about 10 tiles on your floor (`BaseLedger.FARM_SIGHT`), each crop plant and each animal is
+  written down with what vanilla's crop info or animal info would show you then (user's rule, 42.22 ISFarmingInfo,
+  ISAnimalUI): a plant's phase word, water word and compost always, its pests from Farming 3 (1 with a magnifying glass),
+  its times to harvest, bloom and rot from Farming 6; an animal's hunger, thirst, health and udder words always, its
+  pregnancy as a word from Animal Care 3, with the month it is about due; a pen's troughs' feed and water. An animal is
+  kept by its ID, so it moves with the animal; one in its pen's hutch counts as seen. `BaseLedgerFarm` (client).
+- **Two new tabs, Crops and Animals.** Crops: Harvest (now, within 7 days, later) and the plots (a kind's plants within
+  2 tiles), soonest first: phase, harvest, seed window, water, where it lies from the desk ("11 tiles east"), and what
+  it needs. Animals: a section a pen, each kind with its count by type, Pregnant, Udder, Care.
+- **Upcoming work moves above the tabs** and gathers every tab's (user): Now (a station's time run out, crops ready,
+  thirsty or with pests, an empty trough, animals hungry, thirsty, sick or ready to milk), within 24 hours, within 7
+  days, later, and Watch (a pregnancy, which has no time); each line tagged with its tab, at most 12 lines.
+- `TPC.ledger()` prints the plants, pens and animals noted.
+- Fixed while trying it in game: only a plant you had looked at was noted (the client's record of the others is
+  brought up to date from the world first now, as crop info does); an animal seen before its pen was found read
+  *Outside a pen* (no pen found keeps the one it had); pigs and nursing rabbits read *Ready for milking* (the udder only for an animal that can be milked, as animal info). A plot west of the desk read *by the desk* (the game's % kept a minus sign); a pen whose corner lies past the reach read *Outside a pen*: a pen now counts when any part of it is within the reach (its box round every joined zone is noted), and so do all its animals. A field just blooming read *rots in 4h*: the times now follow vanilla's growth steps (the step at the last phase blooms it and sets rotTime, about 9 days for Wheat), read from the server's farming system in single player. A grain field part bloomed read all *Almost Ready*, none ready: a blooming plant with its grain counts as ready now (harvest and bloom are one step for grain), and a plot of mixed phases lists a line a phase under its row, furthest along first, each with its own count, harvest and seed window.
+
 ## 0.1.126
 - **The Base Ledger, step 6** (ROADMAP section 12): Idle starts folded again (its fold was kept under another key);
   `tests/test_base_ledger_window.lua` draws the window on stand-ins (both tabs, folds, hovers, scroll, the menu row);

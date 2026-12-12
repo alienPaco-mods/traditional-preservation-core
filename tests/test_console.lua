@@ -57,6 +57,16 @@ local ledger = run("ledger")
 check("ledger: the desk, a station as seen, a store not looked in and one with its food", ledger:find("Desks (1): 5,6,0", 1, true)
     and ledger:find("== Salting Tub (7,6,0) basement, rank 1, seen 0.0 h ago", 1, true) and ledger:find("CURING: 18 hours", 1, true)
     and ledger:find("Crate (8,6,0) outside: not looked in", 1, true) and ledger:find("2 Milk, 300 kcal: stale 12 h, rotten 60 h", 1, true))
+local ledgerKept = require("TraditionalPreservationCore/BaseLedger").kept()
+ledgerKept.plants["9,6,0"] = { x = 9, y = 6, z = 0, seenAt = 0, name = "Potatoes", phase = "Young",
+    water = "Fine", farming = 6, times = { harvest = 30 } }
+ledgerKept.pens["Barn,0,0"] = { name = "Barn", seenAt = 0, troughs = 1, feed = 2, water = 10 }
+ledgerKept.animals["4"] = { name = "Bess", type = "Cow", pen = "Barn,0,0", care = 3, seenAt = 0, x = 1, y = 2, z = 0,
+    looks = "Well Fed, Not Thirsty", health = "Healthy", pregnant = "Gestating", dueMonth = 6 }
+ledger = run("ledger")
+check("ledger: crops, pens and animals as noted, with the skill", ledger:find("~~ Potatoes (9,6,0) Farming 6", 1, true)
+    and ledger:find("## Barn,0,0", 1, true) and ledger:find("@@ 4 Bess (Cow, Barn,0,0) Animal Care 3", 1, true)
+    and ledger:find("pregnant Gestating, due month 7", 1, true))
 check("smokehouse says so when none is near", run("smokehouse"):find("No Smokehouse", 1, true) ~= nil)
 check("cloth says so when none is near", run("cloth"):find("No Drying Cloth", 1, true) ~= nil)
 check("dryCloth dries nothing when no cloth is near", run("dryCloth", 48):find("Dried 0 lot(s) on 0 cloth(s) by 48.0 hours", 1, true) ~= nil)

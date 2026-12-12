@@ -10,6 +10,9 @@ H.installClock(1000)
 H.installModData()
 H.installGetText()
 H.installEvents()
+for key, word in pairs({ IGUI_Animal_Underfed = "Underfed", IGUI_Animal_Thirsty = "Thirsty", IGUI_Animal_Sickly = "Sickly",
+    IGUI_Animal_UdderReady = "Ready for milking", Farming_Thirsty = "Thirsty", Farming_Water_levels = "Water levels",
+    Farming_Disease = "Disease", Farming_None = "None" }) do H.texts[key] = word end   -- vanilla's, loaded in game
 function getTextOrNull(key) return H.texts[key] end
 SandboxVars = {}
 
@@ -86,6 +89,19 @@ kept.stores["105,100,0"] = { x = 105, y = 100, z = 0, seenAt = 999, name = "Crat
 kept.stores["106,100,0"] = { x = 106, y = 100, z = 0, seenAt = 999, name = "Freezer", room = "kitchen", lookedIn = true, foods = {
     { name = "Frozen Steak", count = 3, kcal = 3000, notAgeing = true, place = "Freezer" } } }
 kept.stores["107,100,0"] = { x = 107, y = 100, z = 0, name = "Fridge", room = "kitchen", lookedIn = false, foods = {} }
+-- A potato plot 11 tiles east, two of them thirsty, and a pen with a pregnant cow and an empty trough.
+for x = 110, 113 do
+    kept.plants[x .. ",100,0"] = { x = x, y = 100, z = 0, seenAt = 999, kind = "Potatoes", name = "Potatoes", phase = "Young",
+        stage = "young", water = x == 110 and "Dry" or "Fine", waterRank = x == 110 and 1 or 3, thirsty = x == 110,
+        times = { harvest = 49, bloom = 149, rot = 249 } }
+    if x == 113 then   -- one already blooming, with its crop: ready now
+        kept.plants[x .. ",100,0"].phase, kept.plants[x .. ",100,0"].stage = "Blooming", "bloom"
+        kept.plants[x .. ",100,0"].harvestable, kept.plants[x .. ",100,0"].times = true, { rot = 201 }
+    end
+end
+kept.pens["Barn,90,90"] = { name = "Barn", x = 90, y = 90, z = 0, seenAt = 997, troughs = 1, feed = 0, water = 12 }
+kept.animals["7"] = { id = "7", pen = "Barn,90,90", x = 92, y = 92, z = 0, seenAt = 997, kind = "Cows", type = "Cow", name = "Bess",
+    pregnant = "Gestating", dueMonth = 6, udder = "Ready for milking", milkReady = true, hungry = true }
 
 local square = { getX = function() return 100 end, getY = function() return 100 end, getZ = function() return 0 end }
 local desk = { getSquare = function() return square end, getObjectIndex = function() return 0 end,
@@ -119,9 +135,13 @@ end
 local text = draw()
 check("the window is the ledger's width", window.width == BaseLedgerUI.WIDTH)
 check("the Ledger block: reach 50 tiles, the counts and how fresh", has(text, "50 tiles, all floors")
-    and has(text, "4 stations, 3 containers, as you last saw them") and has(text, "4 in the last day, 0 in 1-3 days, 2 older; 1 not looked in"))
-check("both tabs with counts", has(text, "Stations (4)") and has(text, "Larder (3)"))
-check("Upcoming work lists the tub's time", has(text, "UPCOMING WORK") and has(text, "Within 24 hours") and has(text, "cured in 18 hours"))
+    and has(text, "4 stations, 3 containers, 1 plots, 1 pens, as you last saw them") and has(text, "4 in the last day, 0 in 1-3 days, 2 older; 1 not looked in"))
+check("four tabs with counts", has(text, "Stations (4)") and has(text, "Larder (3)") and has(text, "Crops (1)")
+    and has(text, "Animals (1)"))
+check("Upcoming work above the tabs, every tab's: now, timed, watch", has(text, "UPCOMING WORK") and has(text, "Now")
+    and has(text, "Salting Tub: cured in 18 hours") and has(text, "Barn trough: no feed") and has(text, "Barn: 1 Cows Underfed")
+    and has(text, "1 Potatoes Dry (12 tiles east)") and has(text, "3 Potatoes ready in 2d (12 tiles east)") and has(text, "1 Potatoes ready to harvest (12 tiles east)")
+    and has(text, "Barn: Bess pregnant, Gestating, due around July") and has(text, "Watch"))
 check("bands by rank with counts", has(text, "WAITING (1)") and has(text, "WORKING (1)") and has(text, "AT RISK (0)")
     and has(text, "Nothing at risk."))
 check("a station row: name, room in plain words, seen, band word, note", has(text, "Salting Tub") and has(text, "Storage")
@@ -141,7 +161,8 @@ text = draw()
 check("Idle shown: a row a pan", select(2, text:gsub("pour in raw milk", "")) == 2 and has(text, "Meat: 18 cuts"))
 clickWord("hide", "UPCOMING")
 text = draw()
-check("Upcoming work folds", has(text, "UPCOMING WORK") and not has(text, "Within 24 hours"))
+check("Upcoming work folds to one line of counts", has(text, "UPCOMING WORK") and not has(text, "Barn trough: no feed")
+    and has(text, "Now: 5"))
 clickWord("show", "UPCOMING")
 clickWord("hide", "IDLE")
 
@@ -180,6 +201,37 @@ text = draw()
 check("Keeping folds", has(text, "KEEPING, SOONEST FIRST") and not has(text, "1y 3m 3d"))
 clickWord("show", "KEEPING")
 
+-- The Crops tab
+for _, one in ipairs(window.drawn) do if one.text == "Crops (1)" then tabX, tabY = one.x, one.y end end
+window:onMouseDown(tabX + 2, tabY + 2)
+text = draw()
+check("the Crops tab: harvest, the plot's row and what it needs", has(text, "HARVEST") and has(text, "PLOTS, SOONEST FIRST")
+    and has(text, "4 Potatoes") and has(text, "12 tiles east:") and has(text, "1 Thirsty"))
+-- A mixed plot: a line a phase, furthest along first, each with its count, harvest and seed window.
+local lines = {}
+for _, one in ipairs(window.drawn) do if one.text then table.insert(lines, one) end end
+local bloomY, youngY
+for _, one in ipairs(lines) do
+    if one.text == "Blooming" then bloomY = one.y elseif one.text == "Young" then youngY = one.y end
+end
+local function at(rowY, wanted)
+    for _, one in ipairs(lines) do if one.y == rowY and one.text == wanted then return true end end
+    return false
+end
+check("a mixed plot: a line a phase, the blooming one first", bloomY and youngY and bloomY < youngY)
+check("each line its count, harvest and seed window", at(bloomY, "1") and at(bloomY, "now") and at(bloomY, "rots in 8d")
+    and at(youngY, "3") and at(youngY, "2d") and at(youngY, "in bloom in 6d"))
+check("the mix isn't said again under the row", not has(text, "3 Young, 1 Blooming"))
+-- The Animals tab
+for _, one in ipairs(window.drawn) do if one.text == "Animals (1)" then tabX, tabY = one.x, one.y end end
+window:onMouseDown(tabX + 2, tabY + 2)
+text = draw()
+check("the Animals tab: the pen, its trough, the cow's pregnancy with its month, udder and care", has(text, "BARN")
+    and has(text, "1 troughs: feed 0.0, water 12.0") and has(text, "Cows") and has(text, "1: 1 Cow")
+    and has(text, "Bess: Gestating, due around July") and has(text, "1 Ready for milking") and has(text, "1 Underfed"))
+for _, one in ipairs(window.drawn) do if one.text == "Larder (3)" then tabX, tabY = one.x, one.y end end
+window:onMouseDown(tabX + 2, tabY + 2)
+
 -- The scroll: a short screen leaves the body scrolling.
 screen.height = 300
 draw()
@@ -190,6 +242,11 @@ check("the wheel scrolls, within the room", window.scroll > 0 and window.scroll 
 window:onMouseWheel(1000)
 check("never past the end", window.scroll == window.scrollMax)
 screen.height = 1080
+
+-- The game's Small font has no middle dot: it drew "?" (session 96). Nothing the window drew has one.
+local dotted = false
+for _, one in ipairs(window.drawn) do if one.text and one.text:find("\194\183", 1, true) then dotted = true end end
+check("no middle dot drawn (the font has none)", not dotted)
 
 -- The desk's menu
 function getSpecificPlayer() return player end

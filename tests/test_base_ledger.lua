@@ -64,6 +64,7 @@ function StationReport.linesOf(class, playerObj, station)
         reportTimes = { { text = "18 hours", hours = 18, formatter = "hoursText" } } }
 end
 package.loaded["TraditionalPreservationCore/StationReport"] = StationReport
+package.loaded["TraditionalPreservationCore/BaseLedgerFarm"] = { lookAround = function() end }   -- test_base_ledger_farm
 local closeListeners = {}
 package.loaded["TraditionalPreservationCore/InfoWindow"] = { onClose = function(fn) table.insert(closeListeners, fn) end }
 

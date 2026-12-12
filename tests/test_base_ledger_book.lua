@@ -113,15 +113,95 @@ check("a keeping time is no work: no time left, said as of now all the same", ba
 local spoiling = Book.station("s", { x = 0, y = 0, z = 0, seenAt = 90, title = "Tub", band = { word = "Spoiling",
     text = "spoils in 30 hours", rank = 3 }, times = { { text = "30 hours", hours = 30, formatter = "keepTime" } } }, 100)
 check("at risk, a keeping time counts: how long before it spoils", near(spoiling.left, 20))
-check("an opened barrel isn't upcoming work", #Book.upcoming({ barrel }).later == 0)
+check("an opened barrel isn't upcoming work", #Book.work({ barrel }).later == 0)
 
 -- Upcoming work
-local upcoming = Book.upcoming({ runOut, byTitle["Fermenting Shelf"], byTitle["Salting Tub"], byTitle["Gantry"],
+local upcoming = Book.work({ runOut, byTitle["Fermenting Shelf"], byTitle["Salting Tub"], byTitle["Gantry"],
     byTitle["Brine Barrel"], byTitle["Vessel"] })
-check("within 24 hours, soonest first, the run out one first", #upcoming.day == 3 and upcoming.day[1] == runOut
-    and upcoming.day[2].title == "Fermenting Shelf")
-check("within 7 days: the Gantry (99.5 h)", #upcoming.week == 1 and upcoming.week[1].title == "Gantry")
-check("later: the Brine Barrel (420 h)", #upcoming.later == 1 and upcoming.later[1].title == "Brine Barrel")
+check("a time run out needs you now", #upcoming.now == 1 and upcoming.now[1].station == runOut and upcoming.now[1].what == "ranOut")
+check("within 24 hours, soonest first", #upcoming.day == 2 and upcoming.day[1].station.title == "Fermenting Shelf"
+    and upcoming.day[1].tab == "stations")
+check("within 7 days: the Gantry (99.5 h)", #upcoming.week == 1 and upcoming.week[1].station.title == "Gantry")
+check("later: the Brine Barrel (420 h)", #upcoming.later == 1 and upcoming.later[1].station.title == "Brine Barrel")
+
+-- Crops: plots, by kind within 2 tiles
+local function plant(x, y, more)
+    local p = { x = x, y = y, z = 0, kind = "Potatoes", name = "Potatoes", seenAt = 90, phase = "Young", stage = "young",
+        water = "Fine", waterRank = 3 }
+    for k, v in pairs(more or {}) do p[k] = v end
+    return p
+end
+local farm = { plants = {
+    ["10,10,0"] = plant(10, 10, { times = { harvest = 50, bloom = 150, rot = 250 } }),
+    ["11,10,0"] = plant(11, 10, { thirsty = true, water = "Thirsty", waterRank = 2, times = { harvest = 30, bloom = 130, rot = 230 } }),
+    ["13,10,0"] = plant(13, 10, { pests = { "Aphids: Light" } }),
+    ["20,10,0"] = plant(20, 10, { stage = "ready", phase = "Ready to harvest" }),
+    ["10,13,0"] = plant(10, 13, { kind = "Wheat", name = "Wheat", stage = "bloom", phase = "Blooming", times = { rot = 40 } }),
+    ["10,11,0"] = plant(10, 11, { gone = "rotten", phase = "Rotten" }),
+}, animals = {}, pens = {} }
+local plots = Book.plots(farm, 100, { x = 0, y = 10 })
+local byPlot = {}
+for _, p in ipairs(plots) do byPlot[p.name .. p.x] = p end
+local potatoes = byPlot["Potatoes11"]
+check("plants of a kind within 2 tiles are one plot, a gap of 7 two", #plots == 3 and potatoes and potatoes.count == 4
+    and byPlot["Potatoes20"].count == 1)
+check("a plot: the soonest harvest as of now, thirsty, the driest word, pests, the dead", near(potatoes.harvest, 20)
+    and potatoes.thirsty == 1 and potatoes.water == "Thirsty" and potatoes.pests["Aphids: Light"] == 1 and potatoes.gone == 1
+    and potatoes.phase == "Young")
+check("where it lies from the desk", potatoes.direction == "East" and potatoes.tiles == 11)
+check("every bearing round the desk, west and north too", Book.bearing({ x = 0, y = 0 }, -30, -6) == "West"
+    and Book.bearing({ x = 0, y = 0 }, -10, -10) == "NorthWest" and Book.bearing({ x = 0, y = 0 }, 0, -9) == "North"
+    and Book.bearing({ x = 0, y = 0 }, 7, -7) == "NorthEast" and Book.bearing({ x = 0, y = 0 }, -5, 5) == "SouthWest")
+-- Kahlua's % keeps the dividend's sign (Java's remainder); luajit's doesn't: the bearing must hold under both.
+local luaMod = function(a, b) return a - math.floor(a / b) * b end
+check("the bearing's index is positive whichever %", (math.floor(-3.25) % 8 + 8) % 8 == 4 and (math.fmod(-4, 8) + 8) % 8 == 4
+    and luaMod(-4, 8) == 4)
+local reachView = Book.within({ stations = {}, stores = {}, plants = {}, pens = { ["Ranch,49,0"] = { name = "Ranch", x = -51, y = 0 } },
+    animals = { ["1"] = { pen = "Ranch,49,0", x = -40, y = 0 } } }, { x = 0, y = 0 })
+check("a pen whose corner is past the reach is in it when an animal noted in it is", reachView.pens["Ranch,49,0"] ~= nil)
+reachView = Book.within({ stations = {}, stores = {}, plants = {}, pens = {
+        ["Ranch,-70,0"] = { name = "Ranch", x = -70, y = 0, x1 = -70, y1 = 0, x2 = -45, y2 = 20 },
+        ["Far,-90,0"] = { name = "Far", x = -90, y = 0, x1 = -90, y1 = 0, x2 = -60, y2 = 10 } },
+    animals = { ["2"] = { pen = "Ranch,-70,0", x = -68, y = 5 }, ["3"] = { pen = "Far,-90,0", x = -80, y = 5 } } }, { x = 0, y = 0 })
+check("any part of a pen within 50 tiles: the pen and all its animals count, one beyond the reach too",
+    reachView.pens["Ranch,-70,0"] ~= nil and reachView.animals["2"] ~= nil)
+check("a pen wholly beyond the reach doesn't", reachView.pens["Far,-90,0"] == nil and reachView.animals["3"] == nil)
+check("ready now first", plots[1].name == "Potatoes" and plots[1].x == 20 and plots[1].readyNow == 1)
+
+-- A grain field part bloomed: harvest and bloom are one step, so a blooming plant has its grain (session 96).
+local grain = { plants = {
+    ["30,30,0"] = plant(30, 30, { kind = "Wheat", name = "Winter Wheat", stage = "bloom", phase = "Blooming", harvestable = true,
+        times = { rot = 200 } }),
+    ["31,30,0"] = plant(31, 30, { kind = "Wheat", name = "Winter Wheat", stage = "soon", phase = "Almost Ready for Harvest",
+        times = { harvest = 12, bloom = 12, rot = 228 } }),
+    ["32,30,0"] = plant(32, 30, { kind = "Wheat", name = "Winter Wheat", stage = "soon", phase = "Almost Ready for Harvest",
+        times = { harvest = 15, bloom = 15, rot = 231 } }),
+}, animals = {}, pens = {} }
+local wheat = Book.plots(grain, 100, { x = 0, y = 0 })[1]
+check("a blooming grain plant is ready now; the plot keeps its phase mix", wheat.readyNow == 1 and wheat.count == 3
+    and wheat.phases["Blooming"] == 1 and wheat.phases["Almost Ready for Harvest"] == 2 and #wheat.phaseOrder == 2
+    and near(wheat.harvest, 2))
+
+-- Animals: by pen and kind
+farm.pens["Barn,0,0"] = { name = "Barn", x = 0, y = 0, z = 0, seenAt = 95, troughs = 1, feed = 0, water = 12 }
+farm.animals["1"] = { pen = "Barn,0,0", kind = "Cows", type = "Cow", seenAt = 95, hungry = true, milkReady = true, udder = "Ready for milking" }
+farm.animals["2"] = { pen = "Barn,0,0", kind = "Cows", type = "Heifer", seenAt = 95, pregnant = "Almost Ready", dueMonth = 6, name = "Bess" }
+farm.animals["3"] = { pen = "Barn,0,0", kind = "Cows", type = "Calf", young = true, seenAt = 95 }
+local pens = Book.pens(farm)
+local cows = pens[1].kinds[1]
+check("a pen with its troughs, its cows counted by type", #pens == 1 and pens[1].name == "Barn" and cows.count == 3
+    and cows.types.Cow == 1 and cows.types.Heifer == 1 and cows.young == 1)
+check("hungry, ready to milk, pregnant with its month", cows.hungry == 1 and cows.milkReady == 1
+    and cows.pregnant[1].word == "Almost Ready" and cows.pregnant[1].dueMonth == 6)
+local work = Book.work({}, plots, pens)
+local nowWhat = {}
+for _, entry in ipairs(work.now) do nowWhat[entry.what] = (nowWhat[entry.what] or 0) + 1 end
+check("now: the ready plot, thirsty and pests, the empty trough, the hungry cow and its milk", nowWhat.ready == 1
+    and nowWhat.thirsty == 1 and nowWhat.pests == 1 and nowWhat.feed == 1 and nowWhat.hungry == 1 and nowWhat.milk == 1
+    and nowWhat.water == nil)
+check("timed: the potatoes' harvest within a day (20 h), the blooming wheat's rot within a week (30 h)", #work.day == 1
+    and work.day[1].what == "harvest" and #work.week == 1 and work.week[1].what == "rot")
+check("watch: the pregnancy, with no time", #work.watch == 1 and work.watch[1].pregnant.name == "Bess")
 
 -- Larder
 local larder = Book.larder(view, 100)

@@ -785,6 +785,28 @@ function TPC.ledger()
             end
         end
     end
+    -- Crops and animals: each plant and animal as noted, with the skill it was seen with.
+    for _, tile in ipairs(sorted(kept.plants or {})) do
+        local plant = kept.plants[tile]
+        local times = plant.times and string.format(", harvest %s, bloom %s, rot %s",
+            due(plant.times.harvest and plant.seenAt + plant.times.harvest), due(plant.times.bloom and plant.seenAt + plant.times.bloom),
+            due(plant.times.rot and plant.seenAt + plant.times.rot)) or ""
+        say(string.format("~~ %s (%s) Farming %s, seen %.1f h ago: %s, %s%s%s%s", tostring(plant.name), tile, tostring(plant.farming),
+            hours - plant.seenAt, tostring(plant.phase), tostring(plant.water or "-"), plant.compost and ", compost" or "",
+            plant.pests and (", pests: " .. (#plant.pests > 0 and table.concat(plant.pests, ", ") or "none")) or "", times))
+    end
+    for _, key in ipairs(sorted(kept.pens or {})) do
+        local pen = kept.pens[key]
+        say(string.format("## %s, seen %.1f h ago: %d troughs, feed %.1f, water %.1f", key, hours - pen.seenAt, pen.troughs or 0,
+            pen.feed or 0, pen.water or 0))
+    end
+    for _, id in ipairs(sorted(kept.animals or {})) do
+        local animal = kept.animals[id]
+        say(string.format("@@ %s %s (%s, %s) Animal Care %s, seen %.1f h ago at %d,%d,%d: %s, %s%s%s", id, tostring(animal.name),
+            tostring(animal.type), tostring(animal.pen or "no pen"), tostring(animal.care), hours - animal.seenAt, animal.x or 0,
+            animal.y or 0, animal.z or 0, tostring(animal.looks), tostring(animal.health), animal.udder and (", udder " .. animal.udder) or "",
+            animal.pregnant and string.format(", pregnant %s, due month %d", animal.pregnant, (animal.dueMonth or 0) + 1) or ""))
+    end
 end
 
 function TPC.inventory(radius, match)

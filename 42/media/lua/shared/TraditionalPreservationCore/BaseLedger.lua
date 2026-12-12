@@ -10,6 +10,9 @@
 --                        now; note its first holding's line, icon its Station block's
 --   kept.stores[tile]    a container's: { x, y, z, seenAt, name, named (the player named it), room, lookedIn, foods }; a floor's food and the fluid
 --                        in placed containers are the tile's "placed" store (STORE_PLACED)
+--   kept.plants[tile]    a crop plant's (BaseLedgerFarm): what crop info showed at the Farming level it was seen with
+--   kept.animals[id]     an animal's, by its ID, so it moves with the animal (BaseLedgerFarm): what animal info showed
+--   kept.pens[key]       a pen's: its name, corner, troughs' feed and water
 -- A food row (BaseLedgerLook.foodsIn): { name, count, kcal, place, staleAt, rottenAt, staleNow, rotten, notAgeing,
 -- keepsForever, baseStaleDays, baseRottenDays, basementStaleDays, basementRottenDays }, times in world hours.
 local BaseLedger = {}
@@ -25,6 +28,9 @@ function BaseLedger.kept()
     kept.desks = kept.desks or {}
     kept.stations = kept.stations or {}
     kept.stores = kept.stores or {}
+    kept.plants = kept.plants or {}
+    kept.animals = kept.animals or {}
+    kept.pens = kept.pens or {}
     return kept
 end
 
@@ -93,6 +99,53 @@ function BaseLedger.strikeOut(x, y, z, radius, stationTiles, storeTiles)
     end
     for tile, sighting in pairs(kept.stores) do
         if inSight(sighting) and not storeTiles[tile] then kept.stores[tile] = nil end
+    end
+end
+
+-- Crops and animals: written over at most every RESIGHT_HOURS, as stations (fresh: an action of the player's just
+-- ended). sighting.seenAt is set here.
+BaseLedger.FARM_SIGHT = 10   -- crops and animals are seen within this many tiles on the player's floor (a field's edge)
+
+local function due(sighting, fresh)
+    return fresh or not sighting or now() - (sighting.seenAt or 0) >= BaseLedger.RESIGHT_HOURS
+end
+
+function BaseLedger.plantDue(x, y, z, fresh)
+    return due(BaseLedger.kept().plants[BaseLedger.tile(x, y, z)], fresh)
+end
+
+function BaseLedger.seePlant(x, y, z, sighting)
+    sighting.x, sighting.y, sighting.z, sighting.seenAt = x, y, z, now()
+    BaseLedger.kept().plants[BaseLedger.tile(x, y, z)] = sighting
+end
+
+function BaseLedger.animalDue(id, fresh)
+    return due(BaseLedger.kept().animals[tostring(id)], fresh)
+end
+
+function BaseLedger.seeAnimal(id, sighting)
+    sighting.id, sighting.seenAt = tostring(id), now()
+    BaseLedger.kept().animals[tostring(id)] = sighting
+end
+
+function BaseLedger.seePen(key, sighting)
+    sighting.seenAt = now()
+    BaseLedger.kept().pens[key] = sighting
+end
+
+-- After a farm look round x, y on floor z: plants on tiles within radius that weren't found go (picked, dug up); an
+-- animal last noted within radius - 1 and not found goes (gone, killed, sold), one in a hutch counting as found.
+function BaseLedger.strikeOutFarm(x, y, z, radius, plantTiles, animalIds)
+    local kept = BaseLedger.kept()
+    for tile, plant in pairs(kept.plants) do
+        if plant.z == z and math.abs(plant.x - x) <= radius and math.abs(plant.y - y) <= radius and not plantTiles[tile] then
+            kept.plants[tile] = nil
+        end
+    end
+    for id, animal in pairs(kept.animals) do
+        if animal.z == z and math.abs(animal.x - x) < radius and math.abs(animal.y - y) < radius and not animalIds[id] then
+            kept.animals[id] = nil
+        end
     end
 end
 

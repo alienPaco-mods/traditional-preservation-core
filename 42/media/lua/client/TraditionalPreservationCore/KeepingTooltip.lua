@@ -39,9 +39,11 @@ end
 
 -- The two lines of a PlaceKeeping keeper's forecast (keeper.forecast): how long it keeps here, and where it is.
 -- factor scales the rate (a storage's). Nil with the keeper off or for an item already rotten.
+local placeAsked -- KeepingTooltip.forecastAt's place while it reads a keeper's lines
+
 function KeepingTooltip.keeperLines(keeper, item, factor, place)
     if not keeper.enabled() then return nil end
-    local forecast = keeper.forecast(item, place, factor)
+    local forecast = keeper.forecast(item, place or placeAsked, factor)
     return KeepingTooltip.forecastLines(forecast)
 end
 
@@ -128,6 +130,29 @@ function KeepingTooltip.forecastOf(item)
         if captured then return captured end
     end
     return clockForecast(item)
+end
+
+-- What a kept food would face at place (one of Weather.PLACES) instead of where it is: { place, celsius, rate, stale,
+-- rotten } as forecastOf, from its registered keeper's forecast there, or a fluid's. Nil for food on vanilla's clock
+-- (it ages a day a day in any place but a fridge or freezer) and for anything forecastOf gives nil. Read-only: the Base
+-- Ledger's "in the basement".
+function KeepingTooltip.forecastAt(item, place)
+    captured = nil
+    local lines = byType[item:getFullType()]
+    if lines then
+        placeAsked = place
+        pcall(lines, item)
+        placeAsked = nil
+        return captured
+    end
+    if Container.of(item) then
+        local ok, forecast = pcall(FluidAgeing.forecast, item, nil, place)
+        if ok and forecast and forecast.spoil then
+            return { place = forecast.place, celsius = forecast.celsius, rate = forecast.rate, stale = forecast.turn,
+                rotten = forecast.spoil, staleNow = forecast.turned }
+        end
+    end
+    return nil
 end
 
 -- The same for a world object holding a fluid that goes off (an Amphora of milk), or nil.

@@ -107,6 +107,8 @@ check("the frame is put back after", select(1, pcall(ISCollapsableWindow.render)
 local _, recorded = StationReport.linesOf(TestWindow, playerObj, a)
 check("the band kept as itself, a colour of the window's own as working", recorded.reportBand.word == "Drying"
     and recorded.reportBand.text == "1 of 2 lots dry" and recorded.reportBand.rank == 1)
+check("the Station block's icon and the holdings' lines, slots left out", recorded.reportIcon == "icon.png"
+    and #recorded.reportHolds == 4 and recorded.reportHolds[1]:find("^Wort: 6.0 L") ~= nil and recorded.reportHolds[2] == "Lots: 60%")
 check("band ranks: idle 0 to at risk 3", InfoWindow.bandRank(InfoWindow.BAND_IDLE[1]) == 0
     and InfoWindow.bandRank(InfoWindow.BAND_WAITING[1]) == 2 and InfoWindow.bandRank(InfoWindow.BAND_AT_RISK[1]) == 3)
 local found, class = StationReport.stationOf(b2)

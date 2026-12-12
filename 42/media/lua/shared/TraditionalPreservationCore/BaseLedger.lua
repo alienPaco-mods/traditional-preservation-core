@@ -5,16 +5,17 @@
 -- sightings never expire; a station gone, or a container emptied away, is struck out when the player is near its
 -- tile again. The looking is the client's (BaseLedgerLook); the window reads these.
 --   kept.desks[tile]     { x, y, z }
---   kept.stations[tile]  a station's sighting: { x, y, z, seenAt, title, room, band = { word, text, rank }, lines,
---                        times }: times are the window's own (StationReport), so its lines can be said as of now
---   kept.stores[tile]    a container's: { x, y, z, seenAt, name, room, lookedIn, foods }; a floor's food and the fluid
+--   kept.stations[tile]  a station's sighting: { x, y, z, seenAt, title, room, icon, band = { word, text, rank }, lines,
+--                        times, note }: times are the window's own (StationReport), so its lines can be said as of
+--                        now; note its first holding's line, icon its Station block's
+--   kept.stores[tile]    a container's: { x, y, z, seenAt, name, named (the player named it), room, lookedIn, foods }; a floor's food and the fluid
 --                        in placed containers are the tile's "placed" store (STORE_PLACED)
 -- A food row (BaseLedgerLook.foodsIn): { name, count, kcal, place, staleAt, rottenAt, staleNow, rotten, notAgeing,
--- keepsForever, baseStaleDays, baseRottenDays }, times in world hours.
+-- keepsForever, baseStaleDays, baseRottenDays, basementStaleDays, basementRottenDays }, times in world hours.
 local BaseLedger = {}
 
 BaseLedger.MOD_DATA = "TraditionalPreservationCoreBaseLedger"
-BaseLedger.REACH = 30            -- tiles round a desk, any floor (user, 2026-12-29: about a house's worth)
+BaseLedger.REACH = 50            -- tiles round a desk, any floor (user, session 96: 30 left out an outdoor hearth)
 BaseLedger.SIGHT = 3             -- a station, or food on a floor, is seen within this many tiles on the player's floor
 BaseLedger.RESIGHT_HOURS = 1 / 6 -- one in sight is written down again at most every 10 game minutes
 BaseLedger.STORE_PLACED = "placed"
@@ -74,10 +75,10 @@ function BaseLedger.seeStore(x, y, z, part, sighting)
 end
 
 -- A container passed but not looked in: listed as one to look in, unless it has been already.
-function BaseLedger.findStore(x, y, z, name, room)
+function BaseLedger.findStore(x, y, z, name, room, named)
     local stores, tile = BaseLedger.kept().stores, BaseLedger.tile(x, y, z)
     if stores[tile] then return end
-    stores[tile] = { x = x, y = y, z = z, name = name, room = room, lookedIn = false, foods = {} }
+    stores[tile] = { x = x, y = y, z = z, name = name, named = named or nil, room = room, lookedIn = false, foods = {} }
 end
 
 -- After a look round x, y on floor z within radius: strikes out the stations and stores on those tiles that weren't

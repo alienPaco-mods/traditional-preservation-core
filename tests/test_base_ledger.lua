@@ -18,7 +18,7 @@ local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
 
 -- The sightings alone
 BaseLedger.addDesk(100, 100, 0)
-check("a desk reaches 30 tiles round it, any floor", BaseLedger.deskReaching(130, 70) ~= nil and BaseLedger.deskReaching(131, 100) == nil)
+check("a desk reaches 50 tiles round it, any floor", BaseLedger.deskReaching(150, 50) ~= nil and BaseLedger.deskReaching(151, 100) == nil)
 check("a station never seen is due", BaseLedger.stationDue(110, 100, 0))
 BaseLedger.seeStation(110, 100, 0, { title = "Salting Tub" })
 check("seen just now: not due", not BaseLedger.stationDue(110, 100, 0))
@@ -44,6 +44,8 @@ H.installModData()
 local KeepingTooltip = { forecasts = {} }
 function KeepingTooltip.forecastOf(item) return KeepingTooltip.forecasts[item] end
 function KeepingTooltip.fluidForecastOf(isoObject) return KeepingTooltip.forecasts[isoObject] end
+KeepingTooltip.basement = {}
+function KeepingTooltip.forecastAt(item, place) return place == "Basement" and KeepingTooltip.basement[item] or nil end
 package.loaded["TraditionalPreservationCore/KeepingTooltip"] = KeepingTooltip
 local MILK = {}
 package.loaded["TraditionalPreservationCore/FluidAgeing"] = { FREEZER = "Freezer",
@@ -62,6 +64,8 @@ function StationReport.linesOf(class, playerObj, station)
         reportTimes = { { text = "18 hours", hours = 18, formatter = "hoursText" } } }
 end
 package.loaded["TraditionalPreservationCore/StationReport"] = StationReport
+local closeListeners = {}
+package.loaded["TraditionalPreservationCore/InfoWindow"] = { onClose = function(fn) table.insert(closeListeners, fn) end }
 
 local function food(name, kcal, more)
     local item = { class = "Food", name = name, kcal = kcal, age = 0, offAge = 5, offAgeMax = 10, rotten = false }
@@ -128,6 +132,19 @@ local amphora = placed(squares["52,51"], { fluid = milk, name = "Amphora" })
 KeepingTooltip.forecasts[amphora] = { place = "OpenAir", stale = 1, rotten = 3 }
 
 local BaseLedgerLook = require "TraditionalPreservationCore/BaseLedgerLook"
+
+-- A container's name as the loot window gives it.
+local TITLES = { IGUI_ContainerTitle_crate = "Crate" }
+function getTextOrNull(key) return TITLES[key] end
+local function holdingContainer(custom, kind)
+    return { getCustomName = function() return custom end, getType = function() return kind end,
+        getDisplayType = function() return kind end }
+end
+local objectNamed = { getObjectName = function() return "Generic Entity" end }
+check("a container the player named: that name, marked named", select(1, BaseLedgerLook.containerName(holdingContainer("Salt Box", "crate"),
+    objectNamed)) == "Salt Box" and select(2, BaseLedgerLook.containerName(holdingContainer("Salt Box", "crate"), objectNamed)))
+check("else its type's title, as the loot window", BaseLedgerLook.containerName(holdingContainer(nil, "crate"), objectNamed) == "Crate")
+check("else the object's name", BaseLedgerLook.containerName(holdingContainer(nil, "odd"), objectNamed) == "Generic Entity")
 local at = squares["50,50"]
 local playerObj = { getSquare = function() return at end }
 
@@ -161,12 +178,36 @@ H.setHours(200.5)
 BaseLedgerLook.lookAround(playerObj)
 check("half an hour on it is", renders == before + 1 and kept.stations["50,51,0"].seenAt == 200.5)
 
+-- What the player changes is noted as left: an action ending, or the station's window closing.
+local queue = {}
+ISTimedActionQueue = { queues = { [playerObj] = queue } }
+before = renders
+H.setHours(200.52)
+queue.current = { Type = "TPSaltingTubAction" }
+BaseLedgerLook.actionWatch(playerObj)
+check("an action starting writes nothing", renders == before)
+queue.current = { Type = "ISWalkToTimedAction" }
+BaseLedgerLook.actionWatch(playerObj)
+check("one ending writes the station in sight at once, within the 10 minutes", renders == before + 1
+    and kept.stations["50,51,0"].seenAt == 200.52)
+queue.current = nil
+BaseLedgerLook.actionWatch(playerObj)
+check("a walk ending writes nothing", renders == before + 1)
+check("the look listens for info windows closing", #closeListeners == 1)
+closeListeners[1]({ station = tub, playerObj = playerObj })
+check("a station's window closing writes it", renders == before + 2)
+closeListeners[1]({ station = placed(squares["49,50"]), playerObj = playerObj })
+check("a window on no station (the ledger's own) writes nothing", renders == before + 2)
+ISTimedActionQueue = nil
+H.setHours(200.5)
+
 -- The loot window shows the crate: its food written, by its tile; a bag carried is no store.
 local pork = food("Salt Pork", 900)
 local frozen = food("Frozen Fish", 300)
 local lard = food("Lard", 2000)
 local spoiled = food("Potato", 80, { rotten = true })
 KeepingTooltip.forecasts[pork] = { place = "Cellar", stale = 20, rotten = 60 }
+KeepingTooltip.basement[pork] = { place = "Basement", stale = 30, rotten = 90 }
 KeepingTooltip.forecasts[frozen] = { place = "Freezer", stale = math.huge, rotten = math.huge }
 local crateItems = bag({ pork, food("Salt Pork", 900), frozen, lard, spoiled, { getFluidContainer = function() return nil end } })
 KeepingTooltip.forecasts[crateItems.items[2]] = { place = "Cellar", stale = 10, rotten = 50 }
@@ -181,6 +222,8 @@ for _, row in ipairs(store.foods) do byName[row.name] = row end
 check("looked in now", store.lookedIn and store.seenAt == 200.5)
 check("two Salt Pork as one row: the count, kcal and the soonest", byName["Salt Pork"].count == 2 and byName["Salt Pork"].kcal == 1800
     and near(byName["Salt Pork"].staleAt, 200.5 + 240))
+check("the storage forecast: the keeper's days in a basement, vanilla's clock none", near(byName["Salt Pork"].basementStaleDays, 30)
+    and near(byName["Salt Pork"].basementRottenDays, 90) and byName["Lard"].basementRottenDays == nil)
 check("frozen: not ageing, no times", byName["Frozen Fish"].notAgeing and byName["Frozen Fish"].staleAt == nil
     and byName["Frozen Fish"].place == "Freezer")
 check("a fat that never spoils", byName["Lard"].keepsForever)

@@ -104,10 +104,20 @@ function InfoWindow.open(class, playerObj, station)
     current:addToUIManager()
 end
 
+-- Functions told when any info window closes (fn(window)): the Base Ledger notes the station as it was left.
+local closeListeners = {}
+function InfoWindow.onClose(fn)
+    table.insert(closeListeners, fn)
+end
+
 function InfoWindow:close()
     ISCollapsableWindow.close(self)
     self:removeFromUIManager()
     if current == self then current = nil end
+    for _, fn in ipairs(closeListeners) do
+        local ok, failure = pcall(fn, self)
+        if not ok then print("Info window: a close listener failed: " .. tostring(failure)) end
+    end
 end
 
 -- Fills the window's view; a window's own refresh replaces this. Run twice a second, not every frame.

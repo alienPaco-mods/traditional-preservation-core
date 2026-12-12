@@ -607,6 +607,10 @@ end
 check("keepDoorsFree: a list or a set, other sprites not asked", refused == 3 and #asked == 3)
 -- The Base Ledger's desk keeps out of a door's front too, both facings.
 local Tiles = require "TraditionalPreservationCore/Tiles"
+-- Its window's drawing needs the game's UI: stood in for, the desk's placing alone is checked here.
+package.loaded["TraditionalPreservationCore/InfoWindow"] = package.loaded["TraditionalPreservationCore/InfoWindow"]
+    or { derive = function() return {} end, BAND_AT_RISK = { {} }, BAND_WAITING = { {} }, BAND_WORKING = { {} }, BAND_IDLE = { {} } }
+package.loaded["TraditionalPreservationCore/StationReport"] = package.loaded["TraditionalPreservationCore/StationReport"] or {}
 require "TraditionalPreservationCore/BaseLedgerUI"
 refused = 0
 for _, name in ipairs(Tiles.LEDGERS) do

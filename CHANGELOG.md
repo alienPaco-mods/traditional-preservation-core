@@ -1,5 +1,31 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.125
+- **The Base Ledger's window** (ROADMAP section 12, step 4; mock `art/base_ledger_info_mock.png`): right-click the desk,
+  *Base Ledger*. A Ledger block (Place, Reach, Entries, Seen: how fresh the notes are), then two tabs. **Stations**:
+  Upcoming work (within 24 hours, within 7 days, later, from the bands' times; folds), then the stations by band, At
+  risk, Waiting, Working, Idle (one line until shown), each with its outline icon, room, when seen, its band said as
+  of now ("probably ready now" once its time ran out) and its first holding. **Larder**: the kcal noted by why they
+  keep (naturally frozen, powered freezer or fridge, never spoils, other) and the share that depends on cold; going
+  off within 48 hours; stale or rotten; containers not looked in; Keeping, soonest first and Not ageing where it is
+  as a table, where by the room alone (the hover names the container). Every section folds (*hide* / *show* at its header's right; Idle starts folded to one line of names). A row's hover gives where it is and when it was seen, a station's lines as of now, a food's days here,
+  at 1x and in a basement. The body scrolls past 80% of the screen. `BaseLedgerBook` (client, no drawing) reads the
+  notes as the window lists them; `BaseLedgerUI` draws them.
+- The window is 600 px wide (the mock's 480 was cramped); the Larder's times carry units: *31h* under two days, then
+  *13d*, *4m 2d*, *1y 3m 3d* (`BaseLedgerBook.daysText`).
+- The ledger notes a station as you left it, not as you found it (user, session 96: two cultures fed still read
+  hungry): when one of your actions ends (not a walk), the stations and floors within 3 tiles are written again at
+  once, whatever the 10-minute limit; and a station's Info window writes it on closing (`InfoWindow.onClose(fn)`).
+- The ledger's reach is **50 tiles** (was 30; an outdoor hearth was left out). Rooms in plain words (*Dining Room*:
+  `BaseLedgerBook.roomName`, a translation of its own or the map's name split, `IGUI_TraditionalPreservationCore_Room_*`);
+  containers named as the loot window names them (a player's Rename, else the type's title), a renamed one by its
+  name in the where column. A keeping time (`UI.keepTime`: an opened barrel's "keeps about 71 days") is no work:
+  left out of Upcoming work and "probably ready now", except in an At risk band.
+- `KeepingTooltip.forecastAt(item, place)`: a kept food's keeper forecast (or a fluid's) at another place, read-only;
+  the ledger notes each food's days in a basement with it.
+- `StationReport.linesOf` keeps the Station block's icon (`reportIcon`) and the holdings' lines, slots left out
+  (`reportHolds`); a station's sighting keeps the icon and its first holding as its note.
+
 ## 0.1.124
 - **The Base Ledger takes notes** (ROADMAP section 12, step 3): `BaseLedger` (shared) keeps the sightings in global
   ModData by tile, only within 30 tiles of a desk; `BaseLedgerLook` (client) writes them: each game minute within 3

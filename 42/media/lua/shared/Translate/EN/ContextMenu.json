@@ -56,5 +56,6 @@
   "ContextMenu_TraditionalPreservationCore_RackTakeOne": "Take Off",
   "ContextMenu_TraditionalPreservationCore_ListTakeOff": "Take Off",
   "ContextMenu_TraditionalPreservationCore_RackTakeAll": "Take Everything Off",
-  "ContextMenu_TraditionalPreservationCore_RackTakeAllCount": "Take All (%1)"
+  "ContextMenu_TraditionalPreservationCore_RackTakeAllCount": "Take All (%1)",
+  "ContextMenu_TraditionalPreservationCore_LedgerOpen": "Base Ledger"
 }

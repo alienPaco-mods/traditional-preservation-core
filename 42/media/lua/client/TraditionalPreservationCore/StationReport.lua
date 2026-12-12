@@ -107,15 +107,23 @@ local function recorder(class, playerObj, station, lines)
         if label ~= "IGUI_TraditionalPreservationCore_SectionStation" then add(plain(getText(label)) .. ":") end
         return y
     end
-    window.stationBlock = function(self, y, _, place, celsius, rows, note)
+    window.stationBlock = function(self, y, icon, place, celsius, rows, note)
+        if type(icon) == "string" then self.reportIcon = icon end
         local Weather = require "TraditionalPreservationCore/Weather"
         for _, row in ipairs(InfoWindow.stationRows(place, celsius, rows, Weather.weatherModData().seasonTemperature, note)) do
             add(plain(row.label) .. ": " .. plain(row.value))
         end
         return y
     end
-    window.holds = function(_, y, holdings)
-        for _, holding in ipairs(holdings or {}) do add(StationReport.INDENT .. holdingLine(holding)) end
+    window.holds = function(self, y, holdings)
+        for _, holding in ipairs(holdings or {}) do
+            local line = holdingLine(holding)
+            add(StationReport.INDENT .. line)
+            if holding.kind ~= "slot" then
+                self.reportHolds = self.reportHolds or {}
+                table.insert(self.reportHolds, line)
+            end
+        end
         return y
     end
     window.row = function(_, y, label, text) add(plain(getText(label)) .. ": " .. plain(text)) return y end
@@ -181,7 +189,8 @@ local function shownTimes(times, lines)
 end
 
 -- What class's window on station shows, as lines, and the window; one line saying why if it couldn't be read. The
--- window keeps its band as reportBand and the times its lines say as reportTimes ({ text, hours, formatter, key }).
+-- window keeps its band as reportBand, the times its lines say as reportTimes ({ text, hours, formatter, key }), its
+-- Station block's icon (a texture's name) as reportIcon and its holdings' lines, slots left out, as reportHolds.
 function StationReport.linesOf(class, playerObj, station)
     local lines, times = {}, {}
     local frame = ISCollapsableWindow.render

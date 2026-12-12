@@ -4,15 +4,20 @@
 -- it (StationReport), the food on the floor and the fluid in placed containers (an Amphora, a bucket) with how long
 -- each keeps there, and each container passed is listed as one to look in. A container's food is written down when
 -- the inventory windows show it (opened, or vanilla's loot reach beside it), and a station's when its right-click
--- menu opens (its Info window opens from there).
+-- menu opens (its Info window opens from there). What the player changes is noted as left, not as found (user,
+-- session 96: two cultures fed still read hungry): when one of their actions ends (a walk aside), the stations and
+-- floors in sight are written again at once, whatever RESIGHT_HOURS; and a station's Info window writes it on closing.
 local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
 local StationReport = require "TraditionalPreservationCore/StationReport"
+local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
 local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Container = require "TraditionalPreservationCore/Container"
 local Tiles = require "TraditionalPreservationCore/Tiles"
 
 local BaseLedgerLook = {}
+
+BaseLedgerLook.BASEMENT = "Basement"   -- the place the storage forecast reads (Weather.PLACES)
 
 local DESKS = {}
 for _, name in ipairs(Tiles.LEDGERS) do DESKS[name] = true end
@@ -42,7 +47,9 @@ end
 -- goes stale and rots where it is (KeepingTooltip.forecastOf: TP's keeping by place, a fluid's, else vanilla's clock),
 -- in world hours. A food that doesn't age where it is (frozen, a freezer) is notAgeing; one that never spoils
 -- (fats) keepsForever. baseStaleDays and baseRottenDays: its days left at its own script pace from its age, wherever
--- it is (as TPC.inventory's 1x), for the window's storage forecast.
+-- it is (as TPC.inventory's 1x), and basementStaleDays and basementRottenDays its keeper's days in a basement
+-- (KeepingTooltip.forecastAt; nil for food on vanilla's clock, which a basement doesn't slow), for the window's
+-- storage forecast.
 function BaseLedgerLook.foodsIn(items)
     local rows, order, hours = {}, {}, now()
     local rotSpeed = FluidAgeing.foodRotSpeed()
@@ -73,6 +80,15 @@ function BaseLedgerLook.foodsIn(items)
                 row.rottenAt = math.min(row.rottenAt or math.huge, hours + forecast.rotten * 24)
             end
         end
+        local basement = forecast and not forecast.staleNow and KeepingTooltip.forecastAt(item, BaseLedgerLook.BASEMENT) or nil
+        if basement and basement.rotten then
+            if basement.stale and basement.stale < math.huge then
+                row.basementStaleDays = math.min(row.basementStaleDays or math.huge, basement.stale)
+            end
+            if basement.rotten < math.huge then
+                row.basementRottenDays = math.min(row.basementRottenDays or math.huge, basement.rotten)
+            end
+        end
         if food and rotSpeed > 0 and not item:isRotten() then
             local age = item:getAge()
             if age < item:getOffAge() then
@@ -99,14 +115,28 @@ local function holderName(isoObject)
     return isoObject:getObjectName() or "Container"
 end
 
+-- A container's name as the loot window gives it: the name a player gave it (vanilla's Rename), else its type's title
+-- ("Crate", "Fridge"), else its object's. Returns the name and true when the player named it.
+function BaseLedgerLook.containerName(container, isoObject)
+    local custom = container and container.getCustomName and container:getCustomName()
+    if custom and custom ~= "" then return custom, true end
+    local title = container and container.getType and getTextOrNull("IGUI_ContainerTitle_" .. tostring(container:getType()))
+    if not title and container and container.getDisplayType then
+        title = getTextOrNull("IGUI_ContainerTitle_" .. tostring(container:getDisplayType()))
+    end
+    return title or holderName(isoObject), false
+end
+
 -- A station written down as its window shows it now.
 function BaseLedgerLook.seeStation(playerObj, station, class)
     local square = station:getSquare()
     if not square then return end
     local lines, window = StationReport.linesOf(class, playerObj, station)
+    local holds = window and window.reportHolds
     BaseLedger.seeStation(square:getX(), square:getY(), square:getZ(), {
-        title = window and window.title or class.Type, room = roomOf(square),
-        band = window and window.reportBand or nil, lines = lines, times = window and window.reportTimes or nil })
+        title = window and window.title or class.Type, room = roomOf(square), icon = window and window.reportIcon or nil,
+        band = window and window.reportBand or nil, lines = lines, times = window and window.reportTimes or nil,
+        note = holds and holds[1] or nil })
 end
 
 -- What stands on a square's floor: the food on it, and the fluid in a placed container (not a station's). One store,
@@ -142,8 +172,9 @@ local function placedOn(square)
     return foods
 end
 
--- The look round a player: desks, stations, what is placed and the containers passed.
-function BaseLedgerLook.lookAround(playerObj)
+-- The look round a player: desks, stations, what is placed and the containers passed. fresh: write the stations and
+-- floors in sight now, however lately they were (an action of the player's just ended).
+function BaseLedgerLook.lookAround(playerObj, fresh)
     local square = playerObj:getSquare()
     if not square then return end
     local cell, radius = getCell(), BaseLedger.SIGHT
@@ -181,12 +212,13 @@ function BaseLedgerLook.lookAround(playerObj)
             local tile = BaseLedger.tile(sx, sy, sz)
             if not stations[tile] then
                 stations[tile] = true
-                if BaseLedger.stationDue(sx, sy, sz) then BaseLedgerLook.seeStation(playerObj, station, class) end
+                if fresh or BaseLedger.stationDue(sx, sy, sz) then BaseLedgerLook.seeStation(playerObj, station, class) end
             end
         elseif not station and one.isoObject:getContainerCount() > 0 then
             local there = one.square
             stores[BaseLedger.tile(there:getX(), there:getY(), z)] = true
-            BaseLedger.findStore(there:getX(), there:getY(), z, holderName(one.isoObject), roomOf(there))
+            local name, named = BaseLedgerLook.containerName(one.isoObject.getContainer and one.isoObject:getContainer(), one.isoObject)
+            BaseLedger.findStore(there:getX(), there:getY(), z, name, roomOf(there), named)
         end
     end
     for _, there in ipairs(squares) do
@@ -194,7 +226,7 @@ function BaseLedgerLook.lookAround(playerObj)
         if foods then
             local tx, ty = there:getX(), there:getY()
             stores[BaseLedger.tile(tx, ty, z, BaseLedger.STORE_PLACED)] = true
-            if BaseLedger.storeDue(tx, ty, z, BaseLedger.STORE_PLACED) then
+            if fresh or BaseLedger.storeDue(tx, ty, z, BaseLedger.STORE_PLACED) then
                 BaseLedger.seeStore(tx, ty, z, BaseLedger.STORE_PLACED, { name = "Floor", room = roomOf(there), foods = foods })
             end
         end
@@ -223,7 +255,8 @@ function BaseLedgerLook.lookIn(containers)
             local tile = BaseLedger.tile(square:getX(), square:getY(), square:getZ())
             local seen = byTile[tile]
             if not seen then
-                seen = { square = square, name = holderName(holder), items = {} }
+                local name, named = BaseLedgerLook.containerName(container, holder)
+                seen = { square = square, name = name, named = named or nil, items = {} }
                 byTile[tile] = seen
                 table.insert(order, seen)
             end
@@ -233,7 +266,7 @@ function BaseLedgerLook.lookIn(containers)
     for _, seen in ipairs(order) do
         local square = seen.square
         BaseLedger.seeStore(square:getX(), square:getY(), square:getZ(), nil,
-            { name = seen.name, room = roomOf(square), foods = BaseLedgerLook.foodsIn(seen.items) })
+            { name = seen.name, named = seen.named, room = roomOf(square), foods = BaseLedgerLook.foodsIn(seen.items) })
     end
 end
 
@@ -261,6 +294,36 @@ local function onWorldMenu(playerIndex, _, worldobjects, test)
     end
 end
 
+-- An action of the player's ended: what it changed round them is written down at once. Walks change nothing.
+BaseLedgerLook.WALKS = { ISWalkToTimedAction = true, ISPathFindAction = true }
+local lastAction = false
+
+function BaseLedgerLook.actionWatch(playerObj)
+    local queues = ISTimedActionQueue and ISTimedActionQueue.queues
+    local queue = queues and queues[playerObj]
+    local current = queue and queue.current or false
+    if current == lastAction then return end
+    local ended = lastAction
+    lastAction = current
+    if not ended or BaseLedgerLook.WALKS[ended.Type] then return end
+    local ok, failure = pcall(BaseLedgerLook.lookAround, playerObj, true)
+    if not ok then print("Base Ledger: couldn't look round after an action: " .. tostring(failure)) end
+end
+
+local function onPlayerUpdate(playerObj)
+    if playerObj ~= getPlayer() or playerObj:isDead() then return end
+    BaseLedgerLook.actionWatch(playerObj)
+end
+
+-- A station's Info window closing: the station is written as the player left it.
+function BaseLedgerLook.windowClosed(window)
+    local station = window.station
+    local square = station and station:getSquare()
+    if not square or not BaseLedger.deskReaching(square:getX(), square:getY()) then return end
+    local found, class = StationReport.stationOf(station)
+    if found then BaseLedgerLook.seeStation(window.playerObj, found, class) end
+end
+
 local function everyMinute()
     local playerObj = getPlayer()
     if not playerObj or playerObj:isDead() then return end
@@ -272,6 +335,8 @@ if Events then
     Events.EveryOneMinute.Add(everyMinute)
     Events.OnRefreshInventoryWindowContainers.Add(onLootRefresh)
     Events.OnFillWorldObjectContextMenu.Add(onWorldMenu)
+    Events.OnPlayerUpdate.Add(onPlayerUpdate)
 end
+InfoWindow.onClose(BaseLedgerLook.windowClosed)
 
 return BaseLedgerLook

@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.128
+- **A Notepad builds the Base Ledger too**: the desk takes a Journal, a Notebook or a Notepad (user).
+
 ## 0.1.127
 - **The Base Ledger notes crops and animals** (ROADMAP section 12; mock `art/base_ledger_farm_mock.png`, go given
   session 96). Within about 10 tiles on your floor (`BaseLedger.FARM_SIGHT`), each crop plant and each animal is

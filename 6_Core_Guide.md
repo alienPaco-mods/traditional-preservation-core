@@ -58,7 +58,7 @@ Each mod works without the others. All of them need Core.
 | **Hanging Beam** | Carpentry 4 | 6 Planks, 6 Nails, 1 Large Hook; hammer kept | Fish & Meat |
 | **Gantry** | Carpentry 6 | 2 Logs, 2 Planks, 8 Nails, 2 Large Hooks; hammer kept | Fish & Meat |
 | **Drying Cloth** | None | A Sheet and 2 Stones, spread on a floor | Yeast's cakes, Dairy's kefir grains |
-| **Base Ledger** | Carpentry 1 | 4 Planks, 4 Nails, a Journal or Notebook, a pen or pencil; hammer and saw kept | Everyone: the base's stations and larder at a glance |
+| **Base Ledger** | Carpentry 1 | 4 Planks, 4 Nails, a Journal, Notebook or Notepad, a pen or pencil; hammer and saw kept | Everyone: the base's stations and larder at a glance |
 
 A station with nothing to hold from the mods you run can be built, but takes nothing.
 
@@ -169,7 +169,7 @@ A writing desk with the base's ledger open on it. It writes down what you see wi
 
 | The Base Ledger | |
 |---|---|
-| Build | Build menu, Furniture: Carpentry 1, 4 Planks, 4 Nails, a Journal or Notebook and a pen or pencil (both go into the desk) |
+| Build | Build menu, Furniture: Carpentry 1, 4 Planks, 4 Nails, a Journal, Notebook or Notepad and a pen or pencil (both go into the desk) |
 | A station is noted | When you pass within 3 tiles of it, open its menu, close its Info window, or finish anything you do by it |
 | Food is noted | When a container shows in your loot window, or when it lies on the floor near you; an Amphora's milk the same |
 | Open it | Right-click the desk: **Base Ledger** |

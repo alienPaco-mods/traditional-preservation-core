@@ -4,7 +4,8 @@ module TraditionalPreservationCore
     {
         /* The Base Ledger (ROADMAP section 12; mock WIP/TPCore/art/base_ledger_mock.png): a plank writing desk with a
            ledger open on it. Its window lists every TP station and the stored food and fluids within 30 tiles, as the
-           player last saw them. A convenience: it gates nothing. The Journal or Notebook and the pen go into the desk. */
+           player last saw them. A convenience: it gates nothing. The Journal, Notebook or Notepad and the pen go into the
+           desk. */
         component UiConfig
         {
             xuiSkin = default,
@@ -45,7 +46,7 @@ module TraditionalPreservationCore
                 item 1 tags[base:saw;base:smallsaw;base:crudesaw] mode:keep flags[MayDegradeLight],
                 item 4 [Base.Plank],
                 item 4 [Base.Nails],
-                item 1 [Base.Journal;Base.Notebook],
+                item 1 [Base.Journal;Base.Notebook;Base.Notepad],
                 item 1 [Base.Pen;Base.BluePen;Base.RedPen;Base.GreenPen;Base.PenFancy;Base.PenMultiColor;Base.PenSpiffo;Base.Pencil;Base.PencilSpiffo],
             }
         }

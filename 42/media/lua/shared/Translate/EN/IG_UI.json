@@ -503,5 +503,13 @@
   "IGUI_TraditionalPreservationCore_LedgerRowUdder": "Udder",
   "IGUI_TraditionalPreservationCore_LedgerRowCare": "Care",
   "IGUI_TraditionalPreservationCore_LedgerAllWell": "all fed, watered and healthy",
-  "IGUI_TraditionalPreservationCore_LedgerAnimalsNote": "What animal info showed you: hunger, thirst, health and udders always, pregnancy from Animal Care 3 (the month it is about due), the finer words from 5. Noted within about 10 tiles of the pen; each animal by itself, so one moved goes with it."
+  "IGUI_TraditionalPreservationCore_LedgerAnimalsNote": "What animal info showed you: hunger, thirst, health and udders always, pregnancy from Animal Care 3 (the month it is about due), the finer words from 5. Noted within about 10 tiles of the pen; each animal by itself, so one moved goes with it.",
+  "IGUI_TraditionalPreservationCore_LimeNotClean": "Clean water only: nothing else in it.",
+  "IGUI_TraditionalPreservationCore_LimeNoWater": "Put some clean water in it first.",
+  "IGUI_TraditionalPreservationCore_LimeNoLime": "%1 Slaked Lime for its %2 L of water (2 L each); you carry %3.",
+  "IGUI_TraditionalPreservationCore_LimeNoSediment": "No lime settled in it.",
+  "IGUI_TraditionalPreservationCore_LimeHelp": "Stirs %1 Slaked Lime into its %2 L of water: Milk of Lime. Left still for a day it settles to clear Limewater, and the lime stays to make more.",
+  "IGUI_TraditionalPreservationCore_LimeStirUpHelp": "Stirs up the lime settled in it: the water turns to Milk of Lime again, to settle in a day. %1 more times after this one.",
+  "IGUI_TraditionalPreservationCore_LimeSettles": "Settling: clear in %1",
+  "IGUI_TraditionalPreservationCore_LimeSettled": "Settled: clear limewater over its lime"
 }

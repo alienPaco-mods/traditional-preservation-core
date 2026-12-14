@@ -1,5 +1,14 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.132
+- **Lime** (user; WIP design section 1, decisions B1 C1 D1): Slake Quicklime (vanilla Quicklime + 0.1 L water: Slaked
+  Lime 0.4); Stir In Slaked Lime turns all of a container's clean water into Milk of Lime (a lime each 2 L), which
+  settles in 24 hours to Limewater (a fluid kind on its own ledger; frost stops it); Stir Up the Lime makes Milk of
+  Lime again twice from the lime left in the container. New fluids Milk of Lime, Limewater, Limewater (Flat) (not
+  reached yet). `Lime.lua`, `LimeUI.lua`, `TPStirInLime`, `LimeWorld.lua`.
+- **Add to for bags of food that never spoil** (user): Pasta, Flour, Brown Sugar, and any a mod adds (`BulkBags.add`):
+  same type into same type up to a full bag, every food value vanilla scales with a use moved by the same share.
+
 ## 0.1.131
 - **The Drying Cloth's hover says how a wet lot keeps on the cloth** (user: a Glue Jelly read "rotten in about 3 days"
   while it had 7 days to dry). A kind may give `keepsFor(lot, hoursToDry)`; its wet lots' hover then reads *On the

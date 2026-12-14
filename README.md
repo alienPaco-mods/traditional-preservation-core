@@ -227,6 +227,28 @@ Evaporated Salt, so nothing is gained or lost either way. Tainted water and anyt
 is clean. Strength reads as Salt names it, by litres of Brine in 10 L: under 5 weak, 5 to 7 brine, 8 or 9 strong, 10
 saturated.
 
+## Lime: Slake Quicklime, Milk of Lime, Limewater
+
+Lime starts from vanilla's **Quicklime** (the kiln's: 2 Limestone make 2 Quicklime); vanilla's kiln and plaster are left
+as they are. **Slake Quicklime** (hand craft): a Quicklime and 0.1 L of water from any container (kept) give **Slaked
+Lime** (0.4: the real mass gain of quicklime to slaked lime, rounded). Right-click a container holding only clean water,
+its submenu: **Stir In Slaked Lime** turns all its water into **Milk of Lime**, a Slaked Lime for each 2 L (a 10 L
+bucket takes 5; with fewer it says how many). Left still, Milk of Lime **settles in 24 hours** to clear **Limewater**
+over its lime (TP Core's fluid ageing, by the place's air: any warmth above freezing, stopped frozen; its tooltip says
+how long). The lime stays in the container: pour the limewater off, fill it with clean water and **Stir Up the Lime**
+makes Milk of Lime again, **twice** (three draws from one lot of lime). Limewater doesn't go flat yet. Core holds it so
+a mod can use lime without Salt & Lime, as Brine (`Lime.lua`, `LimeUI.lua`, `TPStirInLime`). The Slaked Lime icon is
+vanilla Quicklime's for now.
+
+## Add to: bags of food that never spoil
+
+Vanilla's **Add to** tips one part-used drainable (thread, tape) into another; food has none. TP Core adds it for bags of
+food that never spoil: right-click a part bag, **Add to**, a row for each other bag of the same type you carry that isn't
+full (*Pasta (50% full)*). It tips in as much as fits; every food value moves by the same share vanilla takes with a
+use, and the weight follows, so nothing is gained or lost. A bag tipped empty leaves what vanilla leaves it as (a Bag of
+Salt its Paper Bag). Listed: vanilla **Pasta**, **Flour** and **Brown Sugar**; Salt & Lime adds its **Bag of Salt**
+(`BulkBags.lua`, `BulkBags.add`, `TPAddToBag`).
+
 ## Fluids that go off
 
 Vanilla fluids never age. A mod can register a kind of fluid that does (`FluidAgeing.register`; Dairy's milk). The core then keeps an age on whatever holds it, by the place it was last seen in: a powered fridge counts as 4 C, a powered freezer stops it. Pouring hands the age on (the older wins), and fluid in the Forged Cauldron ages there and is scalded once the cauldron has steamed for the kind's hold (`scaldHold`; Dairy's milk: 20 minutes in all, counted by `CauldronFluid.heldHours`), as is fluid in a pot held that long on a stove or fire. With no such mod on, nothing ages.

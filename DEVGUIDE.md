@@ -288,6 +288,9 @@ local Weather = require "TraditionalPreservationCore/Weather"
      series' one pouring speed. Every `getDuration` goes through one of them.
    - `Container.fluidIn(fluidContainer)`: the one fluid a container holds, or nil for none or a mixture.
    - `Container.fluidColour(name)`: a fluid's own colour { r, g, b } from its script, for a tank in an Info window.
+   - `BulkBags.add(fullType)`: a bag of food that never spoils joins Add to (Core lists vanilla Pasta, Flour, Brown Sugar).
+   - `Lime`: Slaked Lime, Milk of Lime settling to Limewater (`Lime.FLUID_KIND`), `Lime.waterOnly`, `Lime.stirIn`,
+     `Lime.stirUp`; a mod reads the fluids by name (`Lime.MILK`, `Lime.LIMEWATER`).
    - `Container.giveBackWhenUsedUp(fullType)`: a drainable of that type whose container was noted (`Container.note`
      on the recipe that filled it) gives the container back empty once a hand craft uses it up (Fish & Meat's Glue in
      its bottle). Never-noted ones (loot) give nothing.

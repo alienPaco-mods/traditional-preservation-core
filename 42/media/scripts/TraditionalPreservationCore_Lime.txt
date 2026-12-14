@@ -1,0 +1,39 @@
+module TraditionalPreservationCore
+{
+    imports
+    {
+        Base,
+    }
+
+    /* Slaked lime (TraditionalPreservationCore/Lime.lua): vanilla Quicklime slaked with a little water, the 1.32 mass
+       gain of CaO to Ca(OH)2 rounded (0.3 to 0.4). Stirred into clean water it is Milk of Lime, which settles to clear
+       Limewater. Core's, so a mod uses lime without Salt & Lime (as Brine). The icon is vanilla's Quicklime until its
+       own is drawn. */
+    item SlakedLime
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.4,
+        Icon = Quicklime,
+        WorldStaticModel = Quicklime,
+        Tooltip = Tooltip_TraditionalPreservationCore_SlakedLime,
+    }
+
+    craftRecipe SlakeQuicklime
+    {
+        timedAction = Making,
+        time = 60,
+        Tags = InHandCraft;CanBeDoneFromFloor,
+        category = Masonry,
+        inputs
+        {
+            item 1 [Base.Quicklime],
+            item 1 [*],
+            -fluid 0.1 [Water],
+        }
+        outputs
+        {
+            item 1 TraditionalPreservationCore.SlakedLime,
+        }
+    }
+}

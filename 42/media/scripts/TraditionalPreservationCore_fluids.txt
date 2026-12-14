@@ -19,4 +19,35 @@ module Base
             UnhappyChange = 20.0,
         }
     }
+
+    /* Lime (TraditionalPreservationCore/Lime.lua): Milk of Lime, slaked lime stirred into water, settles in 24 hours to
+       Limewater, the clear liquid over its lime (FluidAgeing). Flat Limewater is the kind's end, which it never
+       reaches yet. Caustic: not for drinking. */
+    fluid MilkOfLime
+    {
+        ColorReference = White,
+        DisplayName = Fluid_Name_MilkOfLime,
+        Categories
+        {
+            Hazardous,
+        }
+    }
+    fluid Limewater
+    {
+        ColorReference = AliceBlue,
+        DisplayName = Fluid_Name_Limewater,
+        Categories
+        {
+            Hazardous,
+        }
+    }
+    fluid FlatLimewater
+    {
+        ColorReference = GhostWhite,
+        DisplayName = Fluid_Name_FlatLimewater,
+        Categories
+        {
+            Hazardous,
+        }
+    }
 }

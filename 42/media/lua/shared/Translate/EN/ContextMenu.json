@@ -57,5 +57,9 @@
   "ContextMenu_TraditionalPreservationCore_ListTakeOff": "Take Off",
   "ContextMenu_TraditionalPreservationCore_RackTakeAll": "Take Everything Off",
   "ContextMenu_TraditionalPreservationCore_RackTakeAllCount": "Take All (%1)",
-  "ContextMenu_TraditionalPreservationCore_LedgerOpen": "Base Ledger"
+  "ContextMenu_TraditionalPreservationCore_LedgerOpen": "Base Ledger",
+  "ContextMenu_TraditionalPreservationCore_AddToBag": "Add to",
+  "ContextMenu_TraditionalPreservationCore_AddToBagRow": "%1 (%2 full)",
+  "ContextMenu_TraditionalPreservationCore_StirInLime": "Stir In Slaked Lime",
+  "ContextMenu_TraditionalPreservationCore_StirUpLime": "Stir Up the Lime"
 }

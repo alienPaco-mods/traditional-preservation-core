@@ -139,7 +139,7 @@ What hangs in it and how long, each mod's guide says.
 | | Holds | Notes |
 |---|---|---|
 | **Salting Tub** | What a mod cures in it | Packed in salt under a plank and a flat stone |
-| **Brine Barrel** | About 50 L, **one kind to a barrel** | Kraut or cheese, never both. Its time goes by its place |
+| **Brine Barrel** | About 50 L, **one kind to a barrel** | Kraut, cheese, limed or salted eggs: one at a time. Its time goes by its place |
 | **Drying Frame** | 20 kg, 200 pieces, none over 2.5 kg | |
 | **Hanging Beam** | 60 kg, 48 pieces, none over 5 kg | |
 | **Gantry** | 100 kg, 12 pieces, none over 15 kg | |

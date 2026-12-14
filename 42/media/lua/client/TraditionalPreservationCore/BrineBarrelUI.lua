@@ -7,7 +7,9 @@
 -- two kinds are registered is no kind's: Core's words, and every kind's pack, starter and brine rows. A kind with
 -- poured brine (Dairy's cheese) takes Brine and clean water on its tank while packing, the tank saying its strength in
 -- the kind's words; a kind with no starter has no starter slot, row or button. A put-in kind (Dairy's limed eggs) has
--- no pack rows or seal: its liquid poured in, its pieces go in by the Put Back rows in its own words.
+-- no pack rows or seal: its liquid poured in, its pieces go in by the Put Back rows in its own words. A kind of plain
+-- brine (Dairy's salted eggs) takes Brine and water of its strength on its tank and has Stir In Salt; a kind may give its
+-- own take rows (takeRows: Take Ready, Take All) and a piece list under its buttons (pieceRows).
 require "TimedActions/TPBrineBarrel"
 local BrineBarrel = require "TraditionalPreservationCore/BrineBarrel"
 local UI = require "TraditionalPreservationCore/UI"
@@ -53,7 +55,7 @@ local CORE_WORDS = {
     pourMix = MENU .. "BarrelPourMix", mixHelp = KEY .. "BarrelMixHelp", dropMix = KEY .. "BarrelDropMix",
     brineNeeds = KEY .. "BarrelBrineNeeds", brineDragOn = KEY .. "BarrelBrineDragOn", unsealLid = MENU .. "BarrelUnsealLid",
     cover = MENU .. "BarrelCover", uncover = MENU .. "BarrelUncover", coverHelp = KEY .. "BarrelCoverHelp",
-    uncoverHelp = KEY .. "BarrelUncoverHelp",
+    uncoverHelp = KEY .. "BarrelUncoverHelp", stirSalt = MENU .. "BarrelStirSalt", stirSaltHelp = KEY .. "BarrelStirSaltHelp",
     refusal = function(refusal, barrel)
         local kind = BrineBarrel.batchKind(barrel)
         return say(KEY .. "Barrel" .. refusal, kind and kind.least or 0, kind and BrineBarrel.saltNeeded(barrel) or 0)
@@ -63,7 +65,8 @@ local CORE_WORDS = {
 local WORDS = CORE_WORDS
 local KIND_WORDS = {}
 -- Refusals only Core words: a kind's own refusal text never had them.
-local CORE_REFUSALS = { OtherKind = true, NoStarter = true, NotPoured = true, CoverOn = true, NoBoard = true }
+local CORE_REFUSALS = { OtherKind = true, NoStarter = true, NotPoured = true, CoverOn = true, NoBoard = true, Saturated = true,
+    SaltToStir = true }
 
 -- A kind's words for its barrels (a table of the WORDS above it gives, Core's for the rest). kindId nil: for every
 -- kind (as before kinds had their own).
@@ -87,7 +90,10 @@ end
 -- contents(barrel) (the status row's text past "nothing" and brine only), stageText(barrel) (optional), band(barrel,
 -- status), rows(status) (the Station block's), holding(barrel, drop) (its cells), judgeDrop(barrel, items) (a drag
 -- that packs), judgePutBack(barrel, items) (a drag that puts back), bar(barrel, status) (the Working bar's word, text
--- and whether it is slow), brineColour, mouldyColour }. The starter's help reads the shared kind's starterBonus() (how
+-- and whether it is slow), brineColour, mouldyColour }. Optional: takeRows(barrel) (the take rows in place of one a
+-- product: { title (finished text), which, left, icon }), pieceRows(barrel, status, take) (a piece list under the
+-- buttons: PieceList's rows, take(which, count) queues a take; with pieceSection (a key) and pieceLabel(barrel) (its
+-- header's finished text)). The starter's help reads the shared kind's starterBonus() (how
 -- much faster a batch with one works), when it has one.
 local KIND_UI = {}
 function BrineBarrelUI.kind(id, ui)
@@ -200,7 +206,35 @@ local function addCompressMenu(menu, playerObj, station, barrel)
 end
 
 -- One row a product still in the barrel: All (what is left) and One; in red while the plank and stone are on.
+local function takeRowsOf(barrel, ui, kind)
+    if ui.takeRows then return ui.takeRows(barrel) end
+    local rows = {}
+    for _, product in ipairs(ui.products()) do
+        table.insert(rows, { title = getItemNameFromFullType(product.fullType), which = product.which, icon = product.icon,
+            left = kind.portionsLeft(barrel, product.which), product = true })
+    end
+    return rows
+end
+
 local function addTakeMenu(menu, playerObj, station, barrel, ui, kind)
+    if ui.takeRows then
+        for _, row in ipairs(ui.takeRows(barrel)) do
+            if row.left > 0 then
+                local option = menu:addOption(row.title)
+                option.iconTexture = getTexture(row.icon)
+                if BrineBarrel.shut(barrel) then return refuse(option, refusalText(BrineBarrel.shutBy(barrel), barrel)) end
+                local sub = menu:getNew(menu)
+                menu:addSubMenu(option, sub)
+                if row.left > 1 then
+                    local all = {}
+                    for i = 1, row.left do all[i] = false end
+                    sub:addOption(say(WORDS.all, row.left), playerObj, queue, station, "take", all, false, row.which)
+                end
+                sub:addOption(getText(WORDS.one), playerObj, queue, station, "take", { false }, false, row.which)
+            end
+        end
+        return
+    end
     for _, product in ipairs(ui.products()) do
         local left = kind.portionsLeft(barrel, product.which)
         if left > 0 then
@@ -222,8 +256,8 @@ end
 -- The brine (user, 2026-11-27, art/kraut_brine_mock.png). Containers in reach holding at least litres of the kind's
 -- brine, and ones with room for litres of fluid (empty, or holding only it).
 local function brineHolders(playerObj, litres, kind)
-    local fluid = (kind or BrineBarrel.kinds()[1]).brine.fluid
-    return findItems(playerObj, function(item) return BrineBarrel.onlyFluid(item, fluid) >= litres - 1e-6 end)
+    kind = kind or BrineBarrel.kinds()[1]
+    return findItems(playerObj, function(item) return BrineBarrel.pourable(item, kind) >= litres - 1e-6 end)
 end
 local function roomHolders(playerObj, fluid, litres)
     return findItems(playerObj, function(item) return BrineBarrel.roomFor(item, fluid) >= litres - 1e-6 end)
@@ -291,10 +325,21 @@ local function addPourMenu(menu, playerObj, station, barrel, kind)
     menu:addSubMenu(option, sub)
     for _, item in ipairs(holders) do
         local row = sub:addOption(say(WORDS.pourFrom, item:getDisplayName(),
-            litresText(BrineBarrel.onlyFluid(item, kind.brine.fluid))), playerObj, queue, station, "pour", { item }, false, kind.id)
+            litresText((BrineBarrel.pourable(item, kind)))), playerObj, queue, station, "pour", { item }, false, kind.id)
         row.itemForTexture = item
     end
     tooltipFor(option, getText(WORDS.pourHelp))
+end
+
+-- Stir In Salt (a kind of plain brine): carried salt into the barrel's brine, up to saturated; in red with the reason.
+local function addSaltMenu(menu, playerObj, station, barrel, kind)
+    if not kind.brine.plain or BrineBarrel.saltRefusal(barrel) == "NoBrine" then return end
+    local uses = Uses.count(playerObj, ItemTag.SALT)
+    local option = menu:addOption(say(WORDS.stirSalt, BrineBarrel.saltRoom(barrel)), playerObj, queue, station, "salt", nil)
+    option.iconTexture = getTexture("Item_Salt")
+    local refusal = BrineBarrel.saltRefusal(barrel, uses)
+    if refusal then return refuse(option, refusalText(refusal, barrel)) end
+    tooltipFor(option, getText(WORDS.stirSaltHelp))
 end
 
 -- Containers in reach holding Brine and clean water and nothing else (some of either), or the kind's own old brine.
@@ -342,6 +387,7 @@ local function addPutBackMenu(menu, playerObj, station, barrel, ui, kind)
             local option = menu:addOption(say(WORDS.putBack, getItemNameFromFullType(product.fullType)))
             option.iconTexture = getTexture(product.icon)
             local refusal = BrineBarrel.putBackRefusal(barrel, #pieces > 0)
+                or (kind.putBackRefusal and pieces[1] and kind.putBackRefusal(barrel, pieces[1])) or nil
             if refusal then
                 refuse(option, refusalText(refusal, barrel))
             else
@@ -483,6 +529,7 @@ local function addBarrelMenu(context, playerObj, station)
         addDrawMenu(menu, playerObj, station, barrel, kind)
         -- A put-in kind: more of its liquid over what is in it.
         if BrineBarrel.topsUpBrine(barrel, kind) then addPourMenu(menu, playerObj, station, barrel, kind) end
+        addSaltMenu(menu, playerObj, station, barrel, kind)
         -- A top-up kind: more pieces onto the ready ones, brine over them, Salt and Seal again.
         if BrineBarrel.topUp(barrel, kind) then
             addPackMenu(menu, playerObj, station, barrel, ui)
@@ -496,6 +543,7 @@ local function addBarrelMenu(context, playerObj, station)
     elseif stage == BrineBarrel.BRINE then
         addPutBackMenu(menu, playerObj, station, barrel, ui, kind)
         addPourMenu(menu, playerObj, station, barrel, kind)
+        addSaltMenu(menu, playerObj, station, barrel, kind)
         addDrainMenu(menu, playerObj, station, barrel)
     elseif stage == BrineBarrel.SPOILED then
         menu:addOption(getText(WORDS.empty), playerObj, queue, station, "empty", nil)
@@ -556,9 +604,9 @@ function BrineBarrelUI.brineHolding(barrel, drop)
         if ui and ui.strength then holding.under, holding.underColour = ui.strength(barrel) end
     elseif stage == BrineBarrel.READY then
         holding.state = say(WORDS.brineCovers, BrineBarrel.occupied(barrel, kind))
-        if kind.brine.poured and ui and ui.strength then holding.under, holding.underColour = ui.strength(barrel) end
+        if (kind.brine.poured or kind.brine.plain) and ui and ui.strength then holding.under, holding.underColour = ui.strength(barrel) end
     elseif stage == BrineBarrel.BRINE then
-        if kind.brine.poured and ui and ui.strength and not barrel.brineSpoiled then holding.under, holding.underColour = ui.strength(barrel) end
+        if (kind.brine.poured or kind.brine.plain) and ui and ui.strength and not barrel.brineSpoiled then holding.under, holding.underColour = ui.strength(barrel) end
         holding.state = barrel.brineSpoiled and getText(WORDS.brineMouldy)
             or say(WORDS.brineRoomFor, math.min(math.floor(brine / kind.brine.perPiece + 1e-6), kind.capacity))
     end
@@ -624,7 +672,7 @@ local function judgePour(barrel, items, kind)
     local room = brine.max - BrineBarrel.brineOf(barrel)
     local take, litres = {}, 0
     for _, item in ipairs(items) do
-        local held = BrineBarrel.onlyFluid(item, brine.fluid)
+        local held = BrineBarrel.pourable(item, kind)
         if held > 0 and litres < room - 1e-6 then
             table.insert(take, item)
             litres = litres + held
@@ -701,10 +749,10 @@ function BrineBarrelUI.buttons(barrel, kit, act)
         table.insert(buttons, { title = say(WORDS.buttonUnpack, kind.packed(barrel)), icon = RETURNED_ICON, enabled = true,
             tooltip = getText(WORDS.unpackHelp), onClick = function() act("unpack") end })
     elseif stage == BrineBarrel.READY then
-        for _, product in ipairs(ui and ui.products() or {}) do
-            local left = kind.portionsLeft(barrel, product.which)
+        for _, row in ipairs(ui and takeRowsOf(barrel, ui, kind) or {}) do
+            local left = row.left
             if left > 0 then
-                local icon, which = product.icon, product.which
+                local icon, which = row.icon, row.which
                 local all = {}
                 for i = 1, left do all[i] = false end
                 local rows = { { title = getText(WORDS.one), icon = icon, enabled = true, onClick = function() act("take", { false }, which) end } }
@@ -712,7 +760,8 @@ function BrineBarrelUI.buttons(barrel, kit, act)
                     table.insert(rows, { title = say(WORDS.all, left), icon = icon, enabled = true, onClick = function() act("take", all, which) end })
                 end
                 local shut = BrineBarrel.shutBy(barrel)
-                table.insert(buttons, { title = say(WORDS.buttonTake, getItemNameFromFullType(product.fullType), left), icon = icon,
+                local title = row.product and say(WORDS.buttonTake, row.title, left) or row.title
+                table.insert(buttons, { title = title, icon = icon,
                     enabled = not shut, tooltip = shut and refusalText(shut, barrel) or nil, menu = not shut and rows or nil })
             end
         end
@@ -729,7 +778,14 @@ function BrineBarrelUI.buttons(barrel, kit, act)
             table.insert(buttons, { title = say(WORDS.drawStarter, kind.brine.starter), icon = BRINE_ICON, enabled = refusal == nil,
                 tooltip = refusal and refusalText(refusal, barrel) or getText(WORDS.drawHelp), onClick = function() act("draw") end })
         end
-    elseif stage == BrineBarrel.BRINE then
+    end
+    -- A kind of plain brine: Stir In Salt (greyed with the reason) while it holds brine.
+    if kind.brine.plain and BrineBarrel.saltRefusal(barrel) ~= "NoBrine" then
+        local refusal = BrineBarrel.saltRefusal(barrel, kit.salt or 0)
+        table.insert(buttons, { title = say(WORDS.stirSalt, BrineBarrel.saltRoom(barrel)), icon = "Item_Salt", enabled = refusal == nil,
+            tooltip = refusal and refusalText(refusal, barrel) or getText(WORDS.stirSaltHelp), onClick = function() act("salt") end })
+    end
+    if stage == BrineBarrel.BRINE then
         local refusal = BrineBarrel.shutBy(barrel) or (kit.drainRoom == false and "NoContainer") or nil
         table.insert(buttons, { title = say(WORDS.drainBrine, litresText(barrel.brine)), icon = BRINE_ICON, enabled = refusal == nil,
             tooltip = refusal and refusalText(refusal, barrel) or getText(WORDS.drainHelp), onClick = function() act("drain") end })
@@ -850,10 +906,22 @@ function BarrelWindow:refresh()
     elseif stage == BrineBarrel.BRINE then
         kit.drainRoom = drainHolders(self.playerObj, barrel)[1] ~= nil
     end
+    if kind and kind.brine.plain then kit.salt = Uses.count(self.playerObj, ItemTag.SALT) end
     if kind and kind.cover then
         kit.plank = findItems(self.playerObj, function(item) return item:getFullType() == BrineBarrel.BOARD end)[1] ~= nil
     end
     self.barrelView = { barrel = barrel, status = statusOf(self.station, barrel), kit = kit }
+    -- A kind's piece list (salted eggs' batches), made anew each refresh.
+    local ui = kind and KIND_UI[kind.id]
+    if ui and ui.pieceRows and stage == BrineBarrel.READY then
+        local playerObj, station = self.playerObj, self.station
+        speakFor(barrel)
+        self.barrelView.pieceRows = ui.pieceRows(barrel, self.barrelView.status, function(which, count)
+            local all = {}
+            for i = 1, count do all[i] = false end
+            queue(playerObj, station, "take", all, false, which)
+        end)
+    end
     self.drop = self.drop or barrelDrop(self)
     self.starter = self.starter or starterActions(self)
     self.brineDrop = self.brineDrop or brineDrop(self)
@@ -904,6 +972,11 @@ function BarrelWindow:render()
     speakFor(barrel)
     y = self:holds(y, holds, getText(WORDS.lore))
     y = self:barrelButtons(y)
+    if self.barrelView.pieceRows then
+        y = self:pieceListBlock(y, ui.pieceSection, ui.pieceLabel(barrel), self.barrelView.pieceRows)
+    elseif self.pieceListUI then
+        require("TraditionalPreservationCore/PieceList").show(self, false)
+    end
     local notes = {}
     if status.stage == BrineBarrel.FERMENTING then
         local label, barText, slow

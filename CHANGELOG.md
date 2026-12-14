@@ -1,5 +1,18 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.136
+- **Plain brine in the Brine Barrel** (for Dairy's salted eggs; user, 2026-12-14): a kind with `brine.plain` holds
+  Core's Brine at a strength (`brineSalt`), never ageing (no fluidAge); `BrineBarrel.pourable` takes Brine and water
+  of at least `brine.least` in 10 (`pourPlain`), and it drains as Brine and water at its strength (`drainsPlain`).
+- **Stir In Salt on the barrel** (user, 2026-12-14): a barrel of plain brine takes carried salt, 5 uses a litre of its
+  water, up to saturated (`saltRoom`, `saltRefusal`, `stirInSalt`; action mode `salt`; menu row and window button
+  with the uses that saturate it).
+- **A kind's own take rows and piece list** in the barrel window (`takeRows`, `pieceRows`: Dairy's Take Ready / Take
+  All and its batches, a row's own Take on right-click), and `putBackRefusal(barrel, item)` for a piece the kind
+  turns away now.
+- **Fixed** (user: fix it): brine drained in part kept all its salt in the barrel, so what was left read stronger
+  (Dairy's cheese brine); `drainBrine` now takes the salt out in the share drained (test_brine_barrel).
+
 ## 0.1.135
 - **Cover the Brine Barrel with a Plank** (user, 2026-12-14): a kind with `cover` (Dairy's eggs) takes a carried
   plank laid on its barrel at any time and gives it back (Cover with a Plank, Uncover, menu and window buttons).

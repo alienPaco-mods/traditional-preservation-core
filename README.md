@@ -135,6 +135,14 @@ until they are covered, and Unpack gives the brine back into carried containers.
 brine back too (Dairy's Brine (Cheese)), at the strength noted when it was drained. A barrel from before the kind was
 recorded is the kraut's.
 
+**Plain brine and Stir In Salt.** A kind of plain brine (Dairy's salted eggs) holds TP Core's Brine at a strength and no
+fluid of its own: it never ages, Pour In Brine takes Brine and water at least as strong as the kind asks (weaker
+refused), and it drains as Brine and water at its strength. **Stir In Salt** (menu and window, on a barrel holding its
+brine, not while covered) stirs the salt you carry into it, 5 uses a litre of its water as Stir In Salt on a container,
+up to saturated; the row says how many uses would saturate it. Brine of a strength drained in part keeps its strength
+in what is left. A kind may also list its pieces in the window (Dairy's salted egg batches: a row each, right-click for
+its own Take) and give its own take rows (Take Ready, Take All).
+
 ## The racks: Drying Frame, Hanging Beam, Gantry
 
 Three racks for hanging things to dry a piece at a time, each piece on its own clock (Build menu, Furniture): the

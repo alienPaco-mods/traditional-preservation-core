@@ -63,5 +63,6 @@
   "ContextMenu_TraditionalPreservationCore_StirInLime": "Stir In Slaked Lime",
   "ContextMenu_TraditionalPreservationCore_StirUpLime": "Stir Up the Lime",
   "ContextMenu_TraditionalPreservationCore_BarrelCover": "Cover with a Plank",
-  "ContextMenu_TraditionalPreservationCore_BarrelUncover": "Uncover"
+  "ContextMenu_TraditionalPreservationCore_BarrelUncover": "Uncover",
+  "ContextMenu_TraditionalPreservationCore_BarrelStirSalt": "Stir In Salt (%1 uses to saturate)"
 }

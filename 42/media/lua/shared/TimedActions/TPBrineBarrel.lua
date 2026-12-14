@@ -7,6 +7,8 @@
 -- pours item's brine into an empty barrel or one of brine, and "putback" puts a piece taken out (item) back under the
 -- brine. A kind with poured brine (Dairy's cheese): "mix" pours item's Brine and clean water over a packing barrel;
 -- Unpack gives that back too. "cover" lays a carried plank on a barrel of a kind with cover, "uncover" gives it back.
+-- A kind of plain brine (Dairy's salted eggs): "pour" takes Brine and water at least its least strength, and "salt"
+-- stirs carried salt into the barrel's brine, up to saturated.
 -- which names the kind for "starter", "pour" and "mix" on a barrel no kind has claimed.
 require "TimedActions/ISBaseTimedAction"
 
@@ -18,7 +20,7 @@ local Uses = require "TraditionalPreservationCore/Uses"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Brine = require "TraditionalPreservationCore/Brine"
 local DURATIONS = { pack = 120, unpack = 150, compress = 250, take = 40, empty = 150, starter = 60, draw = 60, drain = 120,
-    pour = 120, putback = 40, unseal = 100, mix = 120, cover = 40, uncover = 40 }
+    pour = 120, putback = 40, unseal = 100, mix = 120, cover = 40, uncover = 40, salt = 150 }
 
 -- Brought up to the minute first, so a barrel that has just turned is seen as it is now.
 local function barrelNow(self)
@@ -98,6 +100,8 @@ function TPBrineBarrel:isValid()
         return barrel.cover == true
     elseif self.mode == "empty" then
         return stage == BrineBarrel.SPOILED
+    elseif self.mode == "salt" then
+        return BrineBarrel.saltRefusal(barrel, Uses.count(self.character, ItemTag.SALT)) == nil
     end
     local kind = kindOf(self, barrel)
     if not kind then return false end
@@ -122,10 +126,11 @@ function TPBrineBarrel:isValid()
         return inInventory(self, self.item) and stage == BrineBarrel.BRINE and not BrineBarrel.shut(barrel)
             and TPBrineBarrel.drainRoom(self.item, barrel) > 0
     elseif self.mode == "pour" then
-        return inInventory(self, self.item) and BrineBarrel.onlyFluid(self.item, brine.fluid) > 0 and BrineBarrel.pourRefusal(barrel, kind) == nil
+        return inInventory(self, self.item) and BrineBarrel.pourable(self.item, kind) > 0 and BrineBarrel.pourRefusal(barrel, kind) == nil
     elseif self.mode == "putback" then
         return inInventory(self, self.item) and kind.isPortion(self.item) ~= nil
             and BrineBarrel.putBackRefusal(barrel, kind.isFresh(self.item)) == nil
+            and (not kind.putBackRefusal or kind.putBackRefusal(barrel, self.item) == nil)
     end
     return stage == BrineBarrel.SPOILED
 end
@@ -188,6 +193,12 @@ function TPBrineBarrel:complete()
         elseif self.mode == "uncover" and BrineBarrel.uncover(barrel, now) then
             Actions.addOrDropItem(character, instanceItem(BrineBarrel.BOARD))
         end
+        if TraditionalPreservationCoreBrineBarrel then TraditionalPreservationCoreBrineBarrel.refresh(self.station) end
+        return true
+    end
+    if self.mode == "salt" then
+        local took = BrineBarrel.stirInSalt(barrel, Uses.count(character, ItemTag.SALT))
+        if took > 0 then Uses.take(character, ItemTag.SALT, took) end
         if TraditionalPreservationCoreBrineBarrel then TraditionalPreservationCoreBrineBarrel.refresh(self.station) end
         return true
     end
@@ -259,6 +270,20 @@ function TPBrineBarrel:complete()
             BrineBarrel.fillWith(self.item, drained or fluid, litres, fluidAge, kind)
             -- Its strength goes with it, for pouring back (reuse).
             if brine.reuse and drained == brine.fluid then brine.reuse.note(self.item, strength) end
+        end
+    elseif self.mode == "pour" and brine.plain then
+        -- Plain brine: Brine and water out of the container in their share, the barrel's strength from both.
+        local litres, strength = BrineBarrel.pourable(self.item, kind)
+        if litres > 0 then
+            local took = BrineBarrel.pourPlain(barrel, litres, strength, kind)
+            if took > 0 then
+                local container = self.item:getFluidContainer()
+                local water, salt = Brine.waterAndBrine(container)
+                local left = (litres - took) / litres
+                container:adjustSpecificFluidAmount(Fluid.Get(Brine.WATER), water * left)
+                container:adjustSpecificFluidAmount(Fluid.Get(Brine.FLUID), salt * left)
+                self.item:sendSyncEntity(nil)
+            end
         end
     elseif self.mode == "pour" then
         local litres = BrineBarrel.onlyFluid(self.item, brine.fluid)

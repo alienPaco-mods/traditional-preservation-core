@@ -20,7 +20,10 @@
 -- poured into the empty barrel, its pieces go straight under it (Put Back's path, the kind's own words) and keep from
 -- then, and more liquid tops a ready barrel up. A kind with cover (the limed eggs) takes a plank laid on its open barrel
 -- at any time (Cover, Uncover): covered it is shut as with its press on, and its liquid meets no air; a kind whose
--- liquid goes flat in the air (brine.airHours) counts the hours it stands uncovered. Its menu and window are BrineBarrelUI's, the hand jobs TPBrineBarrel's, the tracking
+-- liquid goes flat in the air (brine.airHours) counts the hours it stands uncovered. A kind of plain brine
+-- (brine.plain: Dairy's salted eggs) holds Core's Brine at a strength (barrel.brineSalt, as a poured kind's): it never
+-- ages, Brine and water of at least brine.least in 10 pour in, it drains as Brine and water at its strength, and salt
+-- carried is stirred into it (Stir In Salt) up to saturated. Its menu and window are BrineBarrelUI's, the hand jobs TPBrineBarrel's, the tracking
 -- and looks BrineBarrelWorld's.
 local Station = require "TraditionalPreservationCore/Station"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
@@ -62,7 +65,10 @@ local KINDS, KIND_BY_ID = {}, {}
 -- and Salt and Seal again, staying ready; the kind keeps their clocks: occupied(barrel) (every piece in it, ripe or
 -- not, packed ones too; portionsLeft is what can be taken), clearPacked(barrel) (Unpack of a top-up)), putIn (no packing
 -- or seal: the packing fields may be left out; its own liquid is poured in as Pour In Brine, a ready barrel too), cover
--- (a plank laid on and off at any time), brine.airHours (its liquid goes flat after these hours uncovered).
+-- (a plank laid on and off at any time), brine.airHours (its liquid goes flat after these hours uncovered), brine.plain
+-- (its liquid is Core's Brine at the barrel's strength, never ageing: brine.ageing and brine.rotten left out;
+-- brine.least the weakest, Brine in 10, that pours in), putBackRefusal(barrel, item) (a word: why this piece can't go
+-- in now, or nil).
 local PACKING_FIELDS = { "least", "perSalt", "takes", "packRefusal", "pack", "count", "packed", "unpacked", "seal" }
 local function nothing() return 0 end
 local PUT_IN_DEFAULTS = { least = 1, perSalt = 1, takes = function() return false end, packRefusal = function() return "Sealed" end,
@@ -249,6 +255,7 @@ end
 -- whose brine hasn't aged yet: reuse.plain(barrel)).
 function BrineBarrel.drainsPlain(barrel, kind)
     kind = kind or BrineBarrel.batchKind(barrel)
+    if kind and kind.brine.plain then return true end
     return kind ~= nil and kind.brine.reuse ~= nil and kind.brine.reuse.plain ~= nil and kind.brine.reuse.plain(barrel) == true
 end
 
@@ -441,6 +448,8 @@ function BrineBarrel.holdBrine(barrel, litres, fluidAge)
     BrineBarrel.claim(barrel, kind)
     local ageing = kind.brine.ageing
     barrel.stage, barrel.brine = BrineBarrel.BRINE, litres
+    -- Plain brine never ages.
+    if not ageing then return end
     barrel[FluidAgeing.KEY] = fluidAge and FluidAgeing.copy(fluidAge)
         or FluidAgeing.newFluidAge(ageing, BrineBarrel.brineLedger(kind), getGameTime():getWorldAgeHours(), barrel.place or Weather.DEFAULT_PLACE)
     barrel.brineSpoiled = FluidAgeing.stage(barrel[FluidAgeing.KEY], ageing) == "Spoiled" or nil
@@ -502,6 +511,8 @@ function BrineBarrel.drainBrine(barrel, litres)
     local fluidAge = barrel[FluidAgeing.KEY] and FluidAgeing.copy(barrel[FluidAgeing.KEY])
     -- The air it stood in goes with it (Lime's open-vessel clock), counted on from its new vessel.
     if fluidAge and barrel.air then fluidAge.air, fluidAge.airAt, fluidAge.airItem = barrel.air, nil, nil end
+    -- Brine of a strength keeps it: its salt goes out in the share drained.
+    if barrel.brineSalt and barrel.brine > 0 then barrel.brineSalt = barrel.brineSalt * (barrel.brine - took) / barrel.brine end
     barrel.brine = barrel.brine - took
     if barrel.brine <= 1e-6 then BrineBarrel.clear(barrel) end
     return took, fluid, fluidAge
@@ -545,6 +556,58 @@ function BrineBarrel.pourBrine(barrel, litres, fluidAge, kind)
         barrel.brine = had + took
         if fluidAge then FluidAgeing.receive(barrel, fluidAge, true, barrel.place) end
     end
+    return took
+end
+
+-- Plain brine (a kind with brine.plain)
+
+-- The litres and strength (Brine in 10) of what an item holds to pour into kind's barrel: the kind's own fluid (its
+-- strength nil), or for a plain kind Brine and clean water at least brine.least strong. 0 for anything else.
+function BrineBarrel.pourable(item, kind)
+    if not kind.brine.plain then return BrineBarrel.onlyFluid(item, kind.brine.fluid) end
+    local container = item and item.getFluidContainer and item:getFluidContainer()
+    local water, salt = require("TraditionalPreservationCore/Brine").waterAndBrine(container)
+    if not water or water + salt <= 0 then return 0 end
+    local strength = salt / (water + salt) * 10
+    if strength < (kind.brine.least or 0) - 1e-6 then return 0, strength end
+    return water + salt, strength
+end
+
+-- Pours up to litres of Brine and water at strength (Brine in 10) into kind's barrel of plain brine. Returns the
+-- litres taken.
+function BrineBarrel.pourPlain(barrel, litres, strength, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    local took = BrineBarrel.pourBrine(barrel, litres, nil, kind)
+    if took > 0 then barrel.brineSalt = (barrel.brineSalt or 0) + took * strength / 10 end
+    return took
+end
+
+-- Salt's uses that bring a barrel of plain brine to saturated (Brine's SALT_USES_PER_LITRE a litre of water turned).
+function BrineBarrel.saltRoom(barrel)
+    local litres = BrineBarrel.brineOf(barrel)
+    local water = math.max(litres - (barrel.brineSalt or 0), 0)
+    return math.max(math.ceil(water * require("TraditionalPreservationCore/Brine").SALT_USES_PER_LITRE - 1e-6), 0)
+end
+
+-- Why salt can't be stirred in ("NotPlain", "NoBrine", "Pressed", "CoverOn", "Saturated", "SaltToStir"), or nil. uses: the
+-- salt's uses carried (nil: not asked).
+function BrineBarrel.saltRefusal(barrel, uses)
+    local kind = BrineBarrel.batchKind(barrel)
+    if not kind or not kind.brine.plain then return "NotPlain" end
+    local stage = BrineBarrel.stage(barrel)
+    if (stage ~= BrineBarrel.READY and stage ~= BrineBarrel.BRINE) or BrineBarrel.brineOf(barrel) <= 0 then return "NoBrine" end
+    local shut = BrineBarrel.shutBy(barrel)
+    if shut then return shut end
+    if BrineBarrel.saltRoom(barrel) <= 0 then return "Saturated" end
+    if uses and uses < 1 then return "SaltToStir" end
+end
+
+-- Stirs up to uses of salt into a barrel of plain brine, no more than saturates it. Returns the uses taken.
+function BrineBarrel.stirInSalt(barrel, uses)
+    if BrineBarrel.saltRefusal(barrel, uses) then return 0 end
+    local took = math.min(math.floor(uses + 1e-6), BrineBarrel.saltRoom(barrel))
+    local perLitre = require("TraditionalPreservationCore/Brine").SALT_USES_PER_LITRE
+    barrel.brineSalt = math.min((barrel.brineSalt or 0) + took / perLitre, BrineBarrel.brineOf(barrel))
     return took
 end
 

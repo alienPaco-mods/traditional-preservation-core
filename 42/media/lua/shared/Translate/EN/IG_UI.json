@@ -514,5 +514,8 @@
   "IGUI_TraditionalPreservationCore_LimeSettled": "Settled: clear limewater over its lime",
   "IGUI_TraditionalPreservationCore_BarrelCoverHelp": "Lays a plank on the open barrel: what is in it meets no air. Uncover it to reach in.",
   "IGUI_TraditionalPreservationCore_BarrelUncoverHelp": "Lifts the plank off and gives it back. Uncovered, the barrel is open to the air.",
-  "IGUI_TraditionalPreservationCore_BarrelCoverOn": "A plank covers it: Uncover it first."
+  "IGUI_TraditionalPreservationCore_BarrelCoverOn": "A plank covers it: Uncover it first.",
+  "IGUI_TraditionalPreservationCore_BarrelStirSaltHelp": "Stirs the salt you carry into the barrel's brine, as much as it dissolves: 5 uses make a litre of its water Brine.",
+  "IGUI_TraditionalPreservationCore_BarrelSaturated": "The brine is saturated: no more salt dissolves.",
+  "IGUI_TraditionalPreservationCore_BarrelSaltToStir": "Carry salt to stir in."
 }

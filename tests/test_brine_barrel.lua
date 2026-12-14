@@ -143,6 +143,11 @@ check("more brine poured in, up to the kind's most", near(BrineBarrel.pourBrine(
     and BrineBarrel.pourRefusal(barrel) == "Full")
 local litres, fluid = BrineBarrel.drainBrine(barrel, 1)
 check("drained in part: the kind's fluid", near(litres, 1) and fluid == "RootBrine" and BrineBarrel.stage(barrel) == "Brine")
+check("brine of a strength drained in part keeps it (Dairy's cheese, session 99)", (function()
+    local strong = { stage = "Brine", kind = barrel.kind, brine = 4, brineSalt = 2 }
+    BrineBarrel.drainBrine(strong, 1)
+    return near(strong.brine, 3) and near(BrineBarrel.strength(strong), 5)
+end)())
 litres = BrineBarrel.drainBrine(barrel)
 check("drained to the last: empty again", near(litres, 2) and BrineBarrel.stage(barrel) == "Empty" and BrineBarrel.pourRefusal(barrel) == nil)
 check("a mouldy barrel drains as the mouldy fluid and takes nothing", BrineBarrel.brineFluid({ brineSpoiled = true }) == "MouldyRootBrine"

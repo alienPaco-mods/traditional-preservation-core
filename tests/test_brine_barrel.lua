@@ -260,4 +260,42 @@ local off, stone = BrineBarrel.unseal(cheese)
 check("lifted: the board back, no stone", off and stone == false and cheese.lid == nil)
 check("pour onto an empty barrel claims it", BrineBarrel.pourRefusal({}, curds) == nil and BrineBarrel.pourRefusal({}) == "Sealed")
 
+-- A put-in kind (as Dairy's limed eggs): no packing or seal, its liquid poured in, pieces straight under it, more liquid
+-- on a ready barrel. Its liquid ages on its fluid kind's own ledger.
+local liquidLedger = Weather.newLedger(0, { [PROCESS] = function() return 1 end })
+local liquid = FluidAgeing.register({ process = "eggLiquid", rate = function() return 1 end, turnHours = 1e6, spoilHours = 1e6,
+    fresh = { EggLiquid = "FlatEggLiquid" }, spoiled = { EggLiquid = "FlatEggLiquid" },
+    getLedger = function() return liquidLedger end })
+local eggs = BrineBarrel.kind({
+    id = "eggs", putIn = true, getLedger = function() return ledger end, capacity = 4,
+    brine = { fluid = "EggLiquid", rotten = "FlatEggLiquid", ageing = liquid, perPiece = 0.5, max = 3 },
+    update = function() end, status = function(barrel) return { stage = BrineBarrel.stage(barrel) } end,
+    portionsLeft = function(barrel) return barrel.eggs or 0 end, take = function() return nil end, output = function() end,
+    isPortion = function(thing) return thing.fullType == "Mod.Egg" and "egg" or nil end, isFresh = function() return true end,
+    putBack = function(barrel)
+        if BrineBarrel.putBackRefusal(barrel, true) then return false end
+        local brine = barrel.brine
+        if BrineBarrel.stage(barrel) == "Brine" then
+            BrineBarrel.clear(barrel)
+            barrel.kind, barrel.stage, barrel.brine = "eggs", "Ready", brine
+        end
+        barrel.eggs = (barrel.eggs or 0) + 1
+        return true
+    end,
+})
+check("a put-in kind registers without packing fields, packs nothing, salts nothing", eggs.count({}) == 0
+    and not eggs.takes(item("Mod.Egg")) and BrineBarrel.kindFor(item("Mod.Egg")) == nil
+    and BrineBarrel.saltNeeded({ kind = "eggs", stage = "Ready" }) == 0)
+local crock = {}
+check("its liquid poured into an empty barrel: a barrel of it, aging on the liquid's own ledger",
+    near(BrineBarrel.pourBrine(crock, 1, nil, eggs), 1) and BrineBarrel.stage(crock) == "Brine" and crock.kind == "eggs"
+    and crock[FluidAgeing.KEY].process == "eggLiquid")
+check("pieces go straight in under it, as far as it covers", eggs.putBack(crock) and eggs.putBack(crock)
+    and BrineBarrel.stage(crock) == "Ready" and BrineBarrel.putBackRoom(crock) == 0 and BrineBarrel.putBackRefusal(crock, true) == "Covered")
+check("more liquid tops a ready barrel up, the pieces kept", BrineBarrel.topsUpBrine(crock) and BrineBarrel.pourRefusal(crock) == nil
+    and near(BrineBarrel.pourBrine(crock, 5), 2) and near(crock.brine, 3) and crock.eggs == 2 and BrineBarrel.pourRefusal(crock) == "Full")
+check("room for more once covered", BrineBarrel.putBackRoom(crock) == 2)
+check("a kind that packs never tops up a ready barrel", not BrineBarrel.topsUpBrine({ stage = "Ready", kind = "curds" })
+    and BrineBarrel.pourRefusal({ stage = "Ready", kind = "curds" }) == "Sealed")
+
 H.done()

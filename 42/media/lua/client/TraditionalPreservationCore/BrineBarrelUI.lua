@@ -6,7 +6,8 @@
 -- (BrineBarrelUI.words: Fruits and Vegetables' wording is the kraut barrel's as it always was). An empty barrel while
 -- two kinds are registered is no kind's: Core's words, and every kind's pack, starter and brine rows. A kind with
 -- poured brine (Dairy's cheese) takes Brine and clean water on its tank while packing, the tank saying its strength in
--- the kind's words; a kind with no starter has no starter slot, row or button.
+-- the kind's words; a kind with no starter has no starter slot, row or button. A put-in kind (Dairy's limed eggs) has
+-- no pack rows or seal: its liquid poured in, its pieces go in by the Put Back rows in its own words.
 require "TimedActions/TPBrineBarrel"
 local BrineBarrel = require "TraditionalPreservationCore/BrineBarrel"
 local UI = require "TraditionalPreservationCore/UI"
@@ -458,6 +459,8 @@ local function addBarrelMenu(context, playerObj, station)
         addTakeMenu(menu, playerObj, station, barrel, ui, kind)
         addPutBackMenu(menu, playerObj, station, barrel, ui, kind)
         addDrawMenu(menu, playerObj, station, barrel, kind)
+        -- A put-in kind: more of its liquid over what is in it.
+        if BrineBarrel.topsUpBrine(barrel, kind) then addPourMenu(menu, playerObj, station, barrel, kind) end
         -- A top-up kind: more pieces onto the ready ones, brine over them, Salt and Seal again.
         if BrineBarrel.topUp(barrel, kind) then
             addPackMenu(menu, playerObj, station, barrel, ui)

@@ -16,7 +16,9 @@
 -- brine), so one barrel holds one kind; an empty barrel is no kind's while two are registered, and every barrel is the
 -- kind's with one. A kind may have no starter, a seal of cloth and lid board only (press "lid": no stone on a soft
 -- cheese), and brine poured in while packing (brine.poured: Brine and clean water in any share, its strength noted)
--- instead of made at the seal. Its menu and window are BrineBarrelUI's, the hand jobs TPBrineBarrel's, the tracking
+-- instead of made at the seal. A put-in kind (putIn: Dairy's limed eggs) has no packing or seal at all: its liquid is
+-- poured into the empty barrel, its pieces go straight under it (Put Back's path, the kind's own words) and keep from
+-- then, and more liquid tops a ready barrel up. Its menu and window are BrineBarrelUI's, the hand jobs TPBrineBarrel's, the tracking
 -- and looks BrineBarrelWorld's.
 local Station = require "TraditionalPreservationCore/Station"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
@@ -56,10 +58,21 @@ local KINDS, KIND_BY_ID = {}, {}
 -- recorded is this kind's), press "none" (the seal takes the salt only: no cloth, board or stone, nothing on the
 -- barrel), ripensReady (the seal leaves it Ready: the kind ripens each piece on its own clock), packReady (a top-up: a ready barrel with its lid off takes more pieces, brine over them
 -- and Salt and Seal again, staying ready; the kind keeps their clocks: occupied(barrel) (every piece in it, ripe or
--- not, packed ones too; portionsLeft is what can be taken), clearPacked(barrel) (Unpack of a top-up))).
+-- not, packed ones too; portionsLeft is what can be taken), clearPacked(barrel) (Unpack of a top-up)), putIn (no packing
+-- or seal: the packing fields may be left out; its own liquid is poured in as Pour In Brine, a ready barrel too).
+local PACKING_FIELDS = { "least", "perSalt", "takes", "packRefusal", "pack", "count", "packed", "unpacked", "seal" }
+local function nothing() return 0 end
+local PUT_IN_DEFAULTS = { least = 1, perSalt = 1, takes = function() return false end, packRefusal = function() return "Sealed" end,
+    pack = function() end, count = nothing, packed = nothing, unpacked = function() return {} end, seal = function() end }
+
 function BrineBarrel.kind(kind)
     assert(type(kind) == "table" and kind.id, "BrineBarrel.kind: needs an id")
     assert(not KIND_BY_ID[kind.id], "BrineBarrel.kind: kind " .. tostring(kind.id) .. " is already registered")
+    if kind.putIn then
+        for _, field in ipairs(PACKING_FIELDS) do
+            if kind[field] == nil then kind[field] = PUT_IN_DEFAULTS[field] end
+        end
+    end
     for _, field in ipairs({ "getLedger", "capacity", "least", "perSalt", "brine", "takes", "packRefusal", "pack", "count", "packed",
         "unpacked", "seal", "update", "status", "portionsLeft", "take", "output", "isPortion", "isFresh", "putBack" }) do
         assert(kind[field], "BrineBarrel.kind " .. kind.id .. ": needs " .. field)
@@ -300,7 +313,7 @@ function BrineBarrel.update(barrel, ledger, place)
         local fluidAge = barrel[FluidAgeing.KEY]
         local ageing = kind.brine.ageing
         if fluidAge and FluidAgeing.stage(fluidAge, ageing) ~= "Spoiled" then
-            FluidAgeing.advance(fluidAge, ageing, ledger, getGameTime():getWorldAgeHours(), place)
+            FluidAgeing.advance(fluidAge, ageing, BrineBarrel.brineLedger(kind), getGameTime():getWorldAgeHours(), place)
             if FluidAgeing.stage(fluidAge, ageing) == "Spoiled" then barrel.brineSpoiled = true end
         end
     end
@@ -339,6 +352,12 @@ end
 
 -- Brine
 
+-- The ledger a kind's brine ages on: its fluid kind's own (Core's Limewater for Dairy's eggs), else the kind's.
+function BrineBarrel.brineLedger(kind)
+    local ageing = kind.brine.ageing
+    return ageing.getLedger and ageing.getLedger() or kind.getLedger()
+end
+
 -- Litres of brine in the barrel. A barrel sealed before it kept brine has its batch's (the kind's sealedBrine); save
 -- writes that down.
 function BrineBarrel.brineOf(barrel, save)
@@ -359,7 +378,7 @@ function BrineBarrel.holdBrine(barrel, litres, fluidAge)
     local ageing = kind.brine.ageing
     barrel.stage, barrel.brine = BrineBarrel.BRINE, litres
     barrel[FluidAgeing.KEY] = fluidAge and FluidAgeing.copy(fluidAge)
-        or FluidAgeing.newFluidAge(ageing, kind.getLedger(), getGameTime():getWorldAgeHours(), barrel.place or Weather.DEFAULT_PLACE)
+        or FluidAgeing.newFluidAge(ageing, BrineBarrel.brineLedger(kind), getGameTime():getWorldAgeHours(), barrel.place or Weather.DEFAULT_PLACE)
     barrel.brineSpoiled = FluidAgeing.stage(barrel[FluidAgeing.KEY], ageing) == "Spoiled" or nil
 end
 
@@ -422,12 +441,18 @@ function BrineBarrel.drainBrine(barrel, litres)
     return took, fluid, fluidAge
 end
 
+-- True for a ready barrel of a put-in kind with nothing laid on it: more of its liquid tops it up.
+function BrineBarrel.topsUpBrine(barrel, kind)
+    kind = kind or BrineBarrel.batchKind(barrel)
+    return kind ~= nil and kind.putIn == true and BrineBarrel.stage(barrel) == BrineBarrel.READY and not BrineBarrel.pressed(barrel)
+end
+
 -- Why kind's (the barrel's when nil) brine can't be poured in ("Sealed", "Mouldy", "Full", "OtherKind"), or nil: an
--- empty barrel or one of brine.
+-- empty barrel or one of brine, or a put-in kind's ready one.
 function BrineBarrel.pourRefusal(barrel, kind)
     local stage = BrineBarrel.stage(barrel)
-    if stage ~= BrineBarrel.EMPTY and stage ~= BrineBarrel.BRINE then return "Sealed" end
     kind = kind or BrineBarrel.batchKind(barrel)
+    if stage ~= BrineBarrel.EMPTY and stage ~= BrineBarrel.BRINE and not BrineBarrel.topsUpBrine(barrel, kind) then return "Sealed" end
     if not kind then return "Sealed" end
     if BrineBarrel.kindRefusal(barrel, kind) then return "OtherKind" end
     if barrel.brineSpoiled then return "Mouldy" end
@@ -443,6 +468,9 @@ function BrineBarrel.pourBrine(barrel, litres, fluidAge, kind)
     if BrineBarrel.stage(barrel) == BrineBarrel.EMPTY then
         BrineBarrel.claim(barrel, kind)
         BrineBarrel.holdBrine(barrel, took, fluidAge)
+    elseif BrineBarrel.stage(barrel) == BrineBarrel.READY then
+        -- A put-in kind's top-up: what is in it keeps on its own clock; the liquid only covers more.
+        barrel.brine = had + took
     else
         barrel.brine = had + took
         if fluidAge then FluidAgeing.receive(barrel, fluidAge, true, barrel.place) end
@@ -533,7 +561,7 @@ function BrineBarrel.fillWith(item, fluid, litres, fluidAge, kind)
     local now = getGameTime():getWorldAgeHours()
     local place = FluidAgeing.placeOfItem(item)
     kind = kind or KINDS[1]
-    fluidAge = fluidAge or FluidAgeing.newFluidAge(kind.brine.ageing, kind.getLedger(), now, place or Weather.DEFAULT_PLACE)
+    fluidAge = fluidAge or FluidAgeing.newFluidAge(kind.brine.ageing, BrineBarrel.brineLedger(kind), now, place or Weather.DEFAULT_PLACE)
     FluidAgeing.receive(item:getModData(), fluidAge, hadSome, place)
 end
 

@@ -1,5 +1,14 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.133
+- **A put-in kind for the Brine Barrel** (user, 2026-12-14; for Dairy's eggs in limewater, WIP design step 2):
+  `putIn = true` leaves out the packing fields (pack, count, seal...; Core fills them); its liquid is poured into the
+  empty barrel as Pour In Brine, its pieces go straight under it by the Put Back path in the kind's own words, and
+  more liquid tops a ready barrel up (`BrineBarrel.topsUpBrine`, a Pour In row on its menu). No salt, no seal.
+- A barrel's liquid ages on its fluid kind's own ledger (`BrineBarrel.brineLedger`), so a kind may keep another
+  mod's fluid (Dairy's eggs keep Core's Limewater). The kraut and the cheese age as before (their kinds' ledgers are
+  their fluids').
+
 ## 0.1.132
 - **Lime** (user; WIP design section 1, decisions B1 C1 D1): Slake Quicklime (vanilla Quicklime + 0.1 L water: Slaked
   Lime 0.4); Stir In Slaked Lime turns all of a container's clean water into Milk of Lime (a lime each 2 L), which

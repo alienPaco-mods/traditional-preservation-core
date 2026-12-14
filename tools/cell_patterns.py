@@ -193,6 +193,18 @@ def blocks(base, block, edge, size=9):
     return done(img)
 
 
+def eggs(base, egg, edge, rx=5, ry=3.2):
+    """Eggs lying on their sides in staggered rows (Dairy's eggs in the Brine Barrel; mock
+    WIP/TPCore/art/egg_barrel_mock.png, A)."""
+    img, d = blank(base)
+    w, h = img.size
+    rx, ry = rx * SS, ry * SS
+    for row, y in enumerate(range(int(ry), h + int(ry), int(ry * 2 + SS))):
+        for x in range(-int(rx) + (int(rx) if row % 2 else 0), w + int(rx), int(rx * 2 + SS * 1.5)):
+            d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=egg, outline=edge, width=SS)
+    return done(img)
+
+
 # mod folder: { name: texture }
 PATTERNS = {
     "TraditionalPreservationCore": {
@@ -216,6 +228,7 @@ PATTERNS = {
     "TraditionalPreservationDairy": {
         "KefirGrains": lambda: blobs((140, 136, 122), (170, 166, 150), (128, 124, 110)),
         "Cheese": lambda: blocks((132, 128, 108), (168, 164, 146), (120, 116, 98)),
+        "Eggs": lambda: eggs((150, 152, 146), (200, 192, 170), (160, 150, 128)),
     },
     "TraditionalPreservationFruitVegetables": {
         "Cabbage": lambda: shred((112, 122, 78), (140, 150, 100), (96, 104, 64), 7),

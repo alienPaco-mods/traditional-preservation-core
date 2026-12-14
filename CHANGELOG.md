@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.137
+- **Strong brine dragged onto an empty barrel starts salted eggs** (user, 2026-12-14): `judgeBrine` asks a kind of
+  plain brine first; Brine at its least strength or more (7 in 10 for Dairy's eggs) claims the barrel for it, a weaker
+  mix still goes to the next kind that takes it (the cheese's Brine and water).
+
 ## 0.1.136
 - **Plain brine in the Brine Barrel** (for Dairy's salted eggs; user, 2026-12-14): a kind with `brine.plain` holds
   Core's Brine at a strength (`brineSalt`), never ageing (no fluidAge); `BrineBarrel.pourable` takes Brine and water

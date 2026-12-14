@@ -683,7 +683,8 @@ local function judgePour(barrel, items, kind)
 end
 
 -- What is dragged onto the tank: Brine and water (or the kind's old brine) over a packing barrel of a poured kind, else
--- the kind's own brine poured in. An empty barrel no kind has claimed: the first kind that takes it (judged.mode, kindId).
+-- the kind's own brine poured in. An empty barrel no kind has claimed: a kind of plain brine strong enough for it, else
+-- the first kind that takes it (judged.mode, kindId).
 function BrineBarrelUI.judgeBrine(barrel, items)
     speakFor(barrel)
     local kind = BrineBarrel.batchKind(barrel)
@@ -695,6 +696,15 @@ function BrineBarrelUI.judgeBrine(barrel, items)
         return result
     end
     if kind then return judged(kind) end
+    -- A kind of plain brine first: brine strong enough for it starts its barrel (Dairy's salted eggs, user session 99);
+    -- weaker goes to the next kind that takes it (the cheese's Brine and water).
+    for _, each in ipairs(BrineBarrel.kinds()) do
+        if each.brine.plain then
+            speak(each)
+            local result = judged(each)
+            if #result.take > 0 then return result end
+        end
+    end
     local first
     for _, each in ipairs(BrineBarrel.kinds()) do
         speak(each)

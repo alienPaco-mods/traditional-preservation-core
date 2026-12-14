@@ -141,7 +141,8 @@ refused), and it drains as Brine and water at its strength. **Stir In Salt** (me
 brine, not while covered) stirs the salt you carry into it, 5 uses a litre of its water as Stir In Salt on a container,
 up to saturated; the row says how many uses would saturate it. Brine of a strength drained in part keeps its strength
 in what is left. A kind may also list its pieces in the window (Dairy's salted egg batches: a row each, right-click for
-its own Take) and give its own take rows (Take Ready, Take All).
+its own Take) and give its own take rows (Take Ready, Take All). Brine dragged onto an empty barrel's tank goes to a
+kind of plain brine when it is strong enough for it, else to the first kind that takes it.
 
 ## The racks: Drying Frame, Hanging Beam, Gantry
 

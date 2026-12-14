@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.131
+- **The Drying Cloth's hover says how a wet lot keeps on the cloth** (user: a Glue Jelly read "rotten in about 3 days"
+  while it had 7 days to dry). A kind may give `keepsFor(lot, hoursToDry)`; its wet lots' hover then reads *On the
+  cloth: dry in about ...* and *Keeps on the cloth till it is dry* or *Goes off in about ..., before it dries* in place
+  of the item's own clock, and a lot that will go off first is marked *Goes off first* in amber. Kinds without it show
+  their item's lines as before, as the racks show theirs.
+
 ## 0.1.130
 - **A container given back when what fills it is used up** (`Container.giveBackWhenUsedUp`, `Container.giveBackUsedUp`,
   for Fish & Meat's fish glue in its bottle): a drainable whose container was noted (`Container.note`) gives it back

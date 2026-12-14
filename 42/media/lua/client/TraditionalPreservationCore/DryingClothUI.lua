@@ -241,7 +241,23 @@ function DryingClothUI.band(clothView)
     return band[1], say(band[2], tostring(state == "lost" and dead or dry), tostring(lots)), band[3]
 end
 
--- A list row a lot; a lot that waits or is too hot says so in amber.
+-- How a wet lot keeps on the cloth, for its hover in place of its item's own keeping lines: when it dries, and when it
+-- would go off if that comes first. Nil (the item's own lines) for a dry lot, or a kind without a keepsFor.
+function DryingClothUI.keepLines(status)
+    if status.state ~= "wet" or not status.kind or not status.kind.keepsFor then return nil end
+    local lines = {}
+    if status.hoursLeft then
+        table.insert(lines, say("IGUI_TraditionalPreservationCore_ClothDriesIn", UI.durationText(status.hoursLeft)))
+    end
+    if status.offIn then
+        table.insert(lines, say("IGUI_TraditionalPreservationCore_ClothOffIn", UI.durationText(status.offIn)))
+    else
+        table.insert(lines, getText("IGUI_TraditionalPreservationCore_ClothKeepsTillDry"))
+    end
+    return lines
+end
+
+-- A list row a lot; a lot that waits or is too hot says so in amber, and so does one that will go off before it dries.
 local function lotRows(clothView)
     local rows = {}
     for _, entry in ipairs(clothView.lots) do
@@ -249,6 +265,9 @@ local function lotRows(clothView)
         local warning
         local why = status.state == "wet" and (status.tooHot and "hot" or status.waits) or nil
         if why and WARNINGS[why] then warning = getText(WARNINGS[why]) end
+        if not warning and status.state == "wet" and status.offIn then
+            warning = getText("IGUI_TraditionalPreservationCore_ClothGoesOffFirst")
+        end
         local text = (status.state == "wet" and status.waits) and getText("IGUI_TraditionalPreservationCore_ClothWaiting")
             or (status.state == "wet" and say("IGUI_TraditionalPreservationCore_ClothLeft", UI.percent(status.progress), UI.durationText(status.hoursLeft)))
             or lotText(status)
@@ -371,6 +390,10 @@ function ClothWindow:render()
                 end }
                 if kind then kind.give(entry.lot, stand, DryingCloth.state(entry.lot)) end
                 return made
+            end
+            -- On the cloth a wet lot keeps by its kind's rule, not its item's clock (keepsFor): say that instead.
+            row.keepLines = function()
+                return DryingClothUI.keepLines(entry.status)
             end
             row.menu = function(context)
                 local option = context:addOption(getText("ContextMenu_TraditionalPreservationCore_ListTakeOff"), playerObj, queue,

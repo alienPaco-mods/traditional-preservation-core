@@ -61,4 +61,14 @@ check("the cells by kind, by the room each takes: 30 cakes, 7 grains", #parts ==
 check("an empty cloth: plain cells", DryingClothUI.parts({ lots = {} }) == nil)
 DryingCloth.kind = realKind
 
+-- A wet lot's hover: how it keeps on the cloth when its kind says (keepsFor), else the item's own lines.
+local keeps = { keepsFor = function() end }
+local lines = DryingClothUI.keepLines({ state = "wet", kind = keeps, hoursLeft = 100 })
+check("a kind that keeps till dry says when it dries and that it keeps", lines and #lines == 2)
+lines = DryingClothUI.keepLines({ state = "wet", kind = keeps, hoursLeft = 100, offIn = 40 })
+check("one that goes off first says when", lines and #lines == 2 and lines[2] ~= nil)
+check("waiting, only when it goes off", #DryingClothUI.keepLines({ state = "wet", kind = keeps, offIn = 96 }) == 1)
+check("a kind without keepsFor, or a dry lot: the item's own lines", DryingClothUI.keepLines({ state = "wet", kind = {} }) == nil
+    and DryingClothUI.keepLines({ state = "dry", kind = keeps }) == nil)
+
 H.done()

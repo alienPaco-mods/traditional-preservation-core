@@ -96,6 +96,13 @@ weather(2, 38)
 record = DryingCloth.update(hot, H.hours, "Open")
 check("two hours at 38 C kill the cakes", DryingCloth.state(record.lots[1]) == "dead" and DryingCloth.lotSprites(record)[1] == "cake_0_dead")
 check("but not the grains", DryingCloth.state(record.lots[2]) == "wet")
+check("a kind's keepsFor goes into the status", (function()
+    local kind = DryingCloth.kind("testCakes")
+    kind.keepsFor = function(_, hoursToDry) return hoursToDry and hoursToDry / 2 end
+    local offIn = DryingCloth.status({ kind = "testCakes", dry = { age = 0 } }, 20, "Open").offIn
+    kind.keepsFor = nil
+    return offIn ~= nil
+end)())
 check("the status warns of the heat first", DryingCloth.status({ kind = "testCakes", dry = { age = 0 } }, 37, "Open").tooHot)
 check("the look key follows the states", DryingCloth.lookKey(record) == "testCakesdead,testGrainswet,-,-,-")
 

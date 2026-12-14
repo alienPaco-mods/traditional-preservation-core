@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.138
+- **Slaked Lime icons** (mock `art/slaked_lime_icons_mock.png`, user: A and X): Slaked Lime (Fresh) is vanilla's
+  Quicklime heap in bright white, Slaked Lime (Air-Slaked) the heap dull yellow-grey with a cracked crust, both made
+  from vanilla's icon by `tools/lime_icons.py` (run by `build_tileset.py`). They used vanilla's Quicklime icon.
+
 ## 0.1.137
 - **Strong brine dragged onto an empty barrel starts salted eggs** (user, 2026-12-14): `judgeBrine` asks a kind of
   plain brine first; Brine at its least strength or more (7 in 10 for Dairy's eggs) claims the barrel for it, a weaker

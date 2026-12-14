@@ -288,6 +288,9 @@ local Weather = require "TraditionalPreservationCore/Weather"
      series' one pouring speed. Every `getDuration` goes through one of them.
    - `Container.fluidIn(fluidContainer)`: the one fluid a container holds, or nil for none or a mixture.
    - `Container.fluidColour(name)`: a fluid's own colour { r, g, b } from its script, for a tank in an Info window.
+   - `Container.giveBackWhenUsedUp(fullType)`: a drainable of that type whose container was noted (`Container.note`
+     on the recipe that filled it) gives the container back empty once a hand craft uses it up (Fish & Meat's Glue in
+     its bottle). Never-noted ones (loot) give nothing.
    - `CauldronFluid.taints(tainting, tainted)`: `tainting` taints `tainted`; poured in together, either way round, the lot
      becomes `tainting` (Core names vanilla's `TaintedWater` and `Water`). `CauldronFluid.taintedBy(cauldron, fluid)` says what a pour
      would make; `CauldronFluid.partsIn` reads a container holding both as all `tainting`. Each fluid in one taint only.

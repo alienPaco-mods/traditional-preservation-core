@@ -113,4 +113,25 @@ hours = 10 + 4 / 60
 Action.clockProgress(timed, tool, 3)
 check("past the minutes the bar stops at full and it completes", tool.delta == 1 and timed.completed == 2)
 
+-- A drainable filled into a noted container gives it back empty once used up; only the ones noted, each once.
+instanceItem = function(fullType) return item(fullType, true) end
+given = {}
+local hooked
+package.preload["TraditionalPreservationCore/Handcraft"] = function() return { after = function(fn) hooked = fn end } end
+Container.giveBackWhenUsedUp("Base.Glue")
+check("registering hooks the hand craft once", hooked ~= nil)
+local function glue(uses, noted)
+    local it = item("Base.Glue", false)
+    it.uses = uses
+    function it:getCurrentUses() return self.uses end
+    if noted then it.modData[Container.KEY] = noted end
+    return it
+end
+local emptyGlue, halfGlue, lootedGlue = glue(0, "Base.WineOpen"), glue(2, "Base.WineOpen"), glue(0, nil)
+Container.giveBackUsedUp("player", H.list({ emptyGlue, halfGlue, lootedGlue, item("Base.Plank", false) }))
+check("a used-up noted glue gives its bottle back empty, the others nothing", #given == 1
+    and given[1]:getFullType() == "Base.WineOpen" and given[1].emptied)
+Container.giveBackUsedUp("player", H.list({ emptyGlue }))
+check("and only once", #given == 1)
+
 H.done()

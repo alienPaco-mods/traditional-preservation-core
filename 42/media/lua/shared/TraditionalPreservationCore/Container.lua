@@ -111,4 +111,36 @@ function Container.fluidColour(name)
     return fluidColours[name] or nil
 end
 
+-- A drainable filled into a container the series noted (Container.note on the recipe that filled it): once a hand
+-- craft uses it up, the container comes back empty, as Vinegar's bottle does (Fish & Meat's fish glue in its bottle).
+-- Only the items noted give one back: a looted one of the same type gives nothing. Each type is registered once.
+Container.GIVEN_KEY = "tpContainerGiven"
+local givesBack = {}
+
+-- Gives back the containers of the used-up items among consumed (a Java list), each once.
+function Container.giveBackUsedUp(character, consumed)
+    for i = 0, consumed:size() - 1 do
+        local item = consumed:get(i)
+        local modData = item:getModData()
+        local fullType = modData[Container.KEY]
+        if givesBack[item:getFullType()] and fullType and not modData[Container.GIVEN_KEY] and item:getCurrentUses() <= 0 then
+            modData[Container.GIVEN_KEY] = true
+            local container = instanceItem(fullType)
+            local fluid = container and container:getFluidContainer()
+            if fluid then fluid:Empty() end
+            if container then Actions.addOrDropItem(character, container) end
+        end
+    end
+end
+
+local handcraftHooked = false
+function Container.giveBackWhenUsedUp(fullType)
+    givesBack[fullType] = true
+    if handcraftHooked then return end
+    handcraftHooked = true
+    require("TraditionalPreservationCore/Handcraft").after(function(action, recipeData)
+        Container.giveBackUsedUp(action.character, recipeData:getAllConsumedItems())
+    end)
+end
+
 return Container

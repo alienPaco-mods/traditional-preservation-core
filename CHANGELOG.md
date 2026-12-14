@@ -1,5 +1,15 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.130
+- **A container given back when what fills it is used up** (`Container.giveBackWhenUsedUp`, `Container.giveBackUsedUp`,
+  for Fish & Meat's fish glue in its bottle): a drainable whose container was noted (`Container.note`) gives it back
+  empty once a hand craft uses it up, each once; one of the same type that was never noted gives nothing.
+
+## 0.1.129
+- **A piece list keeps its scroll** (user: it jumped back to the top while scrolling). Every refresh laid the rows out
+  again, and setting the scroll height back to 0 put the scroll at the top (vanilla's `updateScrollbars`). A refresh
+  keeps it now, held within the rows; another order or tab still starts at the top. Every TP window with a piece list.
+
 ## 0.1.128
 - **A Notepad builds the Base Ledger too**: the desk takes a Journal, a Notebook or a Notepad (user).
 

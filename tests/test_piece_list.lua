@@ -40,7 +40,19 @@ function ISScrollingListBox.new(class, x, y, width, height)
 end
 -- As vanilla's: clear keeps the scroll height and addItem adds to it.
 function ISScrollingListBox:clear() self.items = {} end
-function ISScrollingListBox:setScrollHeight(height) self.scrollHeight = height end
+-- As vanilla's: the scroll is clamped to the rows whenever the scroll height is set (ISUIElement.updateScrollbars).
+function ISScrollingListBox:getYScroll() return self.yScroll or 0 end
+function ISScrollingListBox:setYScroll(y) self.yScroll = y end
+function ISScrollingListBox:updateScrollbars()
+    local y = self:getYScroll()
+    if -y > (self.scrollHeight or 0) - self.height then y = -((self.scrollHeight or 0) - self.height) end
+    if -y < 0 then y = 0 end
+    self.yScroll = y
+end
+function ISScrollingListBox:setScrollHeight(height)
+    self.scrollHeight = height
+    self:updateScrollbars()
+end
 function ISScrollingListBox:addItem(name, item)
     local entry = { text = name, item = item, index = #self.items + 1 }
     table.insert(self.items, entry)
@@ -195,6 +207,27 @@ check("another window's list keeps the sort, and opens on All", other.pieceListU
 list.sort.selected = 1
 list.sort.onChange(list.sort.target, list.sort)
 check("and back", list.items[1].text == "Yellow Perch")
+
+-- Scrolled down, a refresh with new rows keeps the place; another order or tab starts at the top.
+PieceList.draw(window, look, 50, "On the frame", rows)
+list:setYScroll(-30)
+PieceList.draw(window, look, 50, "On the frame", { rows[1], rows[2], rows[3], rows[4] })
+check("a refresh keeps the scroll", list:getYScroll() == -30)
+PieceList.draw(window, look, 50, "On the frame", { rows[1], rows[2] })
+check("held within the rows when fewer come", list:getYScroll() == 0)
+PieceList.draw(window, look, 50, "On the frame", rows)
+list:setYScroll(-30)
+list.sort.selected = 2
+list.sort.onChange(list.sort.target, list.sort)
+check("another order starts at the top", list:getYScroll() == 0)
+list.sort.selected = 1
+list.sort.onChange(list.sort.target, list.sort)
+list:setYScroll(-30)
+list.tabButtons[2]:click()
+PieceList.draw(window, look, 50, "On the frame", rows)
+check("and another tab", list:getYScroll() == 0)
+list.tabButtons[1]:click()
+PieceList.draw(window, look, 50, "On the frame", rows)
 
 -- The hover: the row under the mouse shows its popup; none away from the rows or while the switch is open.
 local popped

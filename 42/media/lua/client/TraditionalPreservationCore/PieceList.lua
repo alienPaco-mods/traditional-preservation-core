@@ -197,11 +197,14 @@ function PieceList:setRows(rows)
     for _, tab in ipairs(tabs) do
         if tab.name ~= nil and tab.name == self.tab then open = tab.name end
     end
+    -- The same tab and order refreshed keeps its scroll; another tab or order starts at the top.
+    local scroll = (open == self.tabShown and sortBy == self.sortBy) and self:getYScroll() or 0
     self.tab = open
     self.rows, self.sortBy, self.tabShown, self.tabList = rows, sortBy, open, tabs
     local shown = PieceList.onTab(rows, open)
     -- clear() keeps the scroll height and addItem adds to it: left as it is, the list counts the old rows too until
     -- its next draw, and that draw sees a scroll bar and narrows every bar (the jitter twice a second).
+    -- setScrollHeight(0) also puts the scroll back to the top (vanilla's updateScrollbars), so it is set again after.
     self:clear()
     self:setScrollHeight(0)
     for _, row in ipairs(PieceList.sorted(shown, sortBy)) do
@@ -209,6 +212,8 @@ function PieceList:setRows(rows)
         item.height = PieceList.rowHeight(row, self.colours.barHeight)
     end
     self:setHeight(PieceList.heightFor(shown, self.colours.barHeight))
+    self:setYScroll(scroll)
+    self:updateScrollbars()
 end
 
 -- Rows aren't picked: a click does nothing.

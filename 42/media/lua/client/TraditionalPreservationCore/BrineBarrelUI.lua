@@ -52,6 +52,8 @@ local CORE_WORDS = {
     infoWork = KEY .. "BarrelInfoWork", barText = KEY .. "BarrelBarText",
     pourMix = MENU .. "BarrelPourMix", mixHelp = KEY .. "BarrelMixHelp", dropMix = KEY .. "BarrelDropMix",
     brineNeeds = KEY .. "BarrelBrineNeeds", brineDragOn = KEY .. "BarrelBrineDragOn", unsealLid = MENU .. "BarrelUnsealLid",
+    cover = MENU .. "BarrelCover", uncover = MENU .. "BarrelUncover", coverHelp = KEY .. "BarrelCoverHelp",
+    uncoverHelp = KEY .. "BarrelUncoverHelp",
     refusal = function(refusal, barrel)
         local kind = BrineBarrel.batchKind(barrel)
         return say(KEY .. "Barrel" .. refusal, kind and kind.least or 0, kind and BrineBarrel.saltNeeded(barrel) or 0)
@@ -61,7 +63,7 @@ local CORE_WORDS = {
 local WORDS = CORE_WORDS
 local KIND_WORDS = {}
 -- Refusals only Core words: a kind's own refusal text never had them.
-local CORE_REFUSALS = { OtherKind = true, NoStarter = true, NotPoured = true }
+local CORE_REFUSALS = { OtherKind = true, NoStarter = true, NotPoured = true, CoverOn = true, NoBoard = true }
 
 -- A kind's words for its barrels (a table of the WORDS above it gives, Core's for the rest). kindId nil: for every
 -- kind (as before kinds had their own).
@@ -204,7 +206,7 @@ local function addTakeMenu(menu, playerObj, station, barrel, ui, kind)
         if left > 0 then
             local option = menu:addOption(say(WORDS.take, getItemNameFromFullType(product.fullType), left))
             option.iconTexture = getTexture(product.icon)
-            if BrineBarrel.pressed(barrel) then return refuse(option, refusalText("Pressed", barrel)) end
+            if BrineBarrel.shut(barrel) then return refuse(option, refusalText(BrineBarrel.shutBy(barrel), barrel)) end
             local sub = menu:getNew(menu)
             menu:addSubMenu(option, sub)
             if left > 1 then
@@ -270,7 +272,7 @@ end
 local function addDrainMenu(menu, playerObj, station, barrel)
     local option = menu:addOption(say(WORDS.drainBrine, litresText(barrel.brine)))
     option.iconTexture = getTexture(BRINE_ICON)
-    if BrineBarrel.pressed(barrel) then return refuse(option, refusalText("Pressed", barrel)) end
+    if BrineBarrel.shut(barrel) then return refuse(option, refusalText(BrineBarrel.shutBy(barrel), barrel)) end
     local take = drainHolders(playerObj, barrel)
     if #take == 0 then return refuse(option, refusalText("NoContainer", barrel)) end
     option.target, option.onSelect, option.param1, option.param2, option.param3 = playerObj, queue, station, "drain", take
@@ -355,6 +357,25 @@ local function addPutBackMenu(menu, playerObj, station, barrel, ui, kind)
         end
     end
 end
+
+-- Cover and Uncover (a kind with cover): a carried plank laid on the open barrel, or given back; any time.
+local function addCoverMenu(menu, playerObj, station, barrel)
+    if barrel.cover then
+        local option = menu:addOption(getText(CORE_WORDS.uncover), playerObj, queue, station, "uncover", nil)
+        option.iconTexture = getTexture("Item_Plank")
+        return tooltipFor(option, getText(CORE_WORDS.uncoverHelp))
+    end
+    local kind = BrineBarrel.batchKind(barrel)
+    if not kind or not kind.cover or BrineBarrel.coverRefusal(barrel) == "NoCover" then return end
+    local plank = findItems(playerObj, function(item) return item:getFullType() == BrineBarrel.BOARD end)[1]
+    local option = menu:addOption(getText(CORE_WORDS.cover))
+    option.iconTexture = getTexture("Item_Plank")
+    local refusal = BrineBarrel.coverRefusal(barrel) or (not plank and "NoBoard") or nil
+    if refusal then return refuse(option, refusalText(refusal, barrel)) end
+    option.target, option.onSelect, option.param1, option.param2, option.param3, option.param4 = playerObj, queue, station, "cover", nil, { plank }
+    tooltipFor(option, getText(CORE_WORDS.coverHelp))
+end
+BrineBarrelUI.addCoverMenu = addCoverMenu
 
 -- Unseal: the plank and stone off, once it is ready (or spoiled, or down to brine, or empty with them still on).
 local function addUnsealMenu(menu, playerObj, station, barrel)
@@ -441,6 +462,7 @@ local function addBarrelMenu(context, playerObj, station)
     if not ui then
         if stage == BrineBarrel.EMPTY then addEmptyMenu(menu, playerObj, station, barrel) end
         addUnsealMenu(menu, playerObj, station, barrel)
+        addCoverMenu(menu, playerObj, station, barrel)
         return
     end
     if stage == BrineBarrel.EMPTY or stage == BrineBarrel.PACKING then
@@ -479,6 +501,7 @@ local function addBarrelMenu(context, playerObj, station)
         menu:addOption(getText(WORDS.empty), playerObj, queue, station, "empty", nil)
     end
     addUnsealMenu(menu, playerObj, station, barrel)
+    addCoverMenu(menu, playerObj, station, barrel)
 end
 
 -- Brine Barrel Info (art/kraut_info_mock.png, on the Salting Tub's window; the starter slot and brine tank
@@ -664,6 +687,10 @@ function BrineBarrelUI.buttons(barrel, kit, act)
             table.insert(buttons, { title = getText(barrel.lid and WORDS.unsealLid or WORDS.unseal), icon = barrel.lid and "Item_Plank" or "Item_FlatRock",
                 enabled = true, tooltip = getText(WORDS.unsealHelp), onClick = function() act("unseal") end })
         end
+        if barrel.cover then
+            table.insert(buttons, { title = getText(CORE_WORDS.uncover), icon = "Item_Plank", enabled = true,
+                tooltip = getText(CORE_WORDS.uncoverHelp), onClick = function() act("uncover") end })
+        end
         return buttons
     end
     if stage == BrineBarrel.PACKING then
@@ -684,9 +711,9 @@ function BrineBarrelUI.buttons(barrel, kit, act)
                 if left > 1 then
                     table.insert(rows, { title = say(WORDS.all, left), icon = icon, enabled = true, onClick = function() act("take", all, which) end })
                 end
-                local shut = BrineBarrel.pressed(barrel)
+                local shut = BrineBarrel.shutBy(barrel)
                 table.insert(buttons, { title = say(WORDS.buttonTake, getItemNameFromFullType(product.fullType), left), icon = icon,
-                    enabled = not shut, tooltip = shut and refusalText("Pressed", barrel) or nil, menu = not shut and rows or nil })
+                    enabled = not shut, tooltip = shut and refusalText(shut, barrel) or nil, menu = not shut and rows or nil })
             end
         end
         if BrineBarrel.topUp(barrel, kind) and kind.count(barrel) > 0 then
@@ -703,12 +730,21 @@ function BrineBarrelUI.buttons(barrel, kit, act)
                 tooltip = refusal and refusalText(refusal, barrel) or getText(WORDS.drawHelp), onClick = function() act("draw") end })
         end
     elseif stage == BrineBarrel.BRINE then
-        local refusal = BrineBarrel.pressed(barrel) and "Pressed" or (kit.drainRoom == false and "NoContainer") or nil
+        local refusal = BrineBarrel.shutBy(barrel) or (kit.drainRoom == false and "NoContainer") or nil
         table.insert(buttons, { title = say(WORDS.drainBrine, litresText(barrel.brine)), icon = BRINE_ICON, enabled = refusal == nil,
             tooltip = refusal and refusalText(refusal, barrel) or getText(WORDS.drainHelp), onClick = function() act("drain") end })
     elseif stage == BrineBarrel.SPOILED then
         table.insert(buttons, { title = getText(WORDS.empty), icon = RETURNED_ICON, enabled = true,
             onClick = function() act("empty") end })
+    end
+    -- A kind with cover: Cover (greyed with no plank) or Uncover, any time.
+    if barrel.cover then
+        table.insert(buttons, { title = getText(CORE_WORDS.uncover), icon = "Item_Plank", enabled = true,
+            tooltip = getText(CORE_WORDS.uncoverHelp), onClick = function() act("uncover") end })
+    elseif kind.cover and BrineBarrel.coverRefusal(barrel) ~= "NoCover" then
+        local refusal = BrineBarrel.coverRefusal(barrel) or (kit.plank == false and "NoBoard") or nil
+        table.insert(buttons, { title = getText(CORE_WORDS.cover), icon = "Item_Plank", enabled = refusal == nil,
+            tooltip = refusal and refusalText(refusal, barrel) or getText(CORE_WORDS.coverHelp), onClick = function() act("cover") end })
     end
     if BrineBarrel.pressed(barrel) and stage ~= BrineBarrel.FERMENTING then
         table.insert(buttons, { title = getText(barrel.lid and WORDS.unsealLid or WORDS.unseal), icon = sealIcon(not barrel.lid and kind or { press = "lid" }), enabled = true,
@@ -814,6 +850,9 @@ function BarrelWindow:refresh()
     elseif stage == BrineBarrel.BRINE then
         kit.drainRoom = drainHolders(self.playerObj, barrel)[1] ~= nil
     end
+    if kind and kind.cover then
+        kit.plank = findItems(self.playerObj, function(item) return item:getFullType() == BrineBarrel.BOARD end)[1] ~= nil
+    end
     self.barrelView = { barrel = barrel, status = statusOf(self.station, barrel), kit = kit }
     self.drop = self.drop or barrelDrop(self)
     self.starter = self.starter or starterActions(self)
@@ -824,6 +863,11 @@ function BarrelWindow:barrelButtons(y)
     local playerObj, station = self.playerObj, self.station
     local buttons = BrineBarrelUI.buttons(self.barrelView.barrel, self.barrelView.kit, function(mode, pieces, which)
         if mode == "compress" then return onCompress(playerObj, station, compressKit(playerObj)) end
+        if mode == "cover" then
+            local plank = findItems(playerObj, function(item) return item:getFullType() == BrineBarrel.BOARD end)[1]
+            if plank then queue(playerObj, station, "cover", nil, { plank }) end
+            return
+        end
         if mode == "draw" then
             local brine = BrineBarrel.batchKind(self.barrelView.barrel).brine
             local holders = roomHolders(playerObj, brine.fluid, brine.starter)
@@ -885,7 +929,7 @@ UI.keepInPlace(function(isoObject)
     if not BrineBarrel.isBarrel(isoObject) or not isoObject:hasModData() then return nil end
     local movableData = isoObject:getModData().movableData
     local barrel = movableData and movableData[BrineBarrel.KEY]
-    return (barrel ~= nil and (BrineBarrel.stage(barrel) ~= BrineBarrel.EMPTY or BrineBarrel.pressed(barrel))) or nil
+    return (barrel ~= nil and (BrineBarrel.stage(barrel) ~= BrineBarrel.EMPTY or BrineBarrel.shut(barrel))) or nil
 end)
 -- Nor in front of a door (Doors).
 UI.keepDoorsFree(BrineBarrel.SPRITES)

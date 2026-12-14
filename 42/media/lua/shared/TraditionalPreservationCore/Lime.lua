@@ -8,6 +8,11 @@
 -- air turns back to chalk: AIR_SLAKE_HOURS after it is first seen it is Slaked Lime (Air-Slaked), which stirs into
 -- nothing (user, 2026-12-14), so Quicklime is what you store. Its clock starts at the first look (PlaceKeepingUI's
 -- looks: carried things hourly, a container as it is shown, an item as it moves) and goes by the hour, anywhere.
+-- Milk of Lime and Limewater in an open vessel (OPEN: buckets, pots, saucepans, bowls, cups...) take up carbon dioxide
+-- and go flat in AIR_HOURS of open air (user, 2026-12-14); in a closed one (bottles, jugs, canteens, flasks, jars, any
+-- other) never. Counted by the hour at each look on the liquid's own age (FluidAgeing's fluidAge: air), so it goes
+-- with the liquid poured on, the higher count winning a mix, and only pauses in a closed vessel. The Brine Barrel
+-- counts its own while the liquid stands in it, with a plank to cover it (BrineBarrel's air), and hands it on.
 local Weather = require "TraditionalPreservationCore/Weather"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Action = require "TraditionalPreservationCore/Action"
@@ -32,8 +37,18 @@ Lime.SEDIMENT_KEY = "tpcLimeSediment"
 Lime.PROCESS = "limeSettle"
 Lime.LEDGER_KEY = "TraditionalPreservationCoreLime"
 Lime.SETTLE_CURVE = { { -1, 0 }, { 0, 1 }, { 40, 1 } }
--- Limewater doesn't go flat yet (the design's open/closed vessel rule waits on per-vessel ageing): its end lies this far.
+-- The fluid kind's own end lies this far: going flat is the air's (AIR_HOURS in an open vessel), not the clock's.
 Lime.FLAT_HOURS = 1e7
+Lime.AIR_HOURS = 30 * 24
+-- Vanilla's open-topped vessels: lime in them meets the air.
+Lime.OPEN = {}
+for _, name in ipairs({ "Bucket", "BucketEmpty", "BucketCarved", "BucketForged", "BucketLargeWood", "BucketWood", "PaintbucketEmpty",
+    "Pot", "PotForged", "Saucepan", "SaucepanCopper", "Bowl", "ClayBowl", "WaterDish", "CeramicCrucible", "CeramicCrucibleSmall",
+    "CeramicTeacup", "Teacup", "ClayMug", "Mugl", "MugSpiffo", "MugWhite", "CopperCup", "MetalCup", "GoldCup", "SilverCup",
+    "PlasticCup", "DrinkingGlass", "GlassChampagne", "GlassTumbler", "GlassWine", "Goblet", "Goblet_Gold", "Goblet_Silver",
+    "Goblet_Wood", "TinCanEmpty", "WateredCan" }) do
+    Lime.OPEN["Base." .. name] = true
+end
 
 local EPSILON = 0.001
 
@@ -91,6 +106,15 @@ function Lime.airSlakeLeft(slakedAt, now)
     return math.max(Lime.AIR_SLAKE_HOURS - (now - slakedAt), 0)
 end
 
+-- An open vessel's air, on plain numbers: record ({ air, at }, or nil for a first look) brought up to now. Returns
+-- the record and true once its air reaches AIR_HOURS.
+function Lime.airStep(record, open, now)
+    record = record or { air = 0, at = now }
+    if open then record.air = record.air + math.max(now - record.at, 0) end
+    record.at = now
+    return record, record.air >= Lime.AIR_HOURS
+end
+
 -- The engine
 
 local fluids = {}
@@ -125,6 +149,37 @@ end
 
 function Lime.limesCarried(character)
     return #goodLimes(character)
+end
+
+-- Whether a container holds Milk of Lime or Limewater.
+function Lime.holdsLime(item)
+    local container = item.getFluidContainer and item:getFluidContainer()
+    if not container or container:isEmpty() then return false end
+    return container:getSpecificFluidAmount(fluidOf(Lime.MILK)) > EPSILON or container:getSpecificFluidAmount(fluidOf(Lime.LIMEWATER)) > EPSILON
+end
+
+-- A look at a container's lime: the open air on its fluidAge counted to now (from this look on when it was last
+-- counted in another vessel: airItem); past AIR_HOURS its Milk of Lime and Limewater are Flat Limewater. Returns true
+-- if it went flat now.
+function Lime.airLook(item, now)
+    if not Lime.holdsLime(item) then return false end
+    now = now or getGameTime():getWorldAgeHours()
+    local fluidAge = item:getModData()[FluidAgeing.KEY] or FluidAgeing.look(item, now)
+    if not fluidAge then return false end
+    local id = item:getID()
+    local record = { air = fluidAge.air or 0, at = fluidAge.airItem == id and fluidAge.airAt or now }
+    local _, flat = Lime.airStep(record, Lime.OPEN[item:getFullType()] == true, now)
+    fluidAge.air, fluidAge.airAt, fluidAge.airItem = record.air, record.at, id
+    if not flat then return false end
+    local container = item:getFluidContainer()
+    local litres = 0
+    for _, name in ipairs({ Lime.MILK, Lime.LIMEWATER }) do
+        litres = litres + container:getSpecificFluidAmount(fluidOf(name))
+        container:adjustSpecificFluidAmount(fluidOf(name), 0)
+    end
+    container:addFluid(Lime.FLAT, litres)
+    if item.sendSyncEntity then item:sendSyncEntity(nil) end
+    return true
 end
 
 -- A look at a Slaked Lime: its clock starts at the first, and once AIR_SLAKE_HOURS have passed it is swapped for

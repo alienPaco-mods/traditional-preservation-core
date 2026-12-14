@@ -43,8 +43,9 @@ end
 
 Events.OnFillInventoryObjectContextMenu.Add(fillLimeMenu)
 
--- Air-slaking (Lime.airSlake): the Slaked Lime carried is looked at every hour, a container's as the inventory windows
--- show it; a lime past its two months becomes Slaked Lime (Air-Slaked) where it lies.
+-- The air (Lime.airSlake, Lime.airLook): the Slaked Lime and lime water carried are looked at every hour, a
+-- container's as the inventory windows show it; a lime past its two months becomes Slaked Lime (Air-Slaked) where it
+-- lies, and Milk of Lime or Limewater a month in an open vessel goes flat.
 local function lookIn(container)
     if not container then return end
     local limes = container:getAllTypeRecurse(Lime.SLAKED)
@@ -52,6 +53,8 @@ local function lookIn(container)
     local seen = {}
     for i = 0, limes:size() - 1 do table.insert(seen, limes:get(i)) end
     for _, lime in ipairs(seen) do Lime.airSlake(lime, now) end
+    local vessels = container:getAllEvalRecurse(Lime.holdsLime)
+    for i = 0, vessels:size() - 1 do Lime.airLook(vessels:get(i), now) end
 end
 
 Events.EveryHours.Add(function()

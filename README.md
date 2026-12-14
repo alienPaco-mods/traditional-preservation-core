@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.134)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.135)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -236,12 +236,24 @@ its submenu: **Stir In Slaked Lime** turns all its water into **Milk of Lime**, 
 bucket takes 5; with fewer it says how many). Left still, Milk of Lime **settles in 24 hours** to clear **Limewater**
 over its lime (TP Core's fluid ageing, by the place's air: any warmth above freezing, stopped frozen; its tooltip says
 how long). The lime stays in the container: pour the limewater off, fill it with clean water and **Stir Up the Lime**
-makes Milk of Lime again, **twice** (three draws from one lot of lime). Limewater doesn't go flat yet. Slaked Lime
+makes Milk of Lime again, **twice** (three draws from one lot of lime). In an **open vessel** (a bucket, pot,
+saucepan, bowl, cup, mug or glass) Milk of Lime and Limewater take up the air and go **flat in 30 days** (*Limewater
+(Flat)*, of no use); in a closed one (a bottle, jug, canteen, flask or jar, and any other) they keep. The days are
+counted at each look on the liquid's own age, so they go with it when it is poured on (a mix takes the higher
+count, a closed vessel only pauses it), and the Brine Barrel's drained limewater takes the barrel's count. Slaked Lime
 left in the air turns back to chalk: **two months** after it is first seen (carried things are looked at every hour,
 a container's as it is shown) it becomes **Slaked Lime (Air-Slaked)**, which makes no Milk of Lime, so store
 Quicklime and slake it as you need it (its first-seen hour: `tpcSlakedAt`). Core holds it so
 a mod can use lime without Salt & Lime, as Brine (`Lime.lua`, `LimeUI.lua`, `TPStirInLime`). The Slaked Lime icon is
 vanilla Quicklime's for now.
+
+## The Brine Barrel's cover
+
+A barrel of a kind that takes one (Dairy's eggs in limewater) takes a carried **Plank** laid on it at any time: **Cover
+with a Plank**, and **Uncover** gives it back. Covered, nothing goes in or out and it stays where it is, as with its
+press on; its liquid meets no air. Uncovered, a kind whose liquid goes flat in the air (Limewater: 30 days) counts the
+hours it stands open (`barrel.air`, by the clock), and once it is flat no piece goes in. Covered, it shows a round
+board cut from the plank sitting on the rim, two cleats across it (tiles 112-113).
 
 ## Add to: bags of food that never spoil
 

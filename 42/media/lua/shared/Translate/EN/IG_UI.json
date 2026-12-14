@@ -511,5 +511,8 @@
   "IGUI_TraditionalPreservationCore_LimeHelp": "Stirs %1 Slaked Lime into its %2 L of water: Milk of Lime. Left still for a day it settles to clear Limewater, and the lime stays to make more.",
   "IGUI_TraditionalPreservationCore_LimeStirUpHelp": "Stirs up the lime settled in it: the water turns to Milk of Lime again, to settle in a day. %1 more times after this one.",
   "IGUI_TraditionalPreservationCore_LimeSettles": "Settling: clear in %1",
-  "IGUI_TraditionalPreservationCore_LimeSettled": "Settled: clear limewater over its lime"
+  "IGUI_TraditionalPreservationCore_LimeSettled": "Settled: clear limewater over its lime",
+  "IGUI_TraditionalPreservationCore_BarrelCoverHelp": "Lays a plank on the open barrel: what is in it meets no air. Uncover it to reach in.",
+  "IGUI_TraditionalPreservationCore_BarrelUncoverHelp": "Lifts the plank off and gives it back. Uncovered, the barrel is open to the air.",
+  "IGUI_TraditionalPreservationCore_BarrelCoverOn": "A plank covers it: Uncover it first."
 }

@@ -27,6 +27,7 @@ function TPC.help()
     say("TPC.weather()        the series' weather: temperature now, the season's mean, and each place's temperature")
     say("TPC.here()           which place you're standing in, and its temperature")
     say("TPC.ageLime(days)    carried Slaked Lime moves days nearer chalk (30 when none); past 60 it is Slaked Lime (Air-Slaked)")
+    say("TPC.airLime(days)    carried lime water in open vessels stands days more in the air (29 when none); past 30 it is Limewater (Flat)")
     say(string.format("TPC.windows()        walk from where you stand to the open air, now: aired or shut (open air within %d steps, through open doors and gaps), squares read, engine calls, milliseconds", Windows.AIR_STEPS))
     say("TPC.setWeather(c, season, ground) pretend the weather: the day's temperature (the engine's override), the season's mean and the rooms' (default c) and the ground's (default: left alone). The mods read it at the next ten game minutes. TPC.setWeather() ends it")
     say("TPC.speed(x)         game speed: the clock x times as fast (vanilla's buttons are 1, 5, 20, 40 and set it back); no x shows it")
@@ -108,6 +109,23 @@ function TPC.ageLime(days)
         if Lime.airSlake(lime, now) ~= lime then chalk = chalk + 1 end
     end
     say(string.format("%d Slaked Lime moved %d days on, %d gone to chalk.", #seen, days or 30, chalk))
+end
+
+-- Carried Milk of Lime and Limewater stand days more in the open air (open vessels only count at the next look), then
+-- are looked at: past 30 days in all, an open vessel's is Limewater (Flat).
+function TPC.airLime(days)
+    local Lime = require "TraditionalPreservationCore/Lime"
+    local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
+    local vessels = getPlayer():getInventory():getAllEvalRecurse(Lime.holdsLime)
+    local now, flat = getGameTime():getWorldAgeHours(), 0
+    for i = 0, vessels:size() - 1 do
+        local item = vessels:get(i)
+        Lime.airLook(item, now)
+        local fluidAge = item:getModData()[FluidAgeing.KEY]
+        if fluidAge and Lime.OPEN[item:getFullType()] then fluidAge.air = (fluidAge.air or 0) + (days or 29) * 24 end
+        if Lime.airLook(item, now) then flat = flat + 1 end
+    end
+    say(string.format("%d vessels of lime, the open ones %d days more in the air; %d gone flat.", vessels:size(), days or 29, flat))
 end
 
 function TPC.kit(kind)

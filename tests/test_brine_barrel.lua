@@ -267,8 +267,8 @@ local liquid = FluidAgeing.register({ process = "eggLiquid", rate = function() r
     fresh = { EggLiquid = "FlatEggLiquid" }, spoiled = { EggLiquid = "FlatEggLiquid" },
     getLedger = function() return liquidLedger end })
 local eggs = BrineBarrel.kind({
-    id = "eggs", putIn = true, getLedger = function() return ledger end, capacity = 4,
-    brine = { fluid = "EggLiquid", rotten = "FlatEggLiquid", ageing = liquid, perPiece = 0.5, max = 3 },
+    id = "eggs", putIn = true, cover = true, getLedger = function() return ledger end, capacity = 4,
+    brine = { fluid = "EggLiquid", rotten = "FlatEggLiquid", ageing = liquid, perPiece = 0.5, max = 3, airHours = 10 },
     update = function() end, status = function(barrel) return { stage = BrineBarrel.stage(barrel) } end,
     portionsLeft = function(barrel) return barrel.eggs or 0 end, take = function() return nil end, output = function() end,
     isPortion = function(thing) return thing.fullType == "Mod.Egg" and "egg" or nil end, isFresh = function() return true end,
@@ -295,6 +295,42 @@ check("pieces go straight in under it, as far as it covers", eggs.putBack(crock)
 check("more liquid tops a ready barrel up, the pieces kept", BrineBarrel.topsUpBrine(crock) and BrineBarrel.pourRefusal(crock) == nil
     and near(BrineBarrel.pourBrine(crock, 5), 2) and near(crock.brine, 3) and crock.eggs == 2 and BrineBarrel.pourRefusal(crock) == "Full")
 check("room for more once covered", BrineBarrel.putBackRoom(crock) == 2)
+-- The cover and the air
+check("a kind without cover takes none", BrineBarrel.coverRefusal({ stage = "Ready", kind = "curds" }) == "NoCover"
+    and BrineBarrel.coverRefusal({}) == "NoCover")
+BrineBarrel.airUpdate(crock, nil, 0)
+BrineBarrel.airUpdate(crock, nil, 4)
+check("uncovered, its liquid counts the hours in the air", near(BrineBarrel.airLeft(crock), 6) and not crock.brineSpoiled)
+check("a plank covers it: shut, nothing in or out, no air counted", BrineBarrel.cover(crock, 4) and BrineBarrel.shutBy(crock) == "CoverOn"
+    and BrineBarrel.putBackRefusal(crock, true) == "CoverOn" and BrineBarrel.pourRefusal(crock) == "CoverOn"
+    and not BrineBarrel.topsUpBrine(crock) and BrineBarrel.coverRefusal(crock) == "CoverOn")
+BrineBarrel.airUpdate(crock, nil, 50)
+check("covered 46 hours: still 6 left", near(BrineBarrel.airLeft(crock), 6))
+check("uncovered again", BrineBarrel.uncover(crock, 50) and not BrineBarrel.shut(crock) and not BrineBarrel.uncover(crock, 50))
+BrineBarrel.airUpdate(crock, nil, 57)
+check("6 more hours open: flat, noted at the hour it went", crock.brineSpoiled and near(crock.flatAt, 56)
+    and BrineBarrel.putBackRefusal(crock, true) == "Mouldy")
+local aired = {}
+local old = FluidAgeing.newFluidAge(liquid, liquidLedger, 0, "Basement")
+old.air = 200
+BrineBarrel.pourBrine(aired, 1, old, eggs)
+check("liquid poured into an empty barrel brings its air count", near(aired.air, 200))
+BrineBarrel.pourBrine(aired, 1, nil, eggs)
+check("fresh liquid freshens it by its share", near(aired.air, 100))
+local _, _, drainedAge = BrineBarrel.drainBrine(aired, 1)
+check("drained, the liquid takes the barrel's count with it, counted on from its new vessel", near(drainedAge.air, 100)
+    and drainedAge.airItem == nil and drainedAge.airAt == nil)
+local kept = { stage = "Brine", kind = "eggs", brine = 1, cover = true, place = "Basement" }
+BrineBarrel.clear(kept)
+check("emptied, the plank stays on", kept.cover == true and BrineBarrel.shut(kept))
+check("the cover's look: the round board", World.barrelSprite({ stage = "Ready", kind = "eggs", press = false, cover = true }, 1)
+    == Tiles.PREFIX .. (Tiles.BARREL_COVERED + 1))
+check("a covered barrel stays where it is", pickUp(barrelObject({ cover = true })) == false)
+local covButtons = BrineBarrelUI.buttons({ stage = "Brine", kind = "eggs", brine = 1, cover = true }, {}, function() end)
+check("covered: Drain greyed, Uncover", covButtons[1].enabled == false and covButtons[#covButtons].title == "Uncover")
+covButtons = BrineBarrelUI.buttons({ stage = "Brine", kind = "eggs", brine = 1, press = false }, { plank = false }, function() end)
+check("uncovered with no plank: Cover with a Plank greyed", covButtons[#covButtons].title == "Cover with a Plank"
+    and covButtons[#covButtons].enabled == false)
 check("a kind that packs never tops up a ready barrel", not BrineBarrel.topsUpBrine({ stage = "Ready", kind = "curds" })
     and BrineBarrel.pourRefusal({ stage = "Ready", kind = "curds" }) == "Sealed")
 

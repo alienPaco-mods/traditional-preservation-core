@@ -86,6 +86,49 @@ local chalky = { getInventory = function() return { getAllTypeRecurse = function
 check("a lime gone to chalk, not yet swapped, isn't counted", Lime.limesCarried(chalky) == 1
     and Lime.stirRefusal(item({ Water = 4 }), chalky) == Lime.REFUSALS.noLime)
 
+-- Limewater in the open air: flat in 30 days in an open vessel, never in a closed one
+check("buckets, pots, saucepans and bowls are open; bottles, jars and canteens closed", Lime.OPEN["Base.Bucket"]
+    and Lime.OPEN["Base.Pot"] and Lime.OPEN["Base.Saucepan"] and Lime.OPEN["Base.Bowl"] and not Lime.OPEN["Base.WaterBottle"]
+    and not Lime.OPEN["Base.EmptyJar"] and not Lime.OPEN["Base.Canteen"])
+local record, flat = Lime.airStep(nil, true, 100)
+record, flat = Lime.airStep(record, true, 100 + 719)
+check("open: 29.96 days counted, not yet flat", near(record.air, 719) and not flat)
+record, flat = Lime.airStep(record, true, 100 + 720)
+check("open: 30 days, flat", flat)
+local shut = Lime.airStep(nil, false, 0)
+shut = Lime.airStep(shut, false, 5000)
+check("closed: no air counted", shut.air == 0)
+local nextId = 0
+local function vessel(fullType, fluids)
+    local v = item(fluids)
+    v.fullType = fullType
+    nextId = nextId + 1
+    v.id = nextId
+    function v:getFullType() return self.fullType end
+    function v:getID() return self.id end
+    function v.fc:getCapacity() return 10 end
+    v.modData[FluidAgeing.KEY] = { process = Lime.PROCESS, age = 30 }
+    return v
+end
+local pot = vessel("Base.Pot", { Limewater = 2 })
+check("a pot of limewater: the first look starts its clock, on the limewater's own age",
+    not Lime.airLook(pot, 0) and pot.modData[FluidAgeing.KEY].air == 0)
+Lime.airLook(pot, 500)
+-- Poured on: FluidAgeing's copy carries the count; the new vessel counts on from its first look.
+local poured = vessel("Base.Bucket", { Limewater = 2 })
+poured.modData[FluidAgeing.KEY] = FluidAgeing.copy(pot.modData[FluidAgeing.KEY])
+check("poured into a bucket, its 500 open hours go with it", not Lime.airLook(poured, 600) and near(poured.modData[FluidAgeing.KEY].air, 500))
+check("the bucket counts on from there: flat at 30 days in all", not Lime.airLook(poured, 600 + 219) and Lime.airLook(poured, 600 + 220)
+    and near(poured.fc.fluids.FlatLimewater, 2) and poured.fc.fluids.Limewater == 0)
+local bottle = vessel("Base.WaterBottle", { Limewater = 1, MilkOfLime = 0 })
+bottle.modData[FluidAgeing.KEY] = FluidAgeing.copy(pot.modData[FluidAgeing.KEY])
+Lime.airLook(bottle, 1000)
+check("a bottle keeps: its count pauses, kept", not Lime.airLook(bottle, 6000) and bottle.fc.fluids.Limewater == 1
+    and near(bottle.modData[FluidAgeing.KEY].air, 500))
+local mixed = FluidAgeing.merge({ age = 10, air = 100 }, { age = 5, air = 400 })
+check("mixed, the higher count wins", mixed.air == 400 and FluidAgeing.merge({ age = 1 }, { age = 2 }).air == nil)
+check("no lime in it: nothing to count", not Lime.airLook(vessel("Base.Bucket", { Water = 3 }), 600))
+
 local script = io.open("42/media/scripts/TraditionalPreservationCore_Lime.txt"):read("*a")
 check("Slake Quicklime: a vanilla Quicklime and 0.1 L of water, the container kept, give Slaked Lime 0.4",
     script:find("item 1 [Base.Quicklime]", 1, true) and script:find("-fluid 0.1 [Water]", 1, true)

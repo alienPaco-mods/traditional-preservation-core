@@ -61,5 +61,7 @@
   "ContextMenu_TraditionalPreservationCore_AddToBag": "Add to",
   "ContextMenu_TraditionalPreservationCore_AddToBagRow": "%1 (%2 full)",
   "ContextMenu_TraditionalPreservationCore_StirInLime": "Stir In Slaked Lime",
-  "ContextMenu_TraditionalPreservationCore_StirUpLime": "Stir Up the Lime"
+  "ContextMenu_TraditionalPreservationCore_StirUpLime": "Stir Up the Lime",
+  "ContextMenu_TraditionalPreservationCore_BarrelCover": "Cover with a Plank",
+  "ContextMenu_TraditionalPreservationCore_BarrelUncover": "Uncover"
 }

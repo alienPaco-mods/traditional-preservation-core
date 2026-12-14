@@ -213,6 +213,7 @@ TUB, TUB_WEIGHTED = 16, 18
 # for a kind whose seal takes no stone). What shows in an open barrel is the overlay of the mod whose batch it is.
 BARREL, BARREL_WEIGHTED = 20, 22
 BARREL_LIDDED = 108
+BARREL_COVERED = 112   # the round board alone (Cover with a Plank), one tile a face
 # The racks (rack_tiles.py; Fish & Meat's until 0.1.85): one tile a face each, by name, with the spots each shows (what
 # hangs in them is the art of the mod whose piece it is).
 RACKS = {"frame": 102, "medium": 104, "large": 106}
@@ -1091,6 +1092,7 @@ for face_index, face in enumerate(FACES):
                                        ("IsMoveAble", ""), ("PickUpWeight", "100"), ("solidtrans", "")]
     TILE_PROPS[BARREL_WEIGHTED + face_index] = [("Facing", face)]
     TILE_PROPS[BARREL_LIDDED + face_index] = [("Facing", face)]
+    TILE_PROPS[BARREL_COVERED + face_index] = [("Facing", face)]
     # As Fish & Meat had them: the racks' group is "Drying", so a moved rack rotates.
     for name, base in RACKS.items():
         custom, weight = RACK_PROPS[name]
@@ -1338,6 +1340,7 @@ def lua_tiles():
         "BARREL": BARREL,
         "BARREL_WEIGHTED": BARREL_WEIGHTED,
         "BARREL_LIDDED": BARREL_LIDDED,
+        "BARREL_COVERED": BARREL_COVERED,
         "BARREL_SPRITES": [prefix + str(BARREL + offset) for offset in range(len(FACES))],
         # The racks: each one's first tile (face S) and its spots; every rack sprite, both faces.
         "RACKS": {name: {"base": base, "stacks": RACK_STACKS[name]} for name, base in RACKS.items()},
@@ -1412,6 +1415,8 @@ def main():
         tiles[TUB + face], tiles[TUB_WEIGHTED + face] = salting_tub.tub_tiles(face, name, stone)
         assert BARREL + face not in tiles and BARREL_WEIGHTED + face not in tiles and BARREL_LIDDED + face not in tiles
         tiles[BARREL + face], tiles[BARREL_WEIGHTED + face], tiles[BARREL_LIDDED + face] = brine_barrel.barrel_tiles(face)
+        assert BARREL_COVERED + face not in tiles
+        tiles[BARREL_COVERED + face] = brine_barrel.paint_covered(41 + face)
         assert all(RACKS[rack] + face not in tiles for rack in RACKS)
         tiles[RACKS["frame"] + face], tiles[RACKS["medium"] + face], tiles[RACKS["large"] + face] = rack_tiles.rack_tiles(face)
         assert LEDGER + face not in tiles

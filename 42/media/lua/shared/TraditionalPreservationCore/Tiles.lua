@@ -41,6 +41,7 @@ return {
     BARREL = 20,
     BARREL_WEIGHTED = 22,
     BARREL_LIDDED = 108,
+    BARREL_COVERED = 112,
     BARREL_SPRITES = { "traditionalpreservationcore_01_20", "traditionalpreservationcore_01_21" },
     RACKS = {
         frame = {

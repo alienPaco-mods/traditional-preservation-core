@@ -6,7 +6,8 @@
 -- onto a packing barrel, "draw" draws one off a ready one into item, "drain" fills item from a barrel of brine, "pour"
 -- pours item's brine into an empty barrel or one of brine, and "putback" puts a piece taken out (item) back under the
 -- brine. A kind with poured brine (Dairy's cheese): "mix" pours item's Brine and clean water over a packing barrel;
--- Unpack gives that back too. which names the kind for "starter", "pour" and "mix" on a barrel no kind has claimed.
+-- Unpack gives that back too. "cover" lays a carried plank on a barrel of a kind with cover, "uncover" gives it back.
+-- which names the kind for "starter", "pour" and "mix" on a barrel no kind has claimed.
 require "TimedActions/ISBaseTimedAction"
 
 TPBrineBarrel = ISBaseTimedAction:derive("TPBrineBarrel")
@@ -17,7 +18,7 @@ local Uses = require "TraditionalPreservationCore/Uses"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Brine = require "TraditionalPreservationCore/Brine"
 local DURATIONS = { pack = 120, unpack = 150, compress = 250, take = 40, empty = 150, starter = 60, draw = 60, drain = 120,
-    pour = 120, putback = 40, unseal = 100, mix = 120 }
+    pour = 120, putback = 40, unseal = 100, mix = 120, cover = 40, uncover = 40 }
 
 -- Brought up to the minute first, so a barrel that has just turned is seen as it is now.
 local function barrelNow(self)
@@ -91,6 +92,10 @@ function TPBrineBarrel:isValid()
         return inInventory(self, self.item) and not self.item:isRotten() and packRefusal(barrel, self.item) == nil
     elseif self.mode == "unseal" then
         return BrineBarrel.unsealRefusal(barrel) == nil
+    elseif self.mode == "cover" then
+        return BrineBarrel.coverRefusal(barrel) == nil and self.character:getInventory():getFirstTypeRecurse(BrineBarrel.BOARD) ~= nil
+    elseif self.mode == "uncover" then
+        return barrel.cover == true
     elseif self.mode == "empty" then
         return stage == BrineBarrel.SPOILED
     end
@@ -106,7 +111,7 @@ function TPBrineBarrel:isValid()
         -- The kit is looked for once, before the action starts, and again as it ends: not on every tick.
         return self.started or BrineBarrel.sealRefusal(barrel, TPBrineBarrel.compressKit(self.character)) == nil
     elseif self.mode == "take" then
-        return stage == BrineBarrel.READY and kind.portionsLeft(barrel, self.which) > 0 and not BrineBarrel.pressed(barrel)
+        return stage == BrineBarrel.READY and kind.portionsLeft(barrel, self.which) > 0 and not BrineBarrel.shut(barrel)
     elseif self.mode == "starter" then
         return inInventory(self, self.item) and BrineBarrel.starterRefusal(barrel, kind) == nil
             and BrineBarrel.onlyFluid(self.item, brine.fluid) >= brine.starter - 1e-6
@@ -114,7 +119,7 @@ function TPBrineBarrel:isValid()
         return inInventory(self, self.item) and BrineBarrel.drawRefusal(barrel) == nil
             and BrineBarrel.roomFor(self.item, brine.fluid) >= brine.starter - 1e-6
     elseif self.mode == "drain" then
-        return inInventory(self, self.item) and stage == BrineBarrel.BRINE and not BrineBarrel.pressed(barrel)
+        return inInventory(self, self.item) and stage == BrineBarrel.BRINE and not BrineBarrel.shut(barrel)
             and TPBrineBarrel.drainRoom(self.item, barrel) > 0
     elseif self.mode == "pour" then
         return inInventory(self, self.item) and BrineBarrel.onlyFluid(self.item, brine.fluid) > 0 and BrineBarrel.pourRefusal(barrel, kind) == nil
@@ -172,6 +177,16 @@ function TPBrineBarrel:complete()
             BrineBarrel.claim(barrel, kind)
             kind.pack(barrel, self.item, now)
             Action.removeItem(self.item)
+        end
+        if TraditionalPreservationCoreBrineBarrel then TraditionalPreservationCoreBrineBarrel.refresh(self.station) end
+        return true
+    end
+    if self.mode == "cover" or self.mode == "uncover" then
+        local plank = self.character:getInventory():getFirstTypeRecurse(BrineBarrel.BOARD)
+        if self.mode == "cover" and plank and BrineBarrel.cover(barrel, now) then
+            Action.removeItem(plank)
+        elseif self.mode == "uncover" and BrineBarrel.uncover(barrel, now) then
+            Actions.addOrDropItem(character, instanceItem(BrineBarrel.BOARD))
         end
         if TraditionalPreservationCoreBrineBarrel then TraditionalPreservationCoreBrineBarrel.refresh(self.station) end
         return true

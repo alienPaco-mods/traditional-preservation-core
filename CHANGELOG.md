@@ -1,5 +1,18 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.135
+- **Cover the Brine Barrel with a Plank** (user, 2026-12-14): a kind with `cover` (Dairy's eggs) takes a carried
+  plank laid on its barrel at any time and gives it back (Cover with a Plank, Uncover, menu and window buttons).
+  Covered it is shut as with its press on (`BrineBarrel.shutBy`: "Pressed" or "CoverOn") and stays in place; it
+  shows a round board on the rim, two cleats across (tiles 112-113, mock `art/barrel_cover_mock.png` A). A kind's `brine.airHours`: an uncovered barrel counts the hours its liquid stands open (`airUpdate`,
+  `airLeft`), and flat at them (`brineSpoiled`, `flatAt`); fresh liquid poured in freshens it by its share.
+- **Limewater goes flat in an open vessel** (user, 2026-12-14; deferred from 0.1.132): Milk of Lime and Limewater in
+  a bucket, pot, saucepan, bowl, cup, mug or glass (`Lime.OPEN`) become Limewater (Flat) after 30 days of looks
+  (`Lime.airLook`); in a bottle, jug, canteen, flask, jar or any other container they keep. The count is on the
+  liquid's own age (`fluidAge.air`, carried by `FluidAgeing.copy`, the higher on a merge), so pouring it on never
+  starts it over, a closed vessel only pauses it, and the barrel hands its count to what is drained and takes a
+  share of what is poured in. Console `TPC.airLime(days)`.
+
 ## 0.1.134
 - **Slaked Lime goes to chalk in the air** (user, 2026-12-14; deferred from 0.1.132): two months after it is first
   seen it becomes the new **Slaked Lime (Air-Slaked)**, which Stir In doesn't take; a lime past its time not yet

@@ -43,6 +43,8 @@ function World.barrelSprite(barrel, face)
     if BrineBarrel.pressed(barrel) then
         return Tiles.PREFIX .. ((barrel.lid and Tiles.BARREL_LIDDED or BrineBarrel.WEIGHTED) + face)
     end
+    -- Covered with a plank: the round board on the rim.
+    if barrel.cover then return Tiles.PREFIX .. (Tiles.BARREL_COVERED + face) end
     local kind = BrineBarrel.batchKind(barrel)
     return kind and kind.look and kind.look(barrel, face) or nil
 end

@@ -24,7 +24,8 @@
 --
 -- Pouring: the older age wins, and a raw share makes the whole lot raw again (a mix keeps only the treatments both
 -- sides had). An empty container takes the source's fluidAge, so pouring never makes milk young. Sealed items (store
--- milk) keep their own fluid without a fluidAge; poured out, it is in the heat state. Every rule here works on plain tables; the engine parts are at the end. Treating by hand
+-- milk) keep their own fluid without a fluidAge; poured out, it is in the heat state. A fluidAge may carry an air
+-- count (air, airAt, airItem: Lime's open-vessel clock), which goes with every copy and takes the higher on a merge. Every rule here works on plain tables; the engine parts are at the end. Treating by hand
 -- (the treat menu, the uses it takes) is FluidTreat's; its functions are reached here too.
 local Weather = require "TraditionalPreservationCore/Weather"
 local Fire = require "TraditionalPreservationCore/Fire"
@@ -256,7 +257,8 @@ end
 function FluidAgeing.copy(fluidAge)
     return { process = fluidAge.process, age = fluidAge.age, treated = shallowCopy(fluidAge.treated),
         markProcess = fluidAge.markProcess, place = fluidAge.place, hour = fluidAge.hour, marks = shallowCopy(fluidAge.marks or {}),
-        fireUntil = fluidAge.fireUntil, placeWithoutFire = fluidAge.placeWithoutFire }
+        fireUntil = fluidAge.fireUntil, placeWithoutFire = fluidAge.placeWithoutFire, air = fluidAge.air, airAt = fluidAge.airAt,
+        airItem = fluidAge.airItem }
 end
 
 -- Puts a fresh fluidAge in the kind's heat state (scalding kills what would sour it), unless it is in a state already.
@@ -303,9 +305,10 @@ function FluidAgeing.advance(fluidAge, fluidKind, ledger, now, place, fireNote)
     return fluidAge
 end
 
--- into takes from: the older age and the treatments both had.
+-- into takes from: the older age, the treatments both had, and the higher air count.
 function FluidAgeing.merge(into, from)
     into.age = math.max(into.age, from.age)
+    if into.air or from.air then into.air = math.max(into.air or 0, from.air or 0) end
     local shared
     for treatment in pairs(into.treated or {}) do
         if from.treated and from.treated[treatment] then

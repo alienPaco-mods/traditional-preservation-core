@@ -176,6 +176,31 @@ def paint_lidded(seed):
     return pzart.weather(pzart.shrink(layer), random.Random(seed + 1), OVERLAY_WEATHER)
 
 
+def paint_covered(seed):
+    """Covered (Cover with a Plank, a kind with cover: Dairy's limed eggs): a round board cut from the plank to the
+    barrel's mouth, sitting on the rim, its boards' joints and two cleats across, no cloth (mock
+    WIP/TPCore/art/barrel_cover_mock.png, A; user, 2026-12-14)."""
+    rng = random.Random(seed)
+    layer = pzart.new_layer(SS)
+    draw = ImageDraw.Draw(layer)
+    y = TOP + 1
+    rx = RIM_RX - 1.5
+    draw.ellipse(box(FOOT_X, y + 1.2, rx, rx * SQUASH), fill=pzart.tint(BOARD, 0.55))
+    draw.ellipse(box(FOOT_X, y, rx, rx * SQUASH), fill=pzart.tint(BOARD, 1.0))
+    for offset in (-12, -6, 0, 6, 12):
+        reach = math.sqrt(max(rx * rx - offset * offset, 0)) * 0.95
+        joint = pzart.tint(BOARD, 0.62 if offset in (-6, 6) else 0.8)
+        line(draw, (FOOT_X - reach, y + offset * SQUASH), (FOOT_X + reach, y + offset * SQUASH), joint, 0.45)
+    for _ in range(10):
+        gx, gy = rng.uniform(-rx * 0.7, rx * 0.7), rng.uniform(-rx * 0.4, rx * 0.4) * SQUASH
+        line(draw, (FOOT_X + gx - 3, y + gy), (FOOT_X + gx + 3, y + gy), pzart.tint(BOARD, 0.85), 0.3)
+    for cx in (-8, 8):
+        poly(draw, [(FOOT_X + cx - 1.6, y - rx * 0.42 * SQUASH - 1), (FOOT_X + cx + 1.6, y - rx * 0.42 * SQUASH - 1),
+                    (FOOT_X + cx + 1.6, y + rx * 0.42 * SQUASH - 1), (FOOT_X + cx - 1.6, y + rx * 0.42 * SQUASH - 1)],
+             pzart.tint(BOARD, 0.78))
+    return pzart.weather(pzart.shrink(layer), random.Random(seed + 1), OVERLAY_WEATHER)
+
+
 def barrel_tiles(face):
     """The empty barrel facing face (an index into FACES), its weighted overlay and its lidded one."""
     return paint_barrel(FACES[face]), paint_weighted(41 + face), paint_lidded(41 + face)

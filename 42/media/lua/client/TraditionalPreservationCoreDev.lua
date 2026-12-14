@@ -26,10 +26,11 @@ local function say(text) print("[TPC] " .. text) end
 function TPC.help()
     say("TPC.weather()        the series' weather: temperature now, the season's mean, and each place's temperature")
     say("TPC.here()           which place you're standing in, and its temperature")
+    say("TPC.ageLime(days)    carried Slaked Lime moves days nearer chalk (30 when none); past 60 it is Slaked Lime (Air-Slaked)")
     say(string.format("TPC.windows()        walk from where you stand to the open air, now: aired or shut (open air within %d steps, through open doors and gaps), squares read, engine calls, milliseconds", Windows.AIR_STEPS))
     say("TPC.setWeather(c, season, ground) pretend the weather: the day's temperature (the engine's override), the season's mean and the rooms' (default c) and the ground's (default: left alone). The mods read it at the next ten game minutes. TPC.setWeather() ends it")
     say("TPC.speed(x)         game speed: the clock x times as fast (vanilla's buttons are 1, 5, 20, 40 and set it back); no x shows it")
-    say("TPC.kit(kind)        what a station takes to build: \"stoneCauldron\" (the default: the Stone Hearth and Fit Cauldron's kit), \"stone\" (the Stone Hearth, Masonry 2), \"cauldron\" (Fit Cauldron: the Forged Cauldron, 2 metal pipes, a heavy chain, a large hook and pliers), \"forge\" (Forge the cauldron at a forge, Blacksmith 4, and the magazine that teaches it), \"smokehouse\" (Woodwork 5, 2 large hooks), \"flue\" (both flue kits and their tools), \"barrel\" (the Brine Barrel, Woodwork 3), \"ledger\" (the Base Ledger, Woodwork 1) or \"hole\" (a stove food, an oven food and a pot to fill, for the hole's looks). TPC.kit(\"?\") lists them")
+    say("TPC.kit(kind)        what a station takes to build: \"stoneCauldron\" (the default: the Stone Hearth and Fit Cauldron's kit), \"stone\" (the Stone Hearth, Masonry 2), \"cauldron\" (Fit Cauldron: the Forged Cauldron, 2 metal pipes, a heavy chain, a large hook and pliers), \"forge\" (Forge the cauldron at a forge, Blacksmith 4, and the magazine that teaches it), \"smokehouse\" (Woodwork 5, 2 large hooks), \"flue\" (both flue kits and their tools), \"barrel\" (the Brine Barrel, Woodwork 3), \"ledger\" (the Base Ledger, Woodwork 1), \"lime\" (Quicklime, Slaked Lime, an air-slaked one, a bucket) or \"hole\" (a stove food, an oven food and a pot to fill, for the hole's looks). TPC.kit(\"?\") lists them")
     say(string.format("TPC.cauldronInfo()   the nearest Stone Hearth with the Cauldron within %d tiles: fire (lit, banked or out), fuel, the cauldron, when it steams", Fire.FIRE_RADIUS))
     say(string.format("TPC.cauldron(l, c, f) fill its cauldron: l litres (0 empties it) of fluid f at c degrees (default 10 L CowMilk at 20 C; it holds %g; f TaintedWater to boil)", CauldronFluid.CAULDRON_ML / 1000))
     say("TPC.fuel(minutes)    set the nearest Stone Hearth's fuel, fitted or not (default 600, ten hours; banked, what the embers have left); vanilla's menu still lights it")
@@ -68,6 +69,8 @@ local KITS = {
         ["Base.Sheet"] = 1, ["Base.Stone2"] = 2 },
     barrel = { about = "a hammer, a saw, 6 planks, 10 nails and 4 twine, to build a Brine Barrel (Build menu, Woodwork 3)",
         ["Base.Hammer"] = 1, ["Base.Saw"] = 1, ["Base.Plank"] = 6, ["Base.Nails"] = 10, ["Base.Twine"] = 4 },
+    lime = { about = "lime: 3 Quicklime to slake (each with 0.1 L of water), 3 Slaked Lime, a Slaked Lime (Air-Slaked) (refused by Stir In) and an empty Bucket to fill with clean water; TPC.ageLime(days) moves carried Slaked Lime towards chalk",
+        ["Base.Quicklime"] = 3, ["TraditionalPreservationCore.SlakedLime"] = 3, ["TraditionalPreservationCore.AirSlakedLime"] = 1, ["Base.Bucket"] = 1 },
     ledger = { about = "a hammer, a saw, 4 planks, 4 nails, a Journal and a Pen, to build a Base Ledger (Build menu, Furniture, Woodwork 1)",
         ["Base.Hammer"] = 1, ["Base.Saw"] = 1, ["Base.Plank"] = 4, ["Base.Nails"] = 4, ["Base.Journal"] = 1, ["Base.Pen"] = 1 },
     flue = { about = "both flue kits (2 Clay Pipe Segments, 3 Flat Stones, 3 Clay), a Mason's Trowel and a Shovel",
@@ -90,6 +93,22 @@ KITS.stoneCauldron = joinKits(KITS.stone.about .. ", and " .. KITS.cauldron.abou
 local KIT_NAMES = {}
 for name in pairs(KITS) do table.insert(KIT_NAMES, name) end
 table.sort(KIT_NAMES)
+
+-- Carried Slaked Lime moves days nearer chalk (its clock started now if it had none), then is looked at: past two
+-- months it is Slaked Lime (Air-Slaked).
+function TPC.ageLime(days)
+    local Lime = require "TraditionalPreservationCore/Lime"
+    local limes = getPlayer():getInventory():getAllTypeRecurse(Lime.SLAKED)
+    local now, seen = getGameTime():getWorldAgeHours(), {}
+    for i = 0, limes:size() - 1 do table.insert(seen, limes:get(i)) end
+    local chalk = 0
+    for _, lime in ipairs(seen) do
+        local modData = lime:getModData()
+        modData[Lime.SLAKED_AT_KEY] = (modData[Lime.SLAKED_AT_KEY] or now) - (days or 30) * 24
+        if Lime.airSlake(lime, now) ~= lime then chalk = chalk + 1 end
+    end
+    say(string.format("%d Slaked Lime moved %d days on, %d gone to chalk.", #seen, days or 30, chalk))
+end
 
 function TPC.kit(kind)
     local kit = KITS[kind or "stoneCauldron"]

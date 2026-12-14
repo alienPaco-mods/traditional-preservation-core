@@ -1,4 +1,4 @@
-# Traditional Preservation (Core) — Build 42 prototype (v0.1.127)
+# Traditional Preservation (Core) — Build 42 prototype (v0.1.134)
 
 **Status: experimental, not released.** Back up your save before enabling.
 
@@ -231,12 +231,15 @@ saturated.
 
 Lime starts from vanilla's **Quicklime** (the kiln's: 2 Limestone make 2 Quicklime); vanilla's kiln and plaster are left
 as they are. **Slake Quicklime** (hand craft): a Quicklime and 0.1 L of water from any container (kept) give **Slaked
-Lime** (0.4: the real mass gain of quicklime to slaked lime, rounded). Right-click a container holding only clean water,
+Lime (Fresh)** (0.4: the real mass gain of quicklime to slaked lime, rounded). Right-click a container holding only clean water,
 its submenu: **Stir In Slaked Lime** turns all its water into **Milk of Lime**, a Slaked Lime for each 2 L (a 10 L
 bucket takes 5; with fewer it says how many). Left still, Milk of Lime **settles in 24 hours** to clear **Limewater**
 over its lime (TP Core's fluid ageing, by the place's air: any warmth above freezing, stopped frozen; its tooltip says
 how long). The lime stays in the container: pour the limewater off, fill it with clean water and **Stir Up the Lime**
-makes Milk of Lime again, **twice** (three draws from one lot of lime). Limewater doesn't go flat yet. Core holds it so
+makes Milk of Lime again, **twice** (three draws from one lot of lime). Limewater doesn't go flat yet. Slaked Lime
+left in the air turns back to chalk: **two months** after it is first seen (carried things are looked at every hour,
+a container's as it is shown) it becomes **Slaked Lime (Air-Slaked)**, which makes no Milk of Lime, so store
+Quicklime and slake it as you need it (its first-seen hour: `tpcSlakedAt`). Core holds it so
 a mod can use lime without Salt & Lime, as Brine (`Lime.lua`, `LimeUI.lua`, `TPStirInLime`). The Slaked Lime icon is
 vanilla Quicklime's for now.
 

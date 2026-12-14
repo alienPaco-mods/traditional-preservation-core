@@ -60,9 +60,36 @@ Lime.stirUp(bucket)
 bucket.fc.fluids = { Water = 4 }
 check("after the second, the lime is spent", Lime.sedimentOf(bucket) == 0 and Lime.stirUpRefusal(bucket) == Lime.REFUSALS.noSediment)
 
+-- Air-slaking: two months after it is first seen, Slaked Lime is chalk, swapped where it lies
+check("60 days to chalk from the first look", Lime.AIR_SLAKE_HOURS == 60 * 24 and Lime.airSlakeLeft(nil, 500) == 1440
+    and Lime.airSlakeLeft(100, 100 + 1000) == 440 and Lime.airSlakeLeft(100, 100 + 2000) == 0)
+local bag = { added = {} }
+function bag:Remove(it) it.gone = true end
+function bag:AddItem(it) table.insert(self.added, it) end
+function instanceItem(fullType) return { fullType = fullType } end
+local function lime()
+    local it = { modData = {} }
+    function it:getModData() return self.modData end
+    function it:getContainer() return bag end
+    function it:getWorldItem() return nil end
+    return it
+end
+local aired = lime()
+check("the first look starts its clock, the lime kept", Lime.airSlake(aired, 1000) == aired and aired.modData[Lime.SLAKED_AT_KEY] == 1000)
+check("a day short of two months: still Slaked Lime", Lime.airSlake(aired, 1000 + 1416) == aired and not aired.gone)
+local chalk = Lime.airSlake(aired, 1000 + 1440)
+check("two months on: Slaked Lime (Air-Slaked) where it lay", chalk.fullType == Lime.AIR_SLAKED and aired.gone and bag.added[1] == chalk)
+H.setHours(5000)
+local old, good = lime(), lime()
+old.modData[Lime.SLAKED_AT_KEY], good.modData[Lime.SLAKED_AT_KEY] = 100, 4900
+local chalky = { getInventory = function() return { getAllTypeRecurse = function() return H.list({ old, good }) end } end }
+check("a lime gone to chalk, not yet swapped, isn't counted", Lime.limesCarried(chalky) == 1
+    and Lime.stirRefusal(item({ Water = 4 }), chalky) == Lime.REFUSALS.noLime)
+
 local script = io.open("42/media/scripts/TraditionalPreservationCore_Lime.txt"):read("*a")
 check("Slake Quicklime: a vanilla Quicklime and 0.1 L of water, the container kept, give Slaked Lime 0.4",
     script:find("item 1 [Base.Quicklime]", 1, true) and script:find("-fluid 0.1 [Water]", 1, true)
     and script:find("Weight = 0.4,", 1, true) and script:find("item 1 TraditionalPreservationCore.SlakedLime", 1, true))
+check("Slaked Lime (Air-Slaked) is an item", script:find("item AirSlakedLime", 1, true) ~= nil)
 
 H.done()

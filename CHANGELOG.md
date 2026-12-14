@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.134
+- **Slaked Lime goes to chalk in the air** (user, 2026-12-14; deferred from 0.1.132): two months after it is first
+  seen it becomes the new **Slaked Lime (Air-Slaked)**, which Stir In doesn't take; a lime past its time not yet
+  swapped isn't counted either. Its clock starts at the first look (`tpcSlakedAt`): carried lime every hour, a
+  container's as the inventory windows show it (`Lime.airSlake`, LimeUI). The good one reads **Slaked Lime (Fresh)**.
+- Console: `TPC.kit("lime")` (Quicklime, Slaked Lime, an air-slaked one, a bucket), `TPC.ageLime(days)`.
+
 ## 0.1.133
 - **A put-in kind for the Brine Barrel** (user, 2026-12-14; for Dairy's eggs in limewater, WIP design step 2):
   `putIn = true` leaves out the packing fields (pack, count, seal...; Core fills them); its liquid is poured into the

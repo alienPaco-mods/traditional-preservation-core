@@ -4,7 +4,10 @@
 -- one fluid). Left still for SETTLE_HOURS it settles to clear Limewater over its lime (FluidAgeing: Milk of Lime turns
 -- to Limewater on the clock, by place; frost stops it). The lime stays in the container: poured off and topped up with
 -- clean water, Stir Up the Lime makes Milk of Lime again, REWETTINGS times. Core's, so Dairy's eggs and Fruits &
--- Vegetables' sugar use lime without Salt & Lime, as Brine; Salt & Lime adds scale and soap.
+-- Vegetables' sugar use lime without Salt & Lime, as Brine; Salt & Lime adds scale and soap. Slaked Lime left in the
+-- air turns back to chalk: AIR_SLAKE_HOURS after it is first seen it is Slaked Lime (Air-Slaked), which stirs into
+-- nothing (user, 2026-12-14), so Quicklime is what you store. Its clock starts at the first look (PlaceKeepingUI's
+-- looks: carried things hourly, a container as it is shown, an item as it moves) and goes by the hour, anywhere.
 local Weather = require "TraditionalPreservationCore/Weather"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Action = require "TraditionalPreservationCore/Action"
@@ -12,6 +15,10 @@ local Action = require "TraditionalPreservationCore/Action"
 local Lime = {}
 
 Lime.SLAKED = "TraditionalPreservationCore.SlakedLime"
+Lime.AIR_SLAKED = "TraditionalPreservationCore.AirSlakedLime"
+Lime.AIR_SLAKE_HOURS = 60 * 24
+-- Save key on a Slaked Lime: the hour it was first seen. Never rename it once the mod is out.
+Lime.SLAKED_AT_KEY = "tpcSlakedAt"
 Lime.WATER = "Water"
 Lime.MILK = "MilkOfLime"
 Lime.LIMEWATER = "Limewater"
@@ -78,6 +85,12 @@ function Lime.stirRefusalFor(water, limes)
     return nil
 end
 
+-- Air-slaking, on plain numbers: hours left before lime first seen at slakedAt is chalk at now (none seen: all of them).
+function Lime.airSlakeLeft(slakedAt, now)
+    if not slakedAt then return Lime.AIR_SLAKE_HOURS end
+    return math.max(Lime.AIR_SLAKE_HOURS - (now - slakedAt), 0)
+end
+
 -- The engine
 
 local fluids = {}
@@ -94,8 +107,37 @@ function Lime.waterOnly(container)
     return water
 end
 
+-- Whether a Slaked Lime has gone to chalk by now (its swap waits for the next look).
+function Lime.isAirSlaked(lime, now)
+    local modData = lime.getModData and lime:getModData()
+    return modData ~= nil and Lime.airSlakeLeft(modData[Lime.SLAKED_AT_KEY], now) <= 0
+end
+
+-- The good Slaked Lime a character carries, as a Lua list.
+local function goodLimes(character)
+    local now = getGameTime():getWorldAgeHours()
+    local all, good = character:getInventory():getAllTypeRecurse(Lime.SLAKED), {}
+    for i = 0, all:size() - 1 do
+        if not Lime.isAirSlaked(all:get(i), now) then table.insert(good, all:get(i)) end
+    end
+    return good
+end
+
 function Lime.limesCarried(character)
-    return character:getInventory():getAllTypeRecurse(Lime.SLAKED):size()
+    return #goodLimes(character)
+end
+
+-- A look at a Slaked Lime: its clock starts at the first, and once AIR_SLAKE_HOURS have passed it is swapped for
+-- Slaked Lime (Air-Slaked) where it lies. Returns the item there now.
+function Lime.airSlake(lime, now)
+    now = now or getGameTime():getWorldAgeHours()
+    local modData = lime:getModData()
+    if not modData[Lime.SLAKED_AT_KEY] then
+        modData[Lime.SLAKED_AT_KEY] = now
+        return lime
+    end
+    if not Lime.isAirSlaked(lime, now) then return lime end
+    return Action.replaceItem(lime, instanceItem(Lime.AIR_SLAKED)) or lime
 end
 
 function Lime.sedimentOf(item)
@@ -118,9 +160,9 @@ end
 -- Stirs slaked lime into all of an item's water, taking the limes from the character. Returns the litres made.
 function Lime.stirIn(item, character)
     local water = Lime.waterOnly(item:getFluidContainer())
-    local limes = character:getInventory():getAllTypeRecurse(Lime.SLAKED)
-    if Lime.stirRefusalFor(water, limes:size()) then return 0 end
-    for i = 1, Lime.limesFor(water) do Action.removeItem(limes:get(i - 1)) end
+    local limes = goodLimes(character)
+    if Lime.stirRefusalFor(water, #limes) then return 0 end
+    for i = 1, Lime.limesFor(water) do Action.removeItem(limes[i]) end
     toMilk(item, water)
     item:getModData()[Lime.SEDIMENT_KEY] = Lime.REWETTINGS
     return water

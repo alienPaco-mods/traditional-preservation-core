@@ -19,6 +19,18 @@ module TraditionalPreservationCore
         Tooltip = Tooltip_TraditionalPreservationCore_SlakedLime,
     }
 
+    /* Slaked lime left in the air 60 days has taken up carbon dioxide and turned back to chalk (Lime.airSlake): it
+       stirs into nothing. Kept as an item so the player sees what happened to it. */
+    item AirSlakedLime
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.4,
+        Icon = Quicklime,
+        WorldStaticModel = Quicklime,
+        Tooltip = Tooltip_TraditionalPreservationCore_AirSlakedLime,
+    }
+
     craftRecipe SlakeQuicklime
     {
         timedAction = Making,

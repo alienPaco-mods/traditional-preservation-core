@@ -1,6 +1,7 @@
 -- Traditional Preservation core: Stir In Slaked Lime on a carried container of clean water (Lime), saying how many
 -- limes it takes for all the water, greyed with the reason when it can't be done; and Stir Up the Lime on one whose
--- lime has settled and been topped up with clean water, saying how many times more. The action is TPStirInLime.
+-- lime has settled and been topped up with clean water, saying how many times more. The action is TPStirInLime. It
+-- also looks at carried and shown Slaked Lime, which goes to chalk in the air (Lime.airSlake).
 require "TimedActions/TPStirInLime"
 local Lime = require "TraditionalPreservationCore/Lime"
 local UI = require "TraditionalPreservationCore/UI"
@@ -41,3 +42,25 @@ local function fillLimeMenu(playerNum, context, items)
 end
 
 Events.OnFillInventoryObjectContextMenu.Add(fillLimeMenu)
+
+-- Air-slaking (Lime.airSlake): the Slaked Lime carried is looked at every hour, a container's as the inventory windows
+-- show it; a lime past its two months becomes Slaked Lime (Air-Slaked) where it lies.
+local function lookIn(container)
+    if not container then return end
+    local limes = container:getAllTypeRecurse(Lime.SLAKED)
+    local now = getGameTime():getWorldAgeHours()
+    local seen = {}
+    for i = 0, limes:size() - 1 do table.insert(seen, limes:get(i)) end
+    for _, lime in ipairs(seen) do Lime.airSlake(lime, now) end
+end
+
+Events.EveryHours.Add(function()
+    for i = 0, getNumActivePlayers() - 1 do
+        local player = getSpecificPlayer(i)
+        if player then lookIn(player:getInventory()) end
+    end
+end)
+Events.OnRefreshInventoryWindowContainers.Add(function(page, reason)
+    if reason ~= "end" then return end
+    for _, button in ipairs(page.backpacks or {}) do lookIn(button.inventory) end
+end)

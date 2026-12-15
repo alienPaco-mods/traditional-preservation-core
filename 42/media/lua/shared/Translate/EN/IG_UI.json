@@ -508,6 +508,7 @@
   "IGUI_TraditionalPreservationCore_LimeNoWater": "Put some clean water in it first.",
   "IGUI_TraditionalPreservationCore_LimeNoLime": "%1 Slaked Lime for its %2 L of water (2 L each); you carry %3.",
   "IGUI_TraditionalPreservationCore_LimeNoSediment": "No lime settled in it.",
+  "IGUI_TraditionalPreservationCore_LimeTooMuchWater": "The lime settled in it stirs up %1 L at most: pour some water out.",
   "IGUI_TraditionalPreservationCore_LimeHelp": "Stirs %1 Slaked Lime into its %2 L of water: Milk of Lime. Left still for a day it settles to clear Limewater, and the lime stays to make more.",
   "IGUI_TraditionalPreservationCore_LimeStirUpHelp": "Stirs up the lime settled in it: the water turns to Milk of Lime again, to settle in a day. %1 more times after this one.",
   "IGUI_TraditionalPreservationCore_LimeSettles": "Settling: clear in %1",

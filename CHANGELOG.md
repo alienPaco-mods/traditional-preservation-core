@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.139
+- **Lime sediment re-stirs only what its lime made** (audit, user 2026-12-15): Stir In Slaked Lime notes the limes
+  stirred in (`tpcLimeSedimentLimes`), and Stir Up the Lime refuses more water than 2 L a lime (*The lime settled in
+  it stirs up N L at most*). One lime in half a litre no longer makes a bucket of Milk of Lime each re-stir. Sediment
+  from before this counts as one lime.
+
 ## 0.1.138
 - **Slaked Lime icons** (mock `art/slaked_lime_icons_mock.png`, user: A and X): Slaked Lime (Fresh) is vanilla's
   Quicklime heap in bright white, Slaked Lime (Air-Slaked) the heap dull yellow-grey with a cracked crust, both made

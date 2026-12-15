@@ -3,7 +3,8 @@
 -- container of clean water into Milk of Lime, LITRES_PER_LIME litres a lime, all the water at once (a container holds
 -- one fluid). Left still for SETTLE_HOURS it settles to clear Limewater over its lime (FluidAgeing: Milk of Lime turns
 -- to Limewater on the clock, by place; frost stops it). The lime stays in the container: poured off and topped up with
--- clean water, Stir Up the Lime makes Milk of Lime again, REWETTINGS times. Core's, so Dairy's eggs and Fruits &
+-- clean water, Stir Up the Lime makes Milk of Lime again, REWETTINGS times, as much water as the lime first made
+-- (LITRES_PER_LIME a lime stirred in) at most. Core's, so Dairy's eggs and Fruits &
 -- Vegetables' sugar use lime without Salt & Lime, as Brine; Salt & Lime adds scale and soap. Slaked Lime left in the
 -- air turns back to chalk: AIR_SLAKE_HOURS after it is first seen it is Slaked Lime (Air-Slaked), which stirs into
 -- nothing (user, 2026-12-14), so Quicklime is what you store. Its clock starts at the first look (PlaceKeepingUI's
@@ -33,6 +34,7 @@ Lime.SETTLE_HOURS = 24
 Lime.REWETTINGS = 2
 -- Save key on the container: never rename it once the mod is out. The rewettings its lime has left.
 Lime.SEDIMENT_KEY = "tpcLimeSediment"
+Lime.SEDIMENT_LIMES_KEY = "tpcLimeSedimentLimes"   -- the limes stirred in (none noted, before Core 0.1.139: one)
 -- Settling counts on its own ledger by place, at any warmth above freezing.
 Lime.PROCESS = "limeSettle"
 Lime.LEDGER_KEY = "TraditionalPreservationCoreLime"
@@ -57,6 +59,7 @@ Lime.REFUSALS = {
     noWater = "IGUI_TraditionalPreservationCore_LimeNoWater",
     noLime = "IGUI_TraditionalPreservationCore_LimeNoLime",
     noSediment = "IGUI_TraditionalPreservationCore_LimeNoSediment",
+    tooMuchWater = "IGUI_TraditionalPreservationCore_LimeTooMuchWater",
 }
 
 local function settleRate(celsius) return Weather.curve(Lime.SETTLE_CURVE, celsius) end
@@ -199,6 +202,11 @@ function Lime.sedimentOf(item)
     return item:getModData()[Lime.SEDIMENT_KEY] or 0
 end
 
+-- The most water the lime settled in an item stirs up: LITRES_PER_LIME for each lime stirred in.
+function Lime.sedimentLitres(item)
+    return (item:getModData()[Lime.SEDIMENT_LIMES_KEY] or 1) * Lime.LITRES_PER_LIME
+end
+
 -- Turns all of a container's water into Milk of Lime, its settling started over.
 local function toMilk(item, water)
     local container = item:getFluidContainer()
@@ -217,18 +225,22 @@ function Lime.stirIn(item, character)
     local water = Lime.waterOnly(item:getFluidContainer())
     local limes = goodLimes(character)
     if Lime.stirRefusalFor(water, #limes) then return 0 end
-    for i = 1, Lime.limesFor(water) do Action.removeItem(limes[i]) end
+    local used = Lime.limesFor(water)
+    for i = 1, used do Action.removeItem(limes[i]) end
     toMilk(item, water)
     item:getModData()[Lime.SEDIMENT_KEY] = Lime.REWETTINGS
+    item:getModData()[Lime.SEDIMENT_LIMES_KEY] = used
     return water
 end
 
--- Stir Up the Lime: a container whose lime has rewettings left, holding clean water only.
+-- Stir Up the Lime: a container whose lime has rewettings left, holding clean water only, no more than the lime
+-- first made (sedimentLitres).
 function Lime.stirUpRefusal(item)
     if Lime.sedimentOf(item) <= 0 then return Lime.REFUSALS.noSediment end
     local water = Lime.waterOnly(item:getFluidContainer())
     if not water then return Lime.REFUSALS.notClean end
     if water < 0.1 - EPSILON then return Lime.REFUSALS.noWater end
+    if water > Lime.sedimentLitres(item) + EPSILON then return Lime.REFUSALS.tooMuchWater end
     return nil
 end
 

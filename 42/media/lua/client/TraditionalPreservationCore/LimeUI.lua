@@ -28,7 +28,7 @@ local function fillLimeMenu(playerNum, context, items)
         local option = subMenu:addOption(getText("ContextMenu_TraditionalPreservationCore_StirUpLime"), playerObj, onStir, item, true)
         option.iconTexture = getTexture(LIME_ICON)
         local refusal = Lime.stirUpRefusal(item)
-        if refusal then return UI.disable(option, getText(refusal)) end
+        if refusal then return UI.disable(option, UI.say(refusal, string.format("%.1f", Lime.sedimentLitres(item)))) end
         UI.tooltip(option, UI.say("IGUI_TraditionalPreservationCore_LimeStirUpHelp", tostring(Lime.sedimentOf(item) - 1)))
         return
     end

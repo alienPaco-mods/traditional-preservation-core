@@ -52,6 +52,19 @@ check("5 L of water and 3 limes: all of it is Milk of Lime", Lime.stirIn(bucket,
 check("its lime can be stirred up twice more", Lime.sedimentOf(bucket) == 2)
 check("tainted or mixed water is refused", Lime.stirRefusal(item({ Water = 2, TaintedWater = 1 }), character) == Lime.REFUSALS.notClean)
 check("while it holds the milk or limewater, no stirring up", Lime.stirUpRefusal(bucket) == Lime.REFUSALS.notClean)
+check("its 3 limes noted: it stirs up 6 L at most", Lime.sedimentLitres(bucket) == 6)
+bucket.fc.fluids = { Water = 10 }
+check("topped up past what its lime made: refused, 6 L at most", Lime.stirUpRefusal(bucket) == Lime.REFUSALS.tooMuchWater
+    and Lime.stirUp(bucket) == 0 and Lime.sedimentOf(bucket) == 2)
+local small = item({ Water = 0.5 })
+Lime.stirIn(small, character)
+small.fc.fluids = { Water = 2.5 }
+check("one lime in half a litre: a 2.5 L refill is refused, 2 L stirs up", Lime.stirUpRefusal(small) == Lime.REFUSALS.tooMuchWater
+    and (function() small.fc.fluids = { Water = 2 } return Lime.stirUp(small) == 2 end)())
+local old = item({ Water = 3 })
+old:getModData()[Lime.SEDIMENT_KEY] = 2
+check("sediment from before the lime count stirs up 2 L (one lime)", Lime.sedimentLitres(old) == 2
+    and Lime.stirUpRefusal(old) == Lime.REFUSALS.tooMuchWater)
 bucket.fc.fluids = { Water = 4 }
 check("poured off and topped up with water: stirred up, Milk of Lime again, once fewer", Lime.stirUp(bucket) == 4
     and near(bucket.fc.fluids.MilkOfLime, 4) and Lime.sedimentOf(bucket) == 1)

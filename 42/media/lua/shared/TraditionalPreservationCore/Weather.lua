@@ -323,8 +323,99 @@ function Weather.advance(ledger, now, temperature, processes)
     return hours
 end
 
--- The mod's ledger in global ModData, made on first use.
+-- Hourly history (user, 2026-12-15: a long catch-up must come out as hour by hour looks). A ledger kept by
+-- Weather.keepHistory notes its listed processes' totals at the first reading of each game hour, the last
+-- HISTORY_HOURS of them (its ModData's history: { hours = { [slot] = world hour }, totals = { [slot] = { [process ..
+-- place] = total } } }). Weather.replay(key, from, to, step) calls step at each noted hour between, in order, and
+-- while it runs Weather.getLedger gives the kept ledgers as they stood then (Weather.ledgerAt: read-only, the noted
+-- totals and that hour; anything not noted reads as now). A stretch older than the history, or a ledger noted
+-- nothing for, counts as one stretch, as before.
+Weather.HISTORY_HOURS = 240
+local histories = {}   -- key -> { process, ... }
+local replaying        -- the hour a replay is at, or nil
+
+function Weather.keepHistory(key, processes)
+    local kept = histories[key] or {}
+    for _, process in ipairs(processes) do
+        local known = false
+        for _, have in ipairs(kept) do known = known or have == process end
+        if not known then table.insert(kept, process) end
+    end
+    histories[key] = kept
+end
+
+local function slotOf(hour) return math.floor(hour) % Weather.HISTORY_HOURS + 1 end
+
+-- Notes each kept ledger's totals at now, once a game hour.
+function Weather.noteHistory(now)
+    for key, processes in pairs(histories) do
+        local ledgerModData = ModData.getOrCreate(key)
+        local ledger = ledgerModData.ledger
+        if ledger then
+            local history = ledgerModData.history or { hours = {}, totals = {} }
+            ledgerModData.history = history
+            if not history.last or math.floor(now) > math.floor(history.last) then
+                local totals = {}
+                for _, process in ipairs(processes) do
+                    for _, place in ipairs(Weather.PLACES) do totals[process .. place] = ledger[process .. place] end
+                end
+                local slot = slotOf(now)
+                history.hours[slot], history.totals[slot], history.last = now, totals, now
+            end
+        end
+    end
+end
+
+-- The noted hours of a kept ledger after from and before to, in order.
+function Weather.historyHours(key, from, to)
+    local history = histories[key] and ModData.getOrCreate(key).history
+    local hours = {}
+    if not history then return hours end
+    for _, hour in pairs(history.hours) do
+        if hour > from and hour < to then table.insert(hours, hour) end
+    end
+    table.sort(hours)
+    return hours
+end
+
+-- A kept ledger as it stood at a noted hour: read-only; its noted totals and lastHour, the rest as now. The ledger
+-- itself when nothing was noted then.
+function Weather.ledgerAt(key, hour)
+    local ledgerModData = ModData.getOrCreate(key)
+    local ledger, history = ledgerModData.ledger, ledgerModData.history
+    local slot = history and slotOf(hour)
+    if not ledger or not slot or history.hours[slot] ~= hour then return ledger end
+    local totals = history.totals[slot]
+    return setmetatable({}, {
+        __index = function(_, field)
+            if field == "lastHour" then return hour end
+            local total = totals[field]
+            if total ~= nil then return total end
+            return ledger[field]
+        end,
+        __newindex = function() end,
+    })
+end
+
+-- Calls step(hour) at each noted hour of key's history after from and before to, the kept ledgers as they stood
+-- then, and last step(to) on the ledgers as they are; stops early when a step returns false.
+function Weather.replay(key, from, to, step)
+    for _, hour in ipairs(Weather.historyHours(key, from, to)) do
+        replaying = hour
+        local ok, goOn = pcall(step, hour)
+        replaying = nil
+        if not ok then error(goOn) end
+        if goOn == false then return end
+    end
+    step(to)
+end
+
+-- The mod's ledger in global ModData, made on first use (during a replay, a kept ledger as it stood then).
 function Weather.getLedger(key, newLedger)
+    if replaying and histories[key] then
+        local ledgerModData = ModData.getOrCreate(key)
+        if ledgerModData.ledger then return Weather.ledgerAt(key, replaying) end
+    end
     local ledgerModData = ModData.getOrCreate(key)
     if not ledgerModData.ledger then
         ledgerModData.ledger = newLedger(getGameTime():getWorldAgeHours())
@@ -351,6 +442,7 @@ local function onTenMinutes()
     local world = getWorld and getWorld()
     Weather.observe(sharedWeather, now, climate:getTemperature(), climate:getHumidity(), world and world:isHydroPowerOn())
     for _, recorder in ipairs(recorders) do recorder(now, climate) end
+    Weather.noteHistory(now)
 end
 
 -- Starts the ten-minute readings. The core calls it; so does the first Weather.onReading.

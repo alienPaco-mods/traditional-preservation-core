@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.140
+- **Hourly weather history and replay** (audit, user 2026-12-15: a long catch-up must come out as hour by hour looks):
+  `Weather.keepHistory(key, processes)` notes a ledger's totals once a game hour, the last `HISTORY_HOURS` (240), in
+  its ModData's `history`; `Weather.replay(key, from, to, step)` steps through them in order while `Weather.getLedger`
+  gives the kept ledgers as they stood (`Weather.ledgerAt`, read-only). A Drying Cloth kind with `history = true`
+  replays its lots that way away from a fire. DEVGUIDE rule; `tests/test_weather_history.lua`.
+
 ## 0.1.139
 - **Lime sediment re-stirs only what its lime made** (audit, user 2026-12-15): Stir In Slaked Lime notes the limes
   stirred in (`tpcLimeSedimentLimes`), and Stir Up the Lime refuses more water than 2 L a lime (*The lime settled in

@@ -284,6 +284,12 @@ local Weather = require "TraditionalPreservationCore/Weather"
      own (`Weather.seasonTemperature`, `Weather.seasonHumidity`). A ledger process that `Weather.advance` can total
      (one rate a place) goes through it, never a copy of its loop. `Weather.DEFAULT_PLACE` is where something
      stands when nothing says (a room).
+     A process whose outcome hangs on the order of a stretch's hours (something that dries and spoils while wet: a
+     race) keeps its ledger's hourly history, `Weather.keepHistory(key, { process, ... })` (the last
+     `HISTORY_HOURS`, noted at each reading's first of an hour), and replays a long stretch with
+     `Weather.replay(key, from, to, step)`: during it `Weather.getLedger` gives the kept ledgers as they stood at each
+     hour (`Weather.ledgerAt`, read-only). Pasta on the frame does; a Drying Cloth kind asks with `history = true`
+     (glue, yeast cakes). Fires keep their one-stretch rule.
    - Timed actions (`Action`): `duration(character, ticks)` honours the instant-actions cheat, `pourDuration` is the
      series' one pouring speed. Every `getDuration` goes through one of them.
    - `Container.fluidIn(fluidContainer)`: the one fluid a container holds, or nil for none or a mixture.

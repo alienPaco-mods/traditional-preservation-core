@@ -15,7 +15,10 @@
 --     they lie wet), pattern = optional texture its lots' cells are drawn in on Info (TPCell_<Name>.png of the mod's
 --     own, tools/cell_patterns.py), keepsFor(lot, hoursToDry) = optional: the hours until a wet lot would go off on the
 --     cloth at today's pace (hoursToDry nil while it waits), or nil if it dries first; with it the window says how the
---     lot keeps on the cloth, in place of its item's own clock }
+--     lot keeps on the cloth, in place of its item's own clock, history = optional true: a long stretch away from a fire
+--     is replayed hour by hour from the cloth ledger's history (Weather.replay), so whether it dried or went off first
+--     comes out as hour by hour looks; a kind whose goesOff reads another ledger keeps that one's history too
+--     (Weather.keepHistory) }
 -- Everything that dries by air waits in a shut room's still air (the series' rule, as Dairy's kefir has always
 -- done): a lot there dries nothing until a window is opened. Frost stops it as the curve says. Time keeps counting
 -- while the cloth is unloaded: each lot holds a FluidAgeing age on the cloth's ledger, brought up to now at every
@@ -53,6 +56,9 @@ function DryingCloth.register(kind)
     if kind.killAbove then
         kind.heating = { process = heatProcess(kind.name), rate = function(celsius) return celsius > kind.killAbove and 1 or 0 end }
         processes[kind.heating.process] = kind.heating.rate
+    end
+    if kind.history then
+        Weather.keepHistory(DryingCloth.LEDGER_KEY, { kind.drying.process, kind.heating and kind.heating.process or nil })
     end
     return kind
 end
@@ -216,11 +222,26 @@ end
 -- place). Returns the record and the place.
 function DryingCloth.update(isoObject, now, place, ledger)
     now = now or getGameTime():getWorldAgeHours()
+    local given = ledger ~= nil   -- a test's ledger: no history to replay
     ledger = ledger or DryingCloth.getLedger()
     local fire
     if not place then place, fire = Fire.placeOf(isoObject) end
     local record = DryingCloth.recordOf(isoObject)
-    for _, lot in ipairs(record.lots) do advanceLot(lot, ledger, now, place, fire, isoObject) end
+    for _, lot in ipairs(record.lots) do
+        local kind = kinds[lot.kind]
+        if kind and kind.history and not given and not fire and not Weather.FIRE_PLACES[place] and lot.dry.hour then
+            Weather.replay(DryingCloth.LEDGER_KEY, lot.dry.hour, now, function(hour)
+                if hour == now then
+                    advanceLot(lot, ledger, now, place, fire, isoObject)
+                    return
+                end
+                advanceLot(lot, DryingCloth.getLedger(), hour, place, nil, isoObject)
+                return not lot.dead
+            end)
+        else
+            advanceLot(lot, ledger, now, place, fire, isoObject)
+        end
+    end
     record.place = place
     return record, place
 end

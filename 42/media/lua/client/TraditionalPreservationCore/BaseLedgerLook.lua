@@ -7,6 +7,7 @@
 -- menu opens (its Info window opens from there). What the player changes is noted as left, not as found (user,
 -- session 96: two cultures fed still read hungry): when one of their actions ends (a walk aside), the stations and
 -- floors in sight are written again at once, whatever RESIGHT_HOURS; and a station's Info window writes it on closing.
+local UI = require "TraditionalPreservationCore/UI"
 local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
 local StationReport = require "TraditionalPreservationCore/StationReport"
 local InfoWindow = require "TraditionalPreservationCore/InfoWindow"
@@ -108,13 +109,7 @@ local function keptItems(container, into)
     return into
 end
 
-local function holderName(isoObject)
-    if isoObject.getEntityDisplayName then
-        local ok, name = pcall(isoObject.getEntityDisplayName, isoObject)
-        if ok and name and name ~= "" then return name end
-    end
-    return isoObject:getObjectName() or "Container"
-end
+local holderName = UI.holderName
 
 -- A container's name as the loot window gives it: the name a player gave it (vanilla's Rename), else its type's title
 -- ("Crate", "Fridge"), else its object's. Returns the name and true when the player named it.

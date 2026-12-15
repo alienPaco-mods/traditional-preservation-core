@@ -84,6 +84,21 @@ end
 
 -- A place's word, one set for the series: Weather's places and the Stone Hearth's (Open air, Under an open roof, Indoors,
 -- Aired room, Basement, In the Smokehouse, By a fire, By banked embers).
+-- A placed holder's name (a container on the floor, a station, furniture): its entity's own name, unless that is
+-- vanilla's placeholder for none (GameEntity's default, "Generic Entity Name", which a floor item and many objects
+-- read); else an item on the floor by its item; else the object's name, else "Container".
+function UI.holderName(isoObject)
+    if isoObject.getEntityDisplayName then
+        local ok, name = pcall(isoObject.getEntityDisplayName, isoObject)
+        local default = GameEntity and GameEntity.getDefaultEntityDisplayName()
+        if ok and name and name ~= "" and name ~= default and (not default or name ~= Translator.getEntityText(default)) then
+            return name
+        end
+    end
+    if instanceof(isoObject, "IsoWorldInventoryObject") and isoObject:getItem() then return isoObject:getItem():getDisplayName() end
+    return isoObject:getObjectName() or "Container"
+end
+
 function UI.placeName(place)
     return getText("IGUI_TraditionalPreservationCore_Place" .. tostring(place))
 end

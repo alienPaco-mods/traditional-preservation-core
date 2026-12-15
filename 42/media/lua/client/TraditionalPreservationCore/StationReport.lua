@@ -262,14 +262,7 @@ local function fluidName(container)
     return fluid and fluid:getTranslatedName() or "?"
 end
 
-local function holderName(isoObject)
-    if isoObject.getEntityDisplayName then
-        local ok, name = pcall(isoObject.getEntityDisplayName, isoObject)
-        if ok and name and name ~= "" then return name end
-    end
-    if instanceof(isoObject, "IsoWorldInventoryObject") and isoObject:getItem() then return isoObject:getItem():getDisplayName() end
-    return isoObject:getObjectName() or "Container"
-end
+local holderName = UI.holderName
 
 local function fluidBlocks(playerObj, stations)
     local blocks, cell = {}, getCell()

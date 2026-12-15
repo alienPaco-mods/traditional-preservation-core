@@ -183,6 +183,18 @@ function getCell()
     end }
 end
 local withFluids = StationReport.text(playerObj)
+check("a holder reading vanilla's placeholder name goes by its item (a bucket on the floor), not Generic Entity Name",
+    (function()
+        local was, wasT, wasI = GameEntity, Translator, instanceof
+        GameEntity = { getDefaultEntityDisplayName = function() return "EC_Entity_DisplayName_Default" end }
+        Translator = { getEntityText = function() return "Generic Entity Name" end }
+        instanceof = function(o, class) return class == "IsoWorldInventoryObject" and o.getItem ~= nil end
+        local bucket = { getEntityDisplayName = function() return "Generic Entity Name" end,
+            getItem = function() return { getDisplayName = function() return "Bucket" end } end }
+        local name = UI.holderName(bucket)
+        GameEntity, Translator, instanceof = was, wasT, wasI
+        return name == "Bucket"
+    end)())
 check("an Amphora of skim milk: its own block, what it holds, how long it keeps there",
     withFluids:find("== Amphora (14, 22, 0)\n  Holds: Cow's Skim Milk 13.0 L\n  Fresh for about 9 days here", 1, true) ~= nil, withFluids)
 check("counted in the header apart from the stations", withFluids:find("Stations loaded: 3", 1, true) ~= nil

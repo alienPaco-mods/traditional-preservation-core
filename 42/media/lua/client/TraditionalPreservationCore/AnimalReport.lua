@@ -37,6 +37,17 @@ local function collection(javaCollection)
     return list(copy)
 end
 
+-- Every animal in a hutch: those inside, and a hen sitting on a nest box, which the hutch holds apart (vanilla's
+-- IsoHutch takes a laying hen out of its animals inside while she is on a box).
+function AnimalReport.hutchAnimals(hutch)
+    local animals = collection(hutch:getAnimalInside():values())
+    for box = 0, hutch:getMaxNestBox() do
+        local hen = hutch:getAnimalInNestBox(box)
+        if hen then table.insert(animals, hen) end
+    end
+    return animals
+end
+
 -- The pen's line: its size, troughs, the feed and water in them, food on the ground and hutches, as the zone window
 -- counts them (connected zones together). Vanilla counts a pen's troughs, food and hutches only while all of it is
 -- loaded, so a pen partly out of reach says so instead of a count of none.
@@ -144,7 +155,7 @@ local function found()
     end
     for _, zone in ipairs(list(DesignationZoneAnimal.getAllZones())) do
         for _, hutch in ipairs(list(zone:getHutchsConnected())) do
-            for _, animal in ipairs(collection(hutch:getAnimalInside():values())) do add(animal, zone) end
+            for _, animal in ipairs(AnimalReport.hutchAnimals(hutch)) do add(animal, zone) end
         end
     end
     for _, vehicle in ipairs(collection(getCell():getVehicles())) do

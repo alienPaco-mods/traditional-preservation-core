@@ -10,6 +10,7 @@ package.path = "42/media/lua/shared/?.lua;42/media/lua/client/?.lua;" .. package
 H.installClock(100)
 H.installModData()
 H.installGetText()
+H.installEvents()
 -- Vanilla's own words (42.22 Translate/EN), which the game has loaded and the harness doesn't.
 for key, text in pairs({ Farming_Potatoes = "Potatoes", Farming_Young = "Young", Farming_Seedling = "Seedling",
     Farming_Harvest_Soon = "Almost Ready for Harvest", Farming_Ready_to_harvest = "Ready to harvest", Farming_In_bloom = "Blooming",
@@ -127,7 +128,8 @@ local inHutch = animal(3, 50, 50, { type = "hen", group = "chicken", female = tr
 local zone = { getName = function() return "Barn" end, getX = function() return 0 end, getY = function() return 0 end,
     getW = function() return 12 end, getH = function() return 8 end,
     getZ = function() return 0 end, getTroughsConnected = function() return H.list({ trough }) end,
-    getHutchsConnected = function() return H.list({ { getAnimalInside = function() return { values = function() return { hutch = true } end } end } }) end }
+    getHutchsConnected = function() return H.list({ { getAnimalInside = function() return { values = function() return { hutch = true } end } end,
+        getMaxNestBox = function() return 1 end, getAnimalInNestBox = function() return nil end } }) end }
 DesignationZoneAnimal = { getAllDZones = function() return H.list({ zone }) end }
 ArrayList = { new = function()
     local items = {}

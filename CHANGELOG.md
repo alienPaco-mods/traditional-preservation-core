@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.142
+- **A hen on a nest box is no longer missed** (user, 2026-12-15: the long save's hen vanished from the report): vanilla's
+  IsoHutch holds a laying hen apart from its animals inside. `AnimalReport.hutchAnimals(hutch)` lists both, and the
+  animal report and the Base Ledger's animals use it. test_animal_report checks it.
+
 ## 0.1.141
 - **The time-away replay runs through a fire too** (user, 2026-12-15): a Drying Cloth lot by a fire replays hour by hour,
   each hour keeping the fire noted at the last look (no new note between) until its fuel ran out, then the place

@@ -52,7 +52,10 @@ local bull = animal({ name = "Angus Bull" })
 local cow = animal({ name = "Holstein Cow", female = true, udder = true, milk = 4.25, inMilk = true, pregnant = 12 })
 local hen = animal({ name = "Leghorn Hen", female = true })
 local lamb = animal({ name = "Rambouillet Ewe", female = true, udder = true })
-local hutch = { getAnimalInside = function() return { values = function() return jlist({ hen }) end } end }
+local nesting = animal({ name = "Rhode Island Red Hen", female = true })
+local hutch = { getAnimalInside = function() return { values = function() return jlist({ hen }) end } end,
+    getMaxNestBox = function() return 2 end,
+    getAnimalInNestBox = function(_, box) return box == 1 and nesting or nil end }
 function zone.getName() return "Ranch" end
 function zone.getTroughsConnected()
     return jlist({ { getCurrentFeedAmount = function() return 2 end, getWater = function() return 30 end } })
@@ -90,8 +93,9 @@ function getPlayer() return player end
 local AnimalReport = require "TraditionalPreservationCore/AnimalReport"
 local text = AnimalReport.text(player)
 local function has(s) return text:find(s, 1, true) ~= nil end
-check("the header counts each animal once (one listed twice, one in a hutch, one in a trailer)", has("Animals loaded: 4"))
-check("a pen with its line", has("== Ranch: 3 animals") and has("400 tiles, 1 troughs (feed 2.0, water 30.0 L), 0 food on the ground, 1 hutches"))
+check("the header counts each animal once (one listed twice, one in a hutch, one on its nest box, one in a trailer)",
+    has("Animals loaded: 5"))
+check("a pen with its line", has("== Ranch: 4 animals") and has("400 tiles, 1 troughs (feed 2.0, water 30.0 L), 0 food on the ground, 1 hutches"))
 check("its size and meat gene", has("size 1.04, meat gene 0.87"))
 check("an animal's stats", has("- Angus Bull: male, 400 days, at 5720, 5740, 0") and has("health 100%, hunger 12%, thirst 5%, stress 3, acceptance 34"))
 check("milk and pregnancy", has("milk 4.2 / 10.0 L (in milk, up to 33.6), pregnant, day 12 of 280"))
@@ -109,7 +113,7 @@ local north = setmetatable({ getName = function() return "Ranch North" end, getX
     isFullyStreamed = function() return true end }, { __index = zone })
 DesignationZoneAnimal.getAllDZones = function() return jlist({ zone, north }) end
 local joined = AnimalReport.text(player)
-check("zones joined into one pen report as one, named by its north-west zone", joined:find("== Ranch North: 3 animals", 1, true) ~= nil
+check("zones joined into one pen report as one, named by its north-west zone", joined:find("== Ranch North: 4 animals", 1, true) ~= nil
     and joined:find("== Ranch:", 1, true) == nil and joined:find("(10 x 10), Ranch North\n", 1, true) ~= nil)
 DesignationZoneAnimal.getAllDZones = function(_, z) return jlist({ z }) end
 -- A mod's own line on an animal (Fish & Meat's AnimalDays adds the days it kept).
@@ -137,6 +141,7 @@ local _, ranches = split:gsub("== Ranch: ", "")
 check("two pens of the same name are two pens", ranches == 2 and split:find("== Ranch: 1 animals", 1, true) ~= nil)
 getCell = realAnimals
 check("a hen in a hutch goes under its pen", has("- Leghorn Hen: female"))
+check("a hen sitting on a nest box goes under its pen too (the hutch holds her apart)", has("- Rhode Island Red Hen: female"))
 check("a dry ewe in a trailer", has("== In a Trailer_Livestock at 5700, 5730: 1 animals") and has("milk 0.0 / 10.0 L (dry, up to 33.6)"))
 
 local written = {}

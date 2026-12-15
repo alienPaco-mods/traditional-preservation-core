@@ -14,6 +14,7 @@
 -- Words are vanilla's own, through its functions where it has them. Written over at most every RESIGHT_HOURS, at once
 -- when the player's action ends (BaseLedgerLook).
 local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
+local AnimalReport = require "TraditionalPreservationCore/AnimalReport"
 
 local BaseLedgerFarm = {}
 
@@ -29,14 +30,6 @@ local function list(javaList)
     local out = {}
     for i = 0, javaList and javaList:size() - 1 or -1 do table.insert(out, javaList:get(i)) end
     return out
-end
-
--- A Java collection's items (a hutch's animals), as AnimalReport reads them.
-local function collection(javaCollection)
-    if not javaCollection then return {} end
-    local copy = ArrayList.new()
-    copy:addAll(javaCollection)
-    return list(copy)
 end
 
 local function hasMagnifier(playerObj)
@@ -268,7 +261,7 @@ function BaseLedgerFarm.lookAround(playerObj, x, y, z, fresh)
     for key, pen in pairs(pens) do
         BaseLedger.seePen(key, penSighting(pen))
         for _, hutch in ipairs(list(pen:getHutchsConnected())) do
-            for _, animal in ipairs(collection(hutch:getAnimalInside():values())) do see(animal, pen) end
+            for _, animal in ipairs(AnimalReport.hutchAnimals(hutch)) do see(animal, pen) end
         end
     end
     BaseLedger.strikeOutFarm(x, y, z, radius, plantTiles, animalIds)

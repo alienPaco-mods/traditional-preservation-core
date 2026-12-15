@@ -15,8 +15,9 @@
 --     they lie wet), pattern = optional texture its lots' cells are drawn in on Info (TPCell_<Name>.png of the mod's
 --     own, tools/cell_patterns.py), keepsFor(lot, hoursToDry) = optional: the hours until a wet lot would go off on the
 --     cloth at today's pace (hoursToDry nil while it waits), or nil if it dries first; with it the window says how the
---     lot keeps on the cloth, in place of its item's own clock, history = optional true: a long stretch away from a fire
---     is replayed hour by hour from the cloth ledger's history (Weather.replay), so whether it dried or went off first
+--     lot keeps on the cloth, in place of its item's own clock, history = optional true: a long stretch is replayed hour
+--     by hour from the cloth ledger's history (Weather.replay; by a fire each hour keeps the fire noted on the lot at
+--     the last look, then the place without it once the fuel ran out), so whether it dried or went off first
 --     comes out as hour by hour looks; a kind whose goesOff reads another ledger keeps that one's history too
 --     (Weather.keepHistory) }
 -- Everything that dries by air waits in a shut room's still air (the series' rule, as Dairy's kefir has always
@@ -229,13 +230,14 @@ function DryingCloth.update(isoObject, now, place, ledger)
     local record = DryingCloth.recordOf(isoObject)
     for _, lot in ipairs(record.lots) do
         local kind = kinds[lot.kind]
-        if kind and kind.history and not given and not fire and not Weather.FIRE_PLACES[place] and lot.dry.hour then
+        if kind and kind.history and not given and lot.dry.hour then
             Weather.replay(DryingCloth.LEDGER_KEY, lot.dry.hour, now, function(hour)
                 if hour == now then
                     advanceLot(lot, ledger, now, place, fire, isoObject)
                     return
                 end
-                advanceLot(lot, DryingCloth.getLedger(), hour, place, nil, isoObject)
+                -- The fire noted at the last look stands: no new note between (isoObject nil).
+                advanceLot(lot, DryingCloth.getLedger(), hour, lot.dry.place or place, nil, nil)
                 return not lot.dead
             end)
         else

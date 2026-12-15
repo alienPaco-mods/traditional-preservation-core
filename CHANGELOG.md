@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.141
+- **The time-away replay runs through a fire too** (user, 2026-12-15): a Drying Cloth lot by a fire replays hour by hour,
+  each hour keeping the fire noted at the last look (no new note between) until its fuel ran out, then the place
+  without it.
+
 ## 0.1.140
 - **Hourly weather history and replay** (audit, user 2026-12-15: a long catch-up must come out as hour by hour looks):
   `Weather.keepHistory(key, processes)` notes a ledger's totals once a game hour, the last `HISTORY_HOURS` (240), in

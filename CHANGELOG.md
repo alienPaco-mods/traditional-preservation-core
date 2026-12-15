@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.143
+- **A drag onto a rack refuses what no kind takes in its own words** (user, 2026-12-15: Pasta Dough on the frame read
+  Dairy's "salt it first"): such items went to the first registered kind's judge. Now a kind may say why with
+  `refuseItem(item)` (RackUI.kind), else *X doesn't hang on a rack*. test_racks checks both.
+
 ## 0.1.142
 - **A hen on a nest box is no longer missed** (user, 2026-12-15: the long save's hen vanished from the report): vanilla's
   IsoHutch holds a laying hen apart from its animals inside. `AnimalReport.hutchAnimals(hutch)` lists both, and the

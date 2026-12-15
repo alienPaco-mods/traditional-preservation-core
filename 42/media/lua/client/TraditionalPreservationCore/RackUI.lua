@@ -28,6 +28,7 @@ local MENU = "ContextMenu_TraditionalPreservationCore_"
 -- hanger's name after them.
 local WORDS = {
     name = KEY .. "RackName_", info = KEY .. "RackInfo_", title = KEY .. "RackTitle_", holds = KEY .. "RackMenuHolds",
+    notForRack = KEY .. "RackNotForRack",
     takeDone = MENU .. "RackTakeDone", takeOne = MENU .. "RackTakeOne", takeAll = MENU .. "RackTakeAll", takeAllCount = MENU .. "RackTakeAllCount",
     takeAllHelp = KEY .. "RackTakeAllHelp", hanging = KEY .. "RackHanging", listCount = KEY .. "RackListCount",
     lore = KEY .. "RackLore", chamberLore = KEY .. "RackLore", widthPrefix = "TraditionalPreservationCore.Rack.",
@@ -42,7 +43,8 @@ end
 -- key, text, colours }, place, temperature, stationRows, holding (its cells), pieces (list rows), notes, waitText,
 -- doneIcon, tooWarm), hangGroups(rack, hanger, place, playerObj) (the Hang submenus: { label, rows, refusal }),
 -- dropJudge(rack, hanger, place, items) (a drag onto the cells, DropZone's judge), waitText(rack) (why Take Done is
--- greyed), placeText(station, place) (the status row's tooltip, optional) }.
+-- greyed), placeText(station, place) (the status row's tooltip, optional), refuseItem(item) (optional: why an item no
+-- kind takes but this one knows, a step short, doesn't hang: Pasta Dough before it is cut; nil for any other) }.
 local KIND_UI, UI_ORDER = {}, {}
 function RackUI.kind(id, ui)
     if not KIND_UI[id] then table.insert(UI_ORDER, id) end
@@ -181,17 +183,37 @@ end
 -- A drag onto the cells: each kind judges its own items on its own pieces, after what the kinds before it took (in
 -- the order they registered); what no kind takes goes to the first registered, to say why. Their takes, lines and
 -- cells together, the first's pattern and refusal.
+-- Why an item no kind takes doesn't hang: a kind that knows it says (refuseItem), else that it doesn't hang on a rack.
+local function notForRack(item)
+    for _, id in ipairs(UI_ORDER) do
+        local why = KIND_UI[id].refuseItem and KIND_UI[id].refuseItem(item)
+        if why then return why end
+    end
+    return UI.say(WORDS.notForRack, item:getDisplayName())
+end
+
 function RackUI.dropJudge(rack, hanger, place, items)
-    local byKind = {}
+    local byKind, strangers = {}, {}
     for _, item in ipairs(items) do
         local kind = Rack.kindFor(item)
-        local id = kind and KIND_UI[kind.id] and kind.id or UI_ORDER[1]
-        if id then
-            byKind[id] = byKind[id] or {}
-            table.insert(byKind[id], item)
+        if kind and KIND_UI[kind.id] then
+            byKind[kind.id] = byKind[kind.id] or {}
+            table.insert(byKind[kind.id], item)
+        else
+            table.insert(strangers, item)
         end
     end
     local judged, extra = { take = {}, lines = {}, cells = 0 }, { count = 0, weight = 0 }
+    -- What no kind takes is refused in its own words, never judged by another kind's rules.
+    local said = {}
+    for _, item in ipairs(strangers) do
+        local why = notForRack(item)
+        if not said[why] then
+            said[why] = true
+            table.insert(judged.lines, why)
+            judged.refused = judged.refused or why
+        end
+    end
     for _, id in ipairs(UI_ORDER) do
         if byKind[id] then
             local one = KIND_UI[id].dropJudge(Rack.own(rack, id, extra), hanger, place, byKind[id])

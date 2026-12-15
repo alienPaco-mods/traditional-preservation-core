@@ -351,6 +351,7 @@
   "IGUI_TraditionalPreservationCore_RackTitle_large": "Gantry",
   "IGUI_TraditionalPreservationCore_RackTitle_chamber": "Smokehouse",
   "IGUI_TraditionalPreservationCore_RackMenuHolds": "Holds %1 pieces, %2 of %3 kg",
+  "IGUI_TraditionalPreservationCore_RackNotForRack": "%1 doesn't hang on a rack",
   "IGUI_TraditionalPreservationCore_RackTakeAllHelp": "Pieces not done come off as they were hung, less any keeping they lost while hanging.",
   "IGUI_TraditionalPreservationCore_RackHanging": "Hanging",
   "IGUI_TraditionalPreservationCore_RackListCount": "Pieces: %1",

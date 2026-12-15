@@ -197,4 +197,21 @@ local dropped = RackUI.dropJudge(mixed, FRAME, "Open", { item("Mod.Root", 1), it
 check("a drag: each kind its own items, after what the kinds before it took", #dropped.take == 1
     and dropped.lines[1] == "herbs 1" and dropped.lines[2] == "roots 0" and dropped.pattern == "herbs")
 
+-- An item no kind takes (Pasta Dough before it is cut, a stomach not yet salted): refused in its own words, never
+-- judged by the first kind's rules (user, 2026-12-15: dough on the frame read Dairy's "salt it first").
+local function stranger(fullType, name)
+    local made = item(fullType, 1)
+    function made:getDisplayName() return name end
+    return made
+end
+local alien = RackUI.dropJudge(mixed, FRAME, "Open", { stranger("Mod.Rock", "Rock"), stranger("Mod.Rock", "Rock") })
+check("an item no kind takes: no kind judges it; it doesn't hang on a rack, said once", #alien.take == 0
+    and #alien.lines == 1 and alien.lines[1] == "Rock doesn't hang on a rack" and alien.refused == alien.lines[1])
+local herbsUI = standInUI("herbs", InfoWindow.BAND_WORKING, "HerbRow")
+herbsUI.refuseItem = function(thing) return thing:getFullType() == "Mod.Seedling" and "grow it first" or nil end
+RackUI.kind("herbs", herbsUI)
+local young = RackUI.dropJudge(mixed, FRAME, "Open", { stranger("Mod.Seedling", "Seedling"), item("Mod.Herb", 1) })
+check("a kind that knows the item says why (refuseItem); what a kind takes still hangs", young.lines[1] == "grow it first"
+    and #young.take == 1)
+
 H.done()

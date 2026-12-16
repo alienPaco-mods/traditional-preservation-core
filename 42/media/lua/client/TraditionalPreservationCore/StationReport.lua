@@ -17,7 +17,7 @@ local KeepingTooltip = require "TraditionalPreservationCore/KeepingTooltip"
 
 local StationReport = {}
 
-StationReport.FILE = "TraditionalPreservationStations_%s.txt"   -- in ~/Zomboid/Lua, by the save's folder name
+StationReport.FILE = "TraditionalPreservationStations_%s.txt"   -- in Core's mod_storage folder (UI.fileWriter), by the save's folder name
 StationReport.INDENT = "  "
 
 local windows = {}
@@ -341,7 +341,7 @@ function StationReport.write()
     if not playerObj then return end
     local ok, text = pcall(StationReport.text, playerObj)
     if not ok then text = "Traditional Preservation stations: the report failed: " .. tostring(text) .. "\n" end
-    local writer = getFileWriter(string.format(StationReport.FILE, tostring(getWorld():getWorld())), true, false)
+    local writer = UI.fileWriter(string.format(StationReport.FILE, tostring(getWorld():getWorld())))
     writer:write(text)
     writer:close()
 end

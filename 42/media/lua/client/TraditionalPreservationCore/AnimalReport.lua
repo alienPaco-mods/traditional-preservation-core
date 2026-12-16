@@ -7,6 +7,7 @@
 -- log's repo as animals.txt. A mod adds its own words on an animal with AnimalReport.addLine(fn): fn(animal) gives
 -- text or nil (Fish & Meat's AnimalDays, the days it kept).
 
+local UI = require "TraditionalPreservationCore/UI"
 local AnimalReport = {}
 
 local lineMakers = {}
@@ -14,7 +15,7 @@ function AnimalReport.addLine(fn)
     table.insert(lineMakers, fn)
 end
 
-AnimalReport.FILE = "TraditionalPreservationAnimals_%s.txt"   -- in ~/Zomboid/Lua, by the save's folder name
+AnimalReport.FILE = "TraditionalPreservationAnimals_%s.txt"   -- in Core's mod_storage folder (UI.fileWriter), by the save's folder name
 AnimalReport.INDENT = "  "
 AnimalReport.NO_ZONE = "No pen"
 
@@ -223,7 +224,7 @@ function AnimalReport.write()
     if not playerObj then return end
     local ok, text = pcall(AnimalReport.text, playerObj)
     if not ok then text = "Traditional Preservation animals: the report failed: " .. tostring(text) .. "\n" end
-    local writer = getFileWriter(string.format(AnimalReport.FILE, tostring(getWorld():getWorld())), true, false)
+    local writer = UI.fileWriter(string.format(AnimalReport.FILE, tostring(getWorld():getWorld())))
     writer:write(text)
     writer:close()
 end

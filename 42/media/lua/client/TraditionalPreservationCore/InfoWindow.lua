@@ -24,7 +24,7 @@ local InfoWindow = ISCollapsableWindow:derive("TraditionalPreservationCoreInfoWi
 
 InfoWindow.WIDTH = 400
 InfoWindow.MAX_WIDTH = 680
-InfoWindow.WIDTHS_FILE = "TraditionalPreservationWindowWidths.txt"   -- in ~/Zomboid/Lua: the player's, not the save's
+InfoWindow.WIDTHS_FILE = "TraditionalPreservationWindowWidths.txt"   -- in Core's mod_storage folder (UI.fileWriter): the player's, not the save's
 InfoWindow.FOLDED = ":folded"   -- a station type's folded list, kept in WIDTHS_FILE beside its width ("<key>:folded=1")
 InfoWindow.REACH = 6
 InfoWindow.PADDING = 12
@@ -607,7 +607,7 @@ local savedWidths
 local function widths()
     if savedWidths then return savedWidths end
     savedWidths = {}
-    local reader = getFileReader(InfoWindow.WIDTHS_FILE, false)
+    local reader = require("TraditionalPreservationCore/UI").fileReader(InfoWindow.WIDTHS_FILE)
     if not reader then return savedWidths end
     local line = reader:readLine()
     while line do
@@ -620,7 +620,7 @@ local function widths()
 end
 
 local function saveWidths()
-    local writer = getFileWriter(InfoWindow.WIDTHS_FILE, true, false)
+    local writer = require("TraditionalPreservationCore/UI").fileWriter(InfoWindow.WIDTHS_FILE)
     if not writer then return end
     for key, width in pairs(widths()) do writer:write(key .. "=" .. tostring(width) .. "\n") end
     writer:close()

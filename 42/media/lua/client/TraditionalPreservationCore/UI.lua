@@ -372,4 +372,17 @@ end
 
 passOn("Placement", { "keepInPlace", "outdoorOnly", "notInRooms", "keepDoorsFree", "offAppliances", "wallHung" })
 
+-- Core's own files (the reports, the window widths). From 42.23 a mod's files live in its ModStorage folder
+-- (~/Zomboid/mod_storage/traditionalpreservationcore/; getFileWriter goes there too, with a debug notice), and reading
+-- a name it has none of yet gives the old ~/Zomboid/Lua file (the engine's fallback); before, ~/Zomboid/Lua.
+function UI.fileWriter(name)
+    if getModStorage then return getModStorage():writer(name) end
+    return getFileWriter(name, true, false)
+end
+
+function UI.fileReader(name)
+    if getModStorage then return getModStorage():reader(name) end
+    return getFileReader(name, false)
+end
+
 return UI

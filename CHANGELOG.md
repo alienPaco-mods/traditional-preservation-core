@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.151
+- **42.23: Core's files in its ModStorage folder** (release check, 2026-12-16): the station report, the animal
+  report and the window widths go through `getModStorage()` (`UI.fileWriter`, `UI.fileReader`), into
+  `~/Zomboid/mod_storage/traditionalpreservationcore/`, where 42.23's `getFileWriter` sent them anyway with a debug
+  notice; reading falls back to the old `~/Zomboid/Lua` file. Before 42.23 the old globals are used. (The long save's
+  `_pzdev/longsave_snapshot.py` now reads the newest of the two folders.)
+
 ## 0.1.150
 - **A settling fluid poured into a settled one clouds the lot** (user, 2026-12-16): a fluid kind may say it `settles`;
   then a mix takes the younger age while either share is still cloudy (`FluidAgeing.merge`), not the older. Milk of

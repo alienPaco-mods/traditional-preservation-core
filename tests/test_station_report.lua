@@ -210,5 +210,14 @@ end
 H.fire("OnSave")
 check("written on save, by the save's name, not appended", written.name == "TraditionalPreservationStations_TPLongGame.txt"
     and written.append == false and written.closed and written.body == report)
+local stored = {}
+function getModStorage() return { writer = function(_, name)
+    stored.name = name
+    return { write = function(_, body) stored.body = body end, close = function() end }
+end } end
+H.fire("OnSave")
+getModStorage = nil
+check("from 42.23 written into Core's ModStorage folder", stored.name == "TraditionalPreservationStations_TPLongGame.txt"
+    and stored.body == report)
 
 H.done()

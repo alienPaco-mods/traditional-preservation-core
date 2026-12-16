@@ -171,6 +171,22 @@ end
 -- The look round a player: desks, stations, what is placed and the containers passed; within a desk's reach also the
 -- crops and animals (BaseLedgerFarm). fresh: write the stations and
 -- floors in sight now, however lately they were (an action of the player's just ended).
+-- Composters aren't stores: one written down before they were left out is struck out wherever its square is loaded,
+-- not only within sight (the containers on its tile; food left on its floor stays).
+local function strikeOutComposters(cell)
+    local stores = BaseLedger.kept().stores
+    for tile, sighting in pairs(stores) do
+        local square = tile == BaseLedger.tile(sighting.x, sighting.y, sighting.z) and cell:getGridSquare(sighting.x, sighting.y, sighting.z)
+        local objects = square and square:getObjects()
+        for i = 0, objects and objects:size() - 1 or -1 do
+            if instanceof(objects:get(i), "IsoCompost") then
+                stores[tile] = nil
+                break
+            end
+        end
+    end
+end
+
 function BaseLedgerLook.lookAround(playerObj, fresh)
     local square = playerObj:getSquare()
     if not square then return end
@@ -231,6 +247,7 @@ function BaseLedgerLook.lookAround(playerObj, fresh)
         end
     end
     BaseLedger.strikeOut(x, y, z, radius, stations, stores)
+    strikeOutComposters(cell)
 end
 
 -- A world container the inventory windows show: on a placed object (a crate, a fridge, a counter), not a station, a

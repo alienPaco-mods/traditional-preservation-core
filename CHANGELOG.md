@@ -1,5 +1,9 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.146
+- **A composter noted before 0.1.145 is struck out** at the next look round the desk wherever its square is loaded,
+  not only when you pass by it (user, 2026-12-16: the Larder still listed rotten food in the Composter).
+
 ## 0.1.145
 - **Kettle watchers** (`CauldronFluid.watch`, `advanceWatched`): a mod's process that runs in a kettle's fluid as it
   heats and cools is stepped at most every 0.1 h, the heat read at each step's middle, with an optional reconcile

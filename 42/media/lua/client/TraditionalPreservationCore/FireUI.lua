@@ -7,8 +7,8 @@
 -- FireUI.addDisconnect: the joined thing's own menu may offer them too). The fire's own rows
 -- (FireUI.addMenu) and notes (FireUI.addNotes) show on both. Its Info: a band under the title (the fire lit, banked
 -- or out, and how long it burns), the Station block (its kind's outline icon, the place the fire makes round it),
--- what it holds (the wood, then what
--- is fitted: Fire.attach's holds), then the notes; the band holds Bank the Fire or Stoke the Fire (one icon button by
+-- what it holds (the wood, the ash
+-- gathering for the firebox, then what is fitted: Fire.attach's holds), then the notes; the band holds Bank the Fire or Stoke the Fire (one icon button by
 -- the fire's state, none when it is out) and Light the Fire (vanilla's light menu) or Put Out the Fire. A fire can't be picked up while
 -- it burns or while something is fitted or joined. Clicking one opens its Info too.
 require "TimedActions/TPFireTend"
@@ -366,6 +366,10 @@ function FireUI.notes(fireView)
     if help then table.insert(notes, getText(fireView.banked and help.banked or fireView.lit and help.lit or help.out)) end
     if fireView.attachment and fireView.attachment.notes then fireView.attachment.notes(fireView, notes) end
     if fireView.connection and fireView.connection.notes then fireView.connection.notes(fireView, notes, fireView.joined) end
+    local waiting = fireView.fireModData and fireView.fireModData.ashPit or 0
+    if waiting > 0 then
+        table.insert(notes, say("IGUI_TraditionalPreservationCore_AshWaitingNote", tostring(waiting), tostring(Fire.ASH_PIT_MOST)))
+    end
     for _, fn in ipairs(NOTES) do fn(fireView, notes) end
     return notes
 end
@@ -438,6 +442,28 @@ local function woodHolding(fireView, fireText)
         state = string.lower(fireText) }
 end
 
+-- The ash (Fire.gatherAsh): the column fills towards the next Wood Ash, with the count in the firebox under it; once
+-- the firebox is full, the pit's Wood Ash waiting (ASH_PIT_MOST fills the column).
+local function ashHolding(fireView)
+    local fireModData, fire = fireView.fireModData, fireView.fire
+    local container = fire:getContainer()
+    local inFirebox = container and container:getCountTypeRecurse(Fire.WOOD_ASH) or 0
+    local waiting = fireModData.ashPit or 0
+    local holding = { kind = "cells", name = getText("IGUI_TraditionalPreservationCore_InfoAsh"),
+        pattern = "media/textures/TPCell_Ash.png" }
+    if waiting > 0 then
+        holding.share = waiting / Fire.ASH_PIT_MOST
+        holding.amount = say("IGUI_TraditionalPreservationCore_InfoAshWaiting", tostring(waiting))
+        holding.state = getText("IGUI_TraditionalPreservationCore_InfoAshFireboxFull")
+    else
+        local next = Fire.ashToNext(fireModData)
+        holding.share = next
+        holding.amount = say("IGUI_TraditionalPreservationCore_InfoAshNext", string.format("%.1f", next))
+        holding.state = say("IGUI_TraditionalPreservationCore_InfoAshInFirebox", tostring(inFirebox))
+    end
+    return holding
+end
+
 -- Light the Fire opens vanilla's own light menu under the button (what to light it with, the fuel it needs), as
 -- vanilla's loot window Light button does for a fireplace.
 local function openLightMenu(window, fire, button)
@@ -497,7 +523,7 @@ function FireWindow:render()
     local bandText = (state ~= "out" or fireView.fuelMin > 0) and say(band.text, time) or getText("IGUI_TraditionalPreservationCore_BandNoWood")
     y = self:band(band.word and getText(band.word) or fireText, bandText, band.colour, band.dark, FireUI.bandButtons(self, self.station))
     -- What it holds: the wood, then what is fitted (its holds; an attachment with rows only draws them under).
-    local holdings = { woodHolding(fireView, fireText) }
+    local holdings = { woodHolding(fireView, fireText), ashHolding(fireView) }
     local attachment = fireView.attachment
     if attachment and attachment.holds then attachment.holds(fireView, holdings) end
     -- The Station block: the place the fire makes round it; then the holdings, with its kind's lore beside them when

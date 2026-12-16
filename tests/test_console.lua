@@ -45,6 +45,11 @@ check("kit(\"hole\") gives a stove food, an oven food and a pot", #player.given 
 before = #player.given
 run("kit", "ledger")
 check("kit(\"ledger\") gives what a Base Ledger is built from: a hammer, a saw, 4 planks, 4 nails, a Journal, a Pen", #player.given == before + 12)
+before = #player.given
+run("kit", "ash")
+check("kit(\"ash\") gives 12 Wood Ash, a full Leaching Vat charge", #player.given == before + 12)
+check("ash and burn say so when no Stone Hearth is near", run("ash"):find("No Stone Hearth", 1, true) ~= nil
+    and run("burn", 20):find("No Stone Hearth", 1, true) ~= nil)
 -- The ledger's window module is the client's (StationReport needs the UI): a stand-in that leaves the lines as read.
 package.loaded["TraditionalPreservationCore/StationReport"] = { aged = function(lines) return lines, false end }
 check("ledger with nothing seen: no desks", run("ledger"):find("Desks (0): none seen", 1, true) ~= nil)

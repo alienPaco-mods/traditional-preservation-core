@@ -83,6 +83,8 @@ A knee-high block of dressed stone with an iron door on its mouth and a hole in 
 
 **Bank the Fire** and **Stoke the Fire** are on its menu and in **Stone Hearth Info**. A banked fire that burns down goes out.
 
+**Ash.** The wood it burns leaves **Wood Ash**: one for every 20 hours of fire (a banked hour counts a third), dropped into the firebox, where you take it like anything else. With the firebox full, up to 20 wait in the pit. Salt & Lime leaches it for soap.
+
 > *Margin note:* curfew comes from the French *couvre-feu*, "cover the fire": the evening bell that told a town to bank its hearths for the night. A banked fire could be woken with a poker in the morning, which mattered when the other way was flint and tinder.
 
 ---

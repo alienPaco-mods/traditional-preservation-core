@@ -32,8 +32,8 @@ local Fire = {}
 -- Inside: fireUntil; banked, fuel, fuelAt, fuelSet; attached (the id of what is fitted); connected (the id of what is
 -- joined, its kind and side under that id);
 -- the fire's record (Fire.logFire):
--- fireId, fireAt, fireMode, fireEnds, stokedHours, bankedHours, session, sessionBase, stokedLast; and each attachment's
--- state under its id (the cauldron's: Cauldron.lua).
+-- fireId, fireAt, fireMode, fireEnds, stokedHours, bankedHours, session, sessionBase, stokedLast; its ash (Fire.gatherAsh):
+-- ashFrom, ashPit; and each attachment's state under its id (the cauldron's: Cauldron.lua).
 Fire.KEY = "tpFire"
 
 -- By a fire. A fireplace, an antique stove or a campfire, never an electric or gas stove.
@@ -104,6 +104,49 @@ end
 function Fire.sessionHours(fireModData)
     if not fireModData.session then return 0 end
     return (fireModData.stokedHours or 0) - (fireModData.sessionBase or 0)
+end
+
+-- Ash. Burnt wood leaves ash: a Wood Ash for every ASH_FUEL_HOURS of fuel burned (stoked hours, and banked hours at
+-- BANKED_BURN, as the record counts them, so time away and a fire put out come out as watched; any fuel alike). It
+-- drops into the firebox (FireWorld); what has no room waits in the pit, ASH_PIT_MOST at most, and more is lost.
+-- ashFrom is the fuel already turned to ash, set at a fire's first look: a fire from before starts with none.
+Fire.WOOD_ASH = "TraditionalPreservationCore.WoodAsh"
+Fire.ASH_FUEL_HOURS = 20         -- about 30 kg of wood (a Log: 9 kg, 6 hours) for a Wood Ash of 0.5
+Fire.ASH_PIT_MOST = 20
+Fire.ASH_WEIGHT = 0.5
+
+-- The fuel a fire has burned, in hours of a lit fire.
+function Fire.fuelBurned(fireModData)
+    return (fireModData.stokedHours or 0) + (fireModData.bankedHours or 0) * Fire.BANKED_BURN
+end
+
+-- Turns the fuel burned since the last look into Wood Ash in the pit. Returns the pit's count.
+function Fire.gatherAsh(fireModData)
+    local burned = Fire.fuelBurned(fireModData)
+    fireModData.ashFrom = fireModData.ashFrom or burned
+    local whole = math.floor((burned - fireModData.ashFrom) / Fire.ASH_FUEL_HOURS + 1e-9)
+    if whole > 0 then
+        fireModData.ashFrom = fireModData.ashFrom + whole * Fire.ASH_FUEL_HOURS
+        fireModData.ashPit = math.min((fireModData.ashPit or 0) + whole, Fire.ASH_PIT_MOST)
+    end
+    return fireModData.ashPit or 0
+end
+
+-- How far the next Wood Ash has come, 0 to 1.
+function Fire.ashToNext(fireModData)
+    local burned = Fire.fuelBurned(fireModData)
+    return math.max(0, math.min((burned - (fireModData.ashFrom or burned)) / Fire.ASH_FUEL_HOURS, 1))
+end
+
+-- Drops the pit's Wood Ash into container while it has room (vanilla's own weight rule). Returns how many went in.
+function Fire.dropAsh(fireModData, container)
+    local pit, dropped = fireModData.ashPit or 0, 0
+    while pit > 0 and container and container:hasRoomFor(nil, Fire.ASH_WEIGHT) do
+        container:AddItem(Fire.WOOD_ASH)
+        pit, dropped = pit - 1, dropped + 1
+    end
+    fireModData.ashPit = pit > 0 and pit or nil
+    return dropped
 end
 
 function Fire.fireModData(modData)

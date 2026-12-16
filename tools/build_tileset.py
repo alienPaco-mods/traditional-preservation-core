@@ -1452,6 +1452,9 @@ def main():
     # The two Slaked Lime icons, from vanilla's Quicklime (tools/lime_icons.py).
     import lime_icons
     lime_icons.write_icons(media / "textures")
+    # The Wood Ash icon (tools/ash_icons.py).
+    import ash_icons
+    ash_icons.write_icons(media / "textures")
     # The mod list shows the cauldron steaming.
     pzart.write_mod_icon(tiles[CAULDRON_LOOKS["Steam"]], media.parent / "icon.png")
     if len(sys.argv) > 1:

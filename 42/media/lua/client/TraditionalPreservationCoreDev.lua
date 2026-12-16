@@ -31,13 +31,15 @@ function TPC.help()
     say(string.format("TPC.windows()        walk from where you stand to the open air, now: aired or shut (open air within %d steps, through open doors and gaps), squares read, engine calls, milliseconds", Windows.AIR_STEPS))
     say("TPC.setWeather(c, season, ground) pretend the weather: the day's temperature (the engine's override), the season's mean and the rooms' (default c) and the ground's (default: left alone). The mods read it at the next ten game minutes. TPC.setWeather() ends it")
     say("TPC.speed(x)         game speed: the clock x times as fast (vanilla's buttons are 1, 5, 20, 40 and set it back); no x shows it")
-    say("TPC.kit(kind)        what a station takes to build: \"stoneCauldron\" (the default: the Stone Hearth and Fit Cauldron's kit), \"stone\" (the Stone Hearth, Masonry 2), \"cauldron\" (Fit Cauldron: the Forged Cauldron, 2 metal pipes, a heavy chain, a large hook and pliers), \"forge\" (Forge the cauldron at a forge, Blacksmith 4, and the magazine that teaches it), \"smokehouse\" (Woodwork 5, 2 large hooks), \"flue\" (both flue kits and their tools), \"barrel\" (the Brine Barrel, Woodwork 3), \"ledger\" (the Base Ledger, Woodwork 1), \"lime\" (Quicklime, Slaked Lime, an air-slaked one, a bucket) or \"hole\" (a stove food, an oven food and a pot to fill, for the hole's looks). TPC.kit(\"?\") lists them")
+    say("TPC.kit(kind)        what a station takes to build: \"stoneCauldron\" (the default: the Stone Hearth and Fit Cauldron's kit), \"stone\" (the Stone Hearth, Masonry 2), \"cauldron\" (Fit Cauldron: the Forged Cauldron, 2 metal pipes, a heavy chain, a large hook and pliers), \"forge\" (Forge the cauldron at a forge, Blacksmith 4, and the magazine that teaches it), \"smokehouse\" (Woodwork 5, 2 large hooks), \"flue\" (both flue kits and their tools), \"barrel\" (the Brine Barrel, Woodwork 3), \"ledger\" (the Base Ledger, Woodwork 1), \"lime\" (Quicklime, Slaked Lime, an air-slaked one, a bucket), \"ash\" (12 Wood Ash, a full Leaching Vat charge) or \"hole\" (a stove food, an oven food and a pot to fill, for the hole's looks). TPC.kit(\"?\") lists them")
     say(string.format("TPC.cauldronInfo()   the nearest Stone Hearth with the Cauldron within %d tiles: fire (lit, banked or out), fuel, the cauldron, when it steams", Fire.FIRE_RADIUS))
     say(string.format("TPC.cauldron(l, c, f) fill its cauldron: l litres (0 empties it) of fluid f at c degrees (default 10 L CowMilk at 20 C; it holds %g; f TaintedWater to boil)", CauldronFluid.CAULDRON_ML / 1000))
     say("TPC.fuel(minutes)    set the nearest Stone Hearth's fuel, fitted or not (default 600, ten hours; banked, what the embers have left); vanilla's menu still lights it")
     say(string.format("TPC.hot(minutes)     bring its cauldron to the steam (%d C) now, counted as steaming that long (60; 0 to watch a hold)", HOT_TEST_C))
     say("TPC.warmth()         air C and light 1-6 tiles east of the Stone Hearth (Cauldron) and on your square, the Stone Hearth's heat, each food's cooking")
     say(string.format("TPC.stone()          the nearest Stone Hearth within %d tiles, fitted or not: fire, fuel, what is fitted, what is joined (its kit and side), hole look and the squares on its back and flanks", Fire.FIRE_RADIUS))
+    say(string.format("TPC.ash()            the nearest Stone Hearth's ash: fuel burned (hours), the next Wood Ash's share, the pit (up to %d) and the firebox's count", Fire.ASH_PIT_MOST))
+    say(string.format("TPC.burn(hours)      the nearest Stone Hearth's record burns that many hours of fuel more (default %d, one Wood Ash): the ash gathers and drops into the firebox", Fire.ASH_FUEL_HOURS))
     say("TPC.fit()            fit the Cauldron on the nearest Stone Hearth now, no items (TPC.fit(false) takes off what is fitted, nothing back)")
     say("TPC.flue(kitName, side) show its flue: kitName Pipe or Stones, side Back, Left or Right; no kitName caps it (art check only)")
     say("TPC.smokehouse()     each Smokehouse tile within 3 tiles: facing, part, the Stone Hearths beside it and why each can't join")
@@ -74,6 +76,8 @@ local KITS = {
         ["Base.Quicklime"] = 3, ["TraditionalPreservationCore.SlakedLime"] = 3, ["TraditionalPreservationCore.AirSlakedLime"] = 1, ["Base.Bucket"] = 1 },
     ledger = { about = "a hammer, a saw, 4 planks, 4 nails, a Journal and a Pen, to build a Base Ledger (Build menu, Furniture, Woodwork 1)",
         ["Base.Hammer"] = 1, ["Base.Saw"] = 1, ["Base.Plank"] = 4, ["Base.Nails"] = 4, ["Base.Journal"] = 1, ["Base.Pen"] = 1 },
+    ash = { about = "12 Wood Ash (a full Leaching Vat charge with Salt & Lime); TPC.burn(hours) gathers more in the nearest Stone Hearth",
+        [Fire.WOOD_ASH] = 12 },
     flue = { about = "both flue kits (2 Clay Pipe Segments, 3 Flat Stones, 3 Clay), a Mason's Trowel and a Shovel",
         ["Base.ClayPipeSegment"] = 2, ["Base.FlatStone"] = 3, ["Base.Clay"] = 3, ["Base.MasonsTrowel"] = 1, ["Base.Shovel"] = 1 },
 }
@@ -336,6 +340,26 @@ function TPC.stone()
         stoneHearth:getSprite():getName(), tostring(Fire.attachedTo(stoneHearth)), tostring(Fire.connectedTo(fireModData)),
         table.concat({ Fire.joinOf(fireModData) }, " "),
         StoneHearth.holeLook(container and container:getItems()), table.concat(sides, ", ")))
+end
+
+function TPC.ash()
+    local stoneHearth = nearestFire()
+    if not stoneHearth then return end
+    local fireModData = Fire.fireModDataNow(stoneHearth)
+    local container = stoneHearth:getContainer()
+    say(string.format("fuel burned %.1f h (stoked %.1f, banked %.1f), next Wood Ash %.2f, pit %d, firebox %d", Fire.fuelBurned(fireModData),
+        fireModData.stokedHours or 0, fireModData.bankedHours or 0, Fire.ashToNext(fireModData), fireModData.ashPit or 0,
+        container and container:getCountTypeRecurse(Fire.WOOD_ASH) or 0))
+end
+
+-- The nearest Stone Hearth's record burns hours of fuel more, as if stoked that long, and the ash is looked at.
+function TPC.burn(hours)
+    local stoneHearth = nearestFire()
+    if not stoneHearth then return end
+    local fireModData = Fire.fireModDataNow(stoneHearth)
+    fireModData.stokedHours = (fireModData.stokedHours or 0) + (hours or Fire.ASH_FUEL_HOURS)
+    Fire.World.refresh(stoneHearth)
+    TPC.ash()
 end
 
 -- Fits the Cauldron on the nearest Stone Hearth at once, or with false takes off what is fitted.

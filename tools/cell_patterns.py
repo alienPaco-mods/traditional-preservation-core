@@ -5,7 +5,8 @@ contrast for all. Fish, meat and sausage share a dark tan, told apart by their m
 size, user); wood is
 vanilla's red-brown; one jar a cell, on its side. Built at 8x and shrunk to a cell inside a five-cell column (30 x 17).
 
-Each texture goes in the mod whose window draws it: wood in Core (the Stone Hearth), the rest in their own mod.
+Each texture goes in the mod whose window draws it: wood and ash in Core (the Stone Hearth; Salt's vat draws Core's ash),
+the rest in their own mod.
 
 Usage: python3 tools/cell_patterns.py    (writes <mod>/42/media/textures/TPCell_<Name>.png for every mod below)
 """
@@ -209,6 +210,7 @@ def eggs(base, egg, edge, rx=5, ry=3.2):
 PATTERNS = {
     "TraditionalPreservationCore": {
         "Wood": lambda: wood((92, 48, 32), (112, 62, 42), (72, 36, 24)),
+        "Ash": lambda: speckle((118, 116, 110), [(142, 140, 134), (96, 94, 88), (60, 58, 54)], seed=6),   # the hearth's ash; Salt's vat too
     },
     "TraditionalPreservationFishMeat": {
         "Fish": lambda: scales((100, 86, 66), (130, 114, 90), (96, 82, 62), r=9, rim=2.2),

@@ -1,0 +1,20 @@
+module TraditionalPreservationCore
+{
+    imports
+    {
+        Base,
+    }
+
+    /* Wood ash (Fire.lua, "Ash"): what a Stone Hearth's burnt wood leaves, about half a kilo from 20 hours of fuel
+       (30 kg of wood, a little under 2%). It drops into the firebox as it gathers. Core's, so any mod can use it
+       (Salt & Lime leaches it for potash). */
+    item WoodAsh
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.5,
+        Icon = WoodAsh,
+        WorldStaticModel = Quicklime,
+        Tooltip = Tooltip_TraditionalPreservationCore_WoodAsh,
+    }
+}

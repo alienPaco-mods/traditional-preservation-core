@@ -125,7 +125,8 @@ local function showOverlay(fire, overlay, colour)
 end
 
 -- Brings what is fitted up to now (Fire.attach's heats), keeps a banked fire's fuel and cooking slow, its embers'
--- heat and light, notes how long the fire will burn on and adds to its record (Fire.logFire), and shows the
+-- heat and light, notes how long the fire will burn on and adds to its record (Fire.logFire) and its ash (dropped into
+-- the firebox while it has room), and shows the
 -- attachment's look (a Stone Hearth: its flue and what is in the hole) and the fire mouth's glow, lit or banked. Returns the fire's state.
 function World.update(fire, now)
     local fireModData = Fire.fireModData(fire:getModData())
@@ -147,6 +148,7 @@ function World.update(fire, now)
     fireModData.fireUntil = burning and now + Fire.fuelHours(fire) or nil
     local mode = banked and Fire.BANKED or fire:isLit() and Fire.STOKED or nil
     Fire.logFire(fireModData, now, mode, fireModData.fireUntil)
+    if Fire.gatherAsh(fireModData) > 0 then Fire.dropAsh(fireModData, fire:getContainer()) end
     local name, overlay, colour = Fire.showing(fire, fireModData, burning, banked)
     if name and fire:getSprite():getName() ~= name then fire:setSprite(getSprite(name)) end
     showOverlay(fire, overlay, colour)

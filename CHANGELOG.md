@@ -1,5 +1,13 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.149
+- **Wood Ash** (user, 2026-12-16, the soap chain's first step; NewChains_Design section 4): a Stone Hearth's burnt
+  wood leaves a Wood Ash (0.5) for every 20 hours of fuel, banked hours at a third, counted from the fire's record
+  (`Fire.gatherAsh`, `ashToNext`, `dropAsh`; save keys `ashFrom`, `ashPit` in `tpFire`). It drops into the firebox; what
+  has no room waits in the pit, 20 at most. Stone Hearth Info's Ash column (`TPCell_Ash`) and a note when the pit
+  waits. Icon from `tools/ash_icons.py` (mock B). Console `TPC.ash()`, `TPC.burn(hours)`, `TPC.kit("ash")`;
+  test_ash.
+
 ## 0.1.148
 - **Putting pieces can take something else besides** (`TPPutPieces` asFluid `most` and `after`, passed by
   `ItemFluidUI.addPieces` and `CauldronUI.addPieces`): how many may go in now, and what they take with them

@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.147
+- **The Base Ledger counts a packed box as the food in it** (user, 2026-12-16: 8 bags of salt read as 3):
+  `BaseLedgerLook.countPacked(box, food, count)` lets a mod name a sealed box of a food that keeps for good; the
+  Larder notes it as that many of the food. Salt registers its Box of Salt Bags (5 Bag of Salt).
+
 ## 0.1.146
 - **A composter noted before 0.1.145 is struck out** at the next look round the desk wherever its square is loaded,
   not only when you pass by it (user, 2026-12-16: the Larder still listed rotten food in the Composter).

@@ -72,6 +72,7 @@ local function food(name, kcal, more)
     local item = { class = "Food", name = name, kcal = kcal, age = 0, offAge = 5, offAgeMax = 10, rotten = false }
     for key, value in pairs(more or {}) do item[key] = value end
     function item:getDisplayName() return self.name end
+    function item:getFullType() return "Test." .. self.name end
     function item:getCalories() return self.kcal end
     function item:isRotten() return self.rotten end
     function item:getAge() return self.age end
@@ -210,7 +211,13 @@ local spoiled = food("Potato", 80, { rotten = true })
 KeepingTooltip.forecasts[pork] = { place = "Cellar", stale = 20, rotten = 60 }
 KeepingTooltip.basement[pork] = { place = "Basement", stale = 30, rotten = 90 }
 KeepingTooltip.forecasts[frozen] = { place = "Freezer", stale = math.huge, rotten = math.huge }
-local crateItems = bag({ pork, food("Salt Pork", 900), frozen, lard, spoiled, { getFluidContainer = function() return nil end } })
+-- A packed box of a food that keeps for good, counted as what it holds (Salt's Box of Salt Bags).
+local saltBag = food("Bag of Salt", 0)
+function instanceItem(fullType) return fullType == "Test.BagOfSalt" and saltBag or nil end
+BaseLedgerLook.countPacked("Test.BoxOfSaltBags", "Test.BagOfSalt", 5)
+local box = { getFullType = function() return "Test.BoxOfSaltBags" end, getFluidContainer = function() return nil end }
+local crateItems = bag({ pork, food("Salt Pork", 900), frozen, lard, spoiled,
+    { getFullType = function() return "Test.Plank" end, getFluidContainer = function() return nil end }, box, saltBag })
 KeepingTooltip.forecasts[crateItems.items[2]] = { place = "Cellar", stale = 10, rotten = 50 }
 function crateItems:getParent() return crate end
 crate.classes = { IsoObject = true }
@@ -229,7 +236,9 @@ check("frozen: not ageing, no times", byName["Frozen Fish"].notAgeing and byName
     and byName["Frozen Fish"].place == "Freezer")
 check("a fat that never spoils", byName["Lard"].keepsForever)
 check("a rotten one says so", byName["Potato"].rotten)
-check("what isn't food is left out", #store.foods == 4)
+check("a box of salt bags counts as its 5 bags, with a loose one: 6, keeping for good",
+    byName["Bag of Salt"].count == 6 and byName["Bag of Salt"].keepsForever)
+check("what isn't food is left out", #store.foods == 5)
 
 -- Out of reach: nothing; and things gone are struck out when near again.
 local farCrate = bag({ pork })

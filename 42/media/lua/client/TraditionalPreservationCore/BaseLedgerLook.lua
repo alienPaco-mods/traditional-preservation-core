@@ -38,9 +38,24 @@ local function now()
     return getGameTime():getWorldAgeHours()
 end
 
--- Food, and a fluid that goes off (milk, kefir, wort: not water or fuel).
+-- Packed boxes counted as the food they hold (a mod's, BaseLedgerLook.countPacked): box full type -> { fullType, count }.
+local PACKED = {}
+
+-- A packed box of count of a food that never spoils (Salt's Box of Salt Bags: 5 Bag of Salt) is noted as that many of
+-- it, from a stand-in: a sealed box's food is new, so only food that keeps for good belongs here.
+function BaseLedgerLook.countPacked(boxFullType, foodFullType, count)
+    PACKED[boxFullType] = { fullType = foodFullType, count = count }
+end
+
+local standIns = {}
+local function standIn(fullType)
+    standIns[fullType] = standIns[fullType] or instanceItem(fullType)
+    return standIns[fullType]
+end
+
+-- Food, a packed box of it, and a fluid that goes off (milk, kefir, wort: not water or fuel).
 local function isKept(item)
-    if instanceof(item, "Food") then return true end
+    if instanceof(item, "Food") or PACKED[item:getFullType()] then return true end
     local fluid = Container.of(item)   -- a bucket on the floor: its world item's
     return fluid ~= nil and not fluid:isEmpty() and FluidAgeing.fluidKindIn(fluid) ~= nil
 end
@@ -102,10 +117,19 @@ function BaseLedgerLook.foodsIn(items)
     return order
 end
 
--- Every item of a container that keeps or goes off, bags inside included.
+-- Every item of a container that keeps or goes off, bags inside included; a packed box as the food it holds.
 local function keptItems(container, into)
     local items = container:getAllEvalRecurse(isKept)
-    for i = 0, items:size() - 1 do table.insert(into, items:get(i)) end
+    for i = 0, items:size() - 1 do
+        local item = items:get(i)
+        local packed = PACKED[item:getFullType()]
+        if packed then
+            local food = standIn(packed.fullType)
+            for _ = 1, food and packed.count or 0 do table.insert(into, food) end
+        else
+            table.insert(into, item)
+        end
+    end
     return into
 end
 

@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.148
+- **Putting pieces can take something else besides** (`TPPutPieces` asFluid `most` and `after`, passed by
+  `ItemFluidUI.addPieces` and `CauldronUI.addPieces`): how many may go in now, and what they take with them
+  (Fruits and Vegetables' beets: their water from the containers carried).
+
 ## 0.1.147
 - **The Base Ledger counts a packed box as the food in it** (user, 2026-12-16: 8 bags of salt read as 3):
   `BaseLedgerLook.countPacked(box, food, count)` lets a mod name a sealed box of a food that keeps for good; the

@@ -423,6 +423,8 @@ local Weather = require "TraditionalPreservationCore/Weather"
      `PiecesUI.oldestFirst`) and All (n). The cauldron's rules are `CauldronFluid.pieceRoom`, `putPieces`, its menu
      `CauldronUI.addPieces({ title, icon, pieceMl, hoursLeft, share, fluidRows, help, noRoom, refusal })`; a pot's are
      `ItemFluid`'s, its menu `ItemFluidUI.addPieces` (with `vesselTitle`, a row on the pot's own menu too). The mod registers its fluids (`turnsHot`, `goesOff`, `staysIn`) and adds its notes.
+     Both take `most(character)` and `after(character, count)` when a piece needs something else besides (Fruits and
+     Vegetables' beets go in with their water: `most` caps the count by the water carried, `after` takes it).
    - A recipe made several times from one vessel (Yeast's cultures from a pot of Potato Water or Hop Tea):
      **`RecipeUI.oneOrAll({ recipe, fluid, litres })`** turns vanilla's Craft row on the vessel's right-click menu
      into One and All (n), n what the vessel's fluid covers and the rest in reach allows (every item type in reach:

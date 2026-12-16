@@ -61,7 +61,7 @@ end
 -- A vessel's row in menu: One or All of the pieces into it.
 local function vesselRow(menu, playerObj, piecesMenu, pot, pieces, label)
     local asFluid = { fluid = piecesMenu.fluid, pieceMl = piecesMenu.pieceMl, hoursLeft = piecesMenu.hoursLeft,
-        share = piecesMenu.share }
+        share = piecesMenu.share, most = piecesMenu.most, after = piecesMenu.after }
     local room = ItemFluid.roomFor(pot, piecesMenu.fluid, piecesMenu.pieceMl)
     return PiecesUI.row(menu, { label = label(math.min(room, #pieces)), room = room, pieces = pieces,
         refusal = piecesMenu.refusal and piecesMenu.refusal(playerObj), help = piecesMenu.help, noRoom = piecesMenu.noRoom },
@@ -82,6 +82,7 @@ end
 --   help       a row's hover                   noRoom   the hover of a vessel with no room
 --   noVessel   the option's hover with no vessel in reach
 --   refusal    optional function(playerObj): why the player can't, or nil
+--   most, after  optional: TPPutPieces' asFluid hooks (what else a piece takes: Fruits and Vegetables' beets' water)
 --   vesselTitle  optional function(count): the row on a vessel's own menu, count the pieces that fit in it now
 --   vesselIcon   optional: that row's texture (the first piece's icon if not given)
 -- }

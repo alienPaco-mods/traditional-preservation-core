@@ -244,7 +244,8 @@ end
 -- the pieces counted and rotten ones left out, One or All; only someone carrying some sees it. piecesMenu: { title,
 -- icon (a texture name), pieceMl, hoursLeft = function(item), share = optional function(item) (a part piece's share of
 -- pieceMl), fluidRows = { { fluid, items = { [fullType] = true }, label = function(count) } },
--- help, noRoom (finished text), refusal = optional function(playerObj) giving finished text when the player can't }.
+-- help, noRoom (finished text), refusal = optional function(playerObj) giving finished text when the player can't,
+-- most, after = optional TPPutPieces asFluid hooks }.
 function CauldronUI.addPieces(piecesMenu)
     CauldronUI.addMenu(function(menu, playerObj, fire, cauldron)
         local carried = {}
@@ -260,7 +261,7 @@ function CauldronUI.addPieces(piecesMenu)
         local refusal = piecesMenu.refusal and piecesMenu.refusal(playerObj)
         for _, carriedRow in ipairs(carried) do
             local asFluid = { fluid = carriedRow.fluidRow.fluid, pieceMl = piecesMenu.pieceMl, hoursLeft = piecesMenu.hoursLeft,
-                share = piecesMenu.share }
+                share = piecesMenu.share, most = piecesMenu.most, after = piecesMenu.after }
             local row = PiecesUI.row(sub, { label = carriedRow.fluidRow.label(#carriedRow.pieces),
                 room = CauldronFluid.pieceRoom(cauldron, carriedRow.fluidRow.fluid, piecesMenu.pieceMl),
                 pieces = PiecesUI.oldestFirst(carriedRow.pieces, piecesMenu.hoursLeft),

@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.150
+- **A settling fluid poured into a settled one clouds the lot** (user, 2026-12-16): a fluid kind may say it `settles`;
+  then a mix takes the younger age while either share is still cloudy (`FluidAgeing.merge`), not the older. Milk of
+  Lime poured into Limewater no longer turns to limewater at once; it settles a day again. Salt's lye settles too.
+
 ## 0.1.149
 - **Wood Ash** (user, 2026-12-16, the soap chain's first step; NewChains_Design section 4): a Stone Hearth's burnt
   wood leaves a Wood Ash (0.5) for every 20 hours of fuel, banked hours at a third, counted from the fire's record

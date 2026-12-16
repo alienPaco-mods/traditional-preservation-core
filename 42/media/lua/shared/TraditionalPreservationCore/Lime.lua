@@ -84,6 +84,7 @@ Lime.FLUID_KIND = FluidAgeing.register({
     spoilHours = Lime.FLAT_HOURS,
     fresh = { [Lime.MILK] = Lime.LIMEWATER },
     spoiled = { [Lime.MILK] = Lime.FLAT },
+    settles = true,
     getLedger = function() return Lime.getLedger() end,
     keepWords = { fresh = "IGUI_TraditionalPreservationCore_LimeSettles", turned = "IGUI_TraditionalPreservationCore_LimeSettled" },
 }) or FluidAgeing.fluidKind(Lime.PROCESS)

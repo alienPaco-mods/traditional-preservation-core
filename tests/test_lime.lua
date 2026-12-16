@@ -21,6 +21,11 @@ local kind = FluidAgeing.fluidKindOf(Lime.MILK)
 check("Milk of Lime is a fluid kind that turns to Limewater in a day", kind and kind.turnHours == 24
     and kind.fresh[Lime.MILK] == Lime.LIMEWATER)
 check("it settles at any warmth above freezing, not frozen", kind.rate(15) == 1 and kind.rate(2) == 1 and kind.rate(-5) == 0)
+check("it settles: Milk of Lime poured into Limewater clouds the lot, the younger age",
+    kind.settles and FluidAgeing.merge({ age = 30 }, { age = 2 }, kind).age == 2
+    and FluidAgeing.merge({ age = 2 }, { age = 30 }, kind).age == 2)
+check("two settled shares keep the older; a kind that doesn't settle always the older",
+    FluidAgeing.merge({ age = 30 }, { age = 40 }, kind).age == 40 and FluidAgeing.merge({ age = 30 }, { age = 2 }).age == 30)
 
 -- Stirring in and up, on a container and a character
 local function container(fluids)

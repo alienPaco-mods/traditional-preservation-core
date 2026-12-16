@@ -261,6 +261,8 @@ Quicklime and slake it as you need it (its first-seen hour: `tpcSlakedAt`). Core
 a mod can use lime without Salt & Lime, as Brine (`Lime.lua`, `LimeUI.lua`, `TPStirInLime`). The Slaked Lime icon is
 vanilla Quicklime's for now.
 
+Milk of Lime poured into Limewater clouds the lot: it settles a day again (the kind `settles`: a mix takes the younger age while either share is still cloudy).
+
 ## The Brine Barrel's cover
 
 A barrel of a kind that takes one (Dairy's eggs in limewater) takes a carried **Plank** laid on it at any time: **Cover

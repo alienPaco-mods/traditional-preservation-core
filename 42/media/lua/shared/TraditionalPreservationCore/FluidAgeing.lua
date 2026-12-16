@@ -22,7 +22,8 @@
 -- scalded flag. A fluid is in one state at a time: heat leaves a fluid already in a state as it is, and a treatment
 -- by hand replaces the heat state.
 --
--- Pouring: the older age wins, and a raw share makes the whole lot raw again (a mix keeps only the treatments both
+-- Pouring: the older age wins (for a kind that settles, the younger while either share is still cloudy), and a raw
+-- share makes the whole lot raw again (a mix keeps only the treatments both
 -- sides had). An empty container takes the source's fluidAge, so pouring never makes milk young. Sealed items (store
 -- milk) keep their own fluid without a fluidAge; poured out, it is in the heat state. A fluidAge may carry an air
 -- count (air, airAt, airItem: Lime's open-vessel clock), which goes with every copy and takes the higher on a merge. Every rule here works on plain tables; the engine parts are at the end. Treating by hand
@@ -91,6 +92,8 @@ local FIRST_HOT_LOOK = 1e-6
 --   speed         function(): the sandbox's multiplier on the age (FluidAgeing.foodRotSpeed: vanilla's Food Spoilage)
 --   keepWords     { fresh = text key (%1 until turned, %2 until spoiled), turned = text key (%1 until spoiled) }: the
 --                 keeping tooltip's words for a kind whose end is no rot (Dairy's whey sours); default fresh and rotten
+--   settles       true: turning is settling (Milk of Lime, Salt's limed Potash Liquor): a share not yet settled poured
+--                 into one that has clouds the lot, so a mix of the two takes the younger age, not the older
 --   states        { name = { fluids = { fresh name = its name in this state }, spoilHours (default the kind's),
 --                   of = { treatment names } (default { name }), heat (true: made by heat, not by hand; one at most),
 --                   process, rate (the state's own ledger process and curve, when it slows in the cold unlike the plain
@@ -305,9 +308,15 @@ function FluidAgeing.advance(fluidAge, fluidKind, ledger, now, place, fireNote)
     return fluidAge
 end
 
--- into takes from: the older age, the treatments both had, and the higher air count.
-function FluidAgeing.merge(into, from)
-    into.age = math.max(into.age, from.age)
+-- into takes from: the older age, the treatments both had, and the higher air count. For a kind that settles
+-- (fluidKind.settles), the younger age while either is still cloudy (not yet turned): stirred together, the settled
+-- share is cloudy again.
+function FluidAgeing.merge(into, from, fluidKind)
+    if fluidKind and fluidKind.settles and math.min(into.age, from.age) < fluidKind.turnHours then
+        into.age = math.min(into.age, from.age)
+    else
+        into.age = math.max(into.age, from.age)
+    end
     if into.air or from.air then into.air = math.max(into.air or 0, from.air or 0) end
     local shared
     for treatment in pairs(into.treated or {}) do
@@ -613,7 +622,7 @@ function FluidAgeing.receive(holder, fluidAge, hadSome, place)
     end
     local into = hadSome and holder[FluidAgeing.KEY]
     if into and into.process == fluidAge.process then
-        FluidAgeing.merge(into, fluidAge)
+        FluidAgeing.merge(into, fluidAge, fluidKind)
         if fluidKind then markState(into, fluidKind) end
     else
         local copy = FluidAgeing.copy(fluidAge)

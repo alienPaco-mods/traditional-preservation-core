@@ -389,6 +389,49 @@ function CauldronFluid.advance(cauldron, now, roomC, fire, kettle)
     cauldron.lastHour = now
 end
 
+-- Watchers: mods' processes that run in a kettle's fluid as it heats and cools (Dairy's acid curd), each
+-- { working = fn(cauldron) -> true while it has work there, step = fn(cauldron, hours, celsius, hottestC, now, kettle):
+-- hours of it at celsius (the step's middle), hottestC the step's highest, ending at now, in kettle (its size and heat),
+-- reconcile = optional fn(cauldron): its own keys brought in line first, at every advance, emptied or not }.
+local WATCHERS = {}
+CauldronFluid.WATCH_STEP_HOURS = 0.1
+CauldronFluid.WATCH_MOST_STEPS = 240
+
+function CauldronFluid.watch(watcher)
+    assert(type(watcher.working) == "function" and type(watcher.step) == "function", "CauldronFluid.watch: needs working and step")
+    table.insert(WATCHERS, watcher)
+end
+
+local function workingWatchers(cauldron)
+    local working = {}
+    for _, watcher in ipairs(WATCHERS) do
+        if watcher.working(cauldron) then table.insert(working, watcher) end
+    end
+    return working
+end
+
+-- CauldronFluid.advance, in steps of at most WATCH_STEP_HOURS while a watcher works in it, each working watcher
+-- stepped after each (the heat read at the step's middle); in one stretch otherwise.
+function CauldronFluid.advanceWatched(cauldron, now, roomC, fire, kettle)
+    for _, watcher in ipairs(WATCHERS) do
+        if watcher.reconcile then watcher.reconcile(cauldron) end
+    end
+    local from = cauldron.lastHour or now
+    local working = (cauldron.ml or 0) > 0 and now > from and workingWatchers(cauldron) or {}
+    if #working == 0 then return CauldronFluid.advance(cauldron, now, roomC, fire, kettle) end
+    local steps = math.min(math.max(math.ceil((now - from) / CauldronFluid.WATCH_STEP_HOURS), 1), CauldronFluid.WATCH_MOST_STEPS)
+    local span = (now - from) / steps
+    for index = 1, steps do
+        local at = from + span * index
+        local beforeC = cauldron.tempC or roomC
+        CauldronFluid.advance(cauldron, at, roomC, fire, kettle)
+        local afterC = cauldron.tempC or beforeC
+        for _, watcher in ipairs(working) do
+            if watcher.working(cauldron) then watcher.step(cauldron, span, (beforeC + afterC) / 2, math.max(beforeC, afterC), at, kettle) end
+        end
+    end
+end
+
 -- What the cauldron shows: Empty, Full or Hot (steaming, whatever the fluid).
 function CauldronFluid.look(cauldron)
     if (cauldron.ml or 0) <= 0 then return "Empty" end

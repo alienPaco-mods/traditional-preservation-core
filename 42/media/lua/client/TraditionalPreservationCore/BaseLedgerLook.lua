@@ -213,7 +213,7 @@ function BaseLedgerLook.lookAround(playerObj, fresh)
                 stations[tile] = true
                 if fresh or BaseLedger.stationDue(sx, sy, sz) then BaseLedgerLook.seeStation(playerObj, station, class) end
             end
-        elseif not station and one.isoObject:getContainerCount() > 0 then
+        elseif not station and one.isoObject:getContainerCount() > 0 and not instanceof(one.isoObject, "IsoCompost") then
             local there = one.square
             stores[BaseLedger.tile(there:getX(), there:getY(), z)] = true
             local name, named = BaseLedgerLook.containerName(one.isoObject.getContainer and one.isoObject:getContainer(), one.isoObject)
@@ -234,12 +234,12 @@ function BaseLedgerLook.lookAround(playerObj, fresh)
 end
 
 -- A world container the inventory windows show: on a placed object (a crate, a fridge, a counter), not a station, a
--- vehicle, a bag or the floor.
+-- vehicle, a bag, the floor or a composter (what rots in it isn't stores).
 local function placedHolder(container)
     local parent = container and container:getParent()
     if not parent or not instanceof(parent, "IsoObject") or instanceof(parent, "IsoGameCharacter")
         or instanceof(parent, "IsoWorldInventoryObject") or instanceof(parent, "BaseVehicle") then return nil end
-    if not parent:getSquare() or StationReport.stationOf(parent) then return nil end
+    if not parent:getSquare() or StationReport.stationOf(parent) or instanceof(parent, "IsoCompost") then return nil end
     return parent
 end
 

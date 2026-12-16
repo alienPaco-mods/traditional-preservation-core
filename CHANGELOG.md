@@ -1,5 +1,14 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.145
+- **Kettle watchers** (`CauldronFluid.watch`, `advanceWatched`): a mod's process that runs in a kettle's fluid as it
+  heats and cools is stepped at most every 0.1 h, the heat read at each step's middle, with an optional reconcile
+  at every advance. The cauldron advances through it (Dairy's tvorog); no change for a kettle with no watcher working.
+- **The Base Ledger leaves composters out** (user, 2026-12-16): what rots in one isn't stores; a composter already
+  written down is struck out at the next look round the desk.
+- **The cauldron's window takes mods' tank words and rows** (`CauldronUI.addTank`, `CauldronUI.addRows`), as it took
+  their menu rows and notes.
+
 ## 0.1.144
 - **Containers on the floor are named by their item** in the station report and the Base Ledger (user, 2026-12-15: the
   long save's milk read "Generic Entity Name"): vanilla's placeholder entity name is skipped (`UI.holderName`, shared).

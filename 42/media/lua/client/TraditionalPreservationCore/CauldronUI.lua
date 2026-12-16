@@ -2,7 +2,7 @@
 -- as any mod's attachment would give its own: the cauldron's here, a mod's own kettle (Dairy's copper vat) through
 -- CauldronUI.kettle with its words, icons and size. The status row says what it holds; Pour into takes a container of
 -- one fluid (or a blend), Fill from and Empty only when it holds something; mods' rows (CauldronUI.addMenu, the
--- cauldron's only) go between. The fire's Info holds it as a tank with its heat bar (when it steams under), then its
+-- cauldron's only) go between, and its tank and rows under Holds take mods' too (CauldronUI.addTank, addRows). The fire's Info holds it as a tank with its heat bar (when it steams under), then its
 -- notes and mods' (CauldronUI.addNotes).
 require "TimedActions/TPCauldronWork"
 local UI = require "TraditionalPreservationCore/UI"
@@ -222,6 +222,18 @@ function CauldronUI.addMenu(fn)
     table.insert(MENUS, fn)
 end
 
+-- The cauldron's tank and rows from mods (Dairy's acid curd): fn(fireView, tank) changes its tank's holding before it is
+-- drawn; fn(window, y, fireView) -> y draws rows under Holds, in the order added.
+local TANKS, ROWS = {}, {}
+
+function CauldronUI.addTank(fn)
+    table.insert(TANKS, fn)
+end
+
+function CauldronUI.addRows(fn)
+    table.insert(ROWS, fn)
+end
+
 -- fn(fireView, notes) adds lines to the fire's Info notes, after the kettle's own: the cauldron's, or the kettle of
 -- attachment id's (CauldronUI.kettle); fireView.part is its modData (FireUI.notes has the rest of fireView).
 function CauldronUI.addNotes(fn, id)
@@ -330,6 +342,13 @@ CauldronUI.kettle({
         helpEmpty = "IGUI_TraditionalPreservationCore_CauldronHelpEmpty", helpOut = "IGUI_TraditionalPreservationCore_CauldronHelpOut",
         helpBanked = "IGUI_TraditionalPreservationCore_CauldronHelpBanked" },
     menus = MENUS,
+    tank = function(fireView, tank)
+        for _, fn in ipairs(TANKS) do fn(fireView, tank) end
+    end,
+    rows = function(window, y, fireView)
+        for _, fn in ipairs(ROWS) do y = fn(window, y, fireView) end
+        return y
+    end,
 })
 
 return CauldronUI

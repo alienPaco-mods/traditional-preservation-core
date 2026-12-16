@@ -312,6 +312,11 @@ local Weather = require "TraditionalPreservationCore/Weather"
      that can't be filled out (Fish & Meat's raw fat is all three). `CauldronUI.addMenu(fn)` and `CauldronUI.addNotes(fn)`
      put a mod's rows on the Stone Hearth (Cauldron)'s menu and its lines in the Stone Hearth window (`fireView.part` is the
      cauldron's modData; `FireUI.notes(fireView)` builds every Info note, so a test can read them).
+     `CauldronUI.addTank(fn)` and `CauldronUI.addRows(fn)` change the cauldron's tank words and draw rows (buttons) under
+     its Holds. A process that runs in a kettle's fluid as it heats and cools, not just steamed, registers
+     `CauldronFluid.watch({ working, step, reconcile })`: `CauldronFluid.advanceWatched` (the cauldron's advance, and
+     Dairy's vat's) steps the kettle every 0.1 h at most while it works, the heat read at each step's middle (Dairy's
+     tvorog).
    - **Attachments** (`Fire.attach{ id, name, fit, canRemove, kettle, look, sprite, overlay, heats, onFire, display, status, menu, rows, notes }`):
      what is fitted on a fire, one at a time; the Forged Cauldron (`Cauldron.lua`, `CauldronUI.lua`,
      its simmer in `FireWorld`) is the first, written against the registry alone. A **kettle** is what an attachment

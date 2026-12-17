@@ -31,6 +31,7 @@ function TPC.help()
     say(string.format("TPC.windows()        walk from where you stand to the open air, now: aired or shut (open air within %d steps, through open doors and gaps), squares read, engine calls, milliseconds", Windows.AIR_STEPS))
     say("TPC.setWeather(c, season, ground) pretend the weather: the day's temperature (the engine's override), the season's mean and the rooms' (default c) and the ground's (default: left alone). The mods read it at the next ten game minutes. TPC.setWeather() ends it")
     say("TPC.speed(x)         game speed: the clock x times as fast (vanilla's buttons are 1, 5, 20, 40 and set it back); no x shows it")
+    say("TPC.revealMap(...)   mark the world map known, as reading a map does: () the whole map, (r) within r tiles of you, (x1, y1, x2, y2) that rectangle. Saved with the map; loads no chunks")
     say("TPC.kit(kind)        what a station takes to build: \"stoneCauldron\" (the default: the Stone Hearth and Fit Cauldron's kit), \"stone\" (the Stone Hearth, Masonry 2), \"cauldron\" (Fit Cauldron: the Forged Cauldron, 2 metal pipes, a heavy chain, a large hook and pliers), \"forge\" (Forge the cauldron at a forge, Blacksmith 4, and the magazine that teaches it), \"smokehouse\" (Woodwork 5, 2 large hooks), \"flue\" (both flue kits and their tools), \"barrel\" (the Brine Barrel, Woodwork 3), \"ledger\" (the Base Ledger, Woodwork 1), \"lime\" (Quicklime, Slaked Lime, an air-slaked one, a bucket), \"ash\" (12 Wood Ash, a full Leaching Vat charge) or \"hole\" (a stove food, an oven food and a pot to fill, for the hole's looks). TPC.kit(\"?\") lists them")
     say(string.format("TPC.cauldronInfo()   the nearest Stone Hearth with the Cauldron within %d tiles: fire (lit, banked or out), fuel, the cauldron, when it steams", Fire.FIRE_RADIUS))
     say(string.format("TPC.cauldron(l, c, f) fill its cauldron: l litres (0 empties it) of fluid f at c degrees (default 10 L CowMilk at 20 C; it holds %g; f TaintedWater to boil)", CauldronFluid.CAULDRON_ML / 1000))
@@ -212,6 +213,27 @@ function TPC.speed(x)
     local time = getGameTime()
     if x then time:setMultiplier(x) end
     say(string.format("Game speed x%g.", time:getTrueMultiplier()))
+end
+
+-- The world map's known areas, as reading a map marks them (WorldMapVisited: saved with the map, kept until a
+-- rollback; the map's "?" Forget wipes everything, explored included). Loads no chunks, so it spends no spawns.
+function TPC.revealMap(a, b, c, d)
+    local visited = WorldMapVisited.getInstance()
+    if a and b and c and d then
+        visited:setKnownInSquares(math.min(a, c), math.min(b, d), math.max(a, c), math.max(b, d))
+        say(string.format("Map known from %d, %d to %d, %d. Open the map again to see it.", math.min(a, c), math.min(b, d),
+            math.max(a, c), math.max(b, d)))
+    elseif a then
+        local player = getPlayer()
+        local x, y = math.floor(player:getX()), math.floor(player:getY())
+        visited:setKnownInSquares(x - a, y - a, x + a, y + a)
+        say(string.format("Map known within %d tiles of %d, %d. Open the map again to see it.", a, x, y))
+    else
+        local grid = getWorld():getMetaGrid()
+        visited:setKnownInCells(grid:getMinX(), grid:getMinY(), grid:getMaxX(), grid:getMaxY())
+        say(string.format("The whole map known (cells %d, %d to %d, %d). Open the map again to see it.", grid:getMinX(),
+            grid:getMinY(), grid:getMaxX(), grid:getMaxY()))
+    end
 end
 
 -- The nearest Stone Hearth within FIRE_RADIUS, tracked by the World; with fitted (Cauldron.ID), only one with that

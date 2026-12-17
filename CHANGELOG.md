@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.152
+- **Console `TPC.revealMap(...)`** (user, 2026-12-18): marks the world map known, as reading a map does
+  (`WorldMapVisited`): `()` the whole map by the meta grid's cells, `(r)` within r tiles of you, `(x1, y1, x2, y2)` a
+  rectangle of squares. Saved with the map; loads no chunks, so no spawns are spent. Test in `test_console.lua`.
+
 ## 0.1.151
 - **42.23: Core's files in its ModStorage folder** (release check, 2026-12-16): the station report, the animal
   report and the window widths go through `getModStorage()` (`UI.fileWriter`, `UI.fileReader`), into

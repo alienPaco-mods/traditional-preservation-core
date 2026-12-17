@@ -13,6 +13,24 @@ function getPlayer() return player end
 
 local TPC, run = H.checkConsole("42/media/lua/client/TraditionalPreservationCoreDev.lua", "TPC")
 
+-- revealMap: the whole map by the meta grid's cells, a radius round the player, or a rectangle.
+local known = {}
+WorldMapVisited = { getInstance = function() return {
+    setKnownInCells = function(_, ...) known = { "cells", ... } end,
+    setKnownInSquares = function(_, ...) known = { "squares", ... } end } end }
+function getWorld() return { getMetaGrid = function() return { getMinX = function() return 0 end,
+    getMinY = function() return 1 end, getMaxX = function() return 80 end, getMaxY = function() return 70 end } end } end
+run("revealMap")
+check("revealMap() marks the meta grid's cells", known[1] == "cells" and known[2] == 0 and known[3] == 1 and known[4] == 80 and known[5] == 70)
+player.getX = function() return 1000.6 end
+player.getY = function() return 2000.2 end
+run("revealMap", 50)
+check("revealMap(r) marks the squares round the player", known[1] == "squares" and known[2] == 950 and known[3] == 1950
+    and known[4] == 1050 and known[5] == 2050)
+run("revealMap", 2600, 6700, 1500, 5500)
+check("revealMap(x1, y1, x2, y2) marks that rectangle, either corner first", known[2] == 1500 and known[3] == 5500
+    and known[4] == 2600 and known[5] == 6700)
+
 run("kit")
 local counts = {}
 for _, fullType in ipairs(player.given) do counts[fullType] = (counts[fullType] or 0) + 1 end

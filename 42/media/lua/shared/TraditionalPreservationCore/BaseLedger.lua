@@ -13,6 +13,10 @@
 --   kept.plants[tile]    a crop plant's (BaseLedgerFarm): what crop info showed at the Farming level it was seen with
 --   kept.animals[id]     an animal's, by its ID, so it moves with the animal (BaseLedgerFarm): what animal info showed
 --   kept.pens[key]       a pen's: its name, corner, troughs' feed and water
+--   kept.generators[tile] a generator's: { x, y, z, seenAt, on, fuel, maxFuel, condition, perHour, barrel }, perHour its
+--                        fuel use in litres an hour (the sandbox's consumption applied), barrel { litres, capacity } when a
+--                        fluid container is on it (a Fuel Barrel keeping its tank topped up), else nil. Not in the window
+--                        yet: the save's snapshot reads it.
 -- A food row (BaseLedgerLook.foodsIn): { name, count, kcal, place, staleAt, rottenAt, staleNow, rotten, notAgeing,
 -- keepsForever, baseStaleDays, baseRottenDays, basementStaleDays, basementRottenDays }, times in world hours.
 local BaseLedger = {}
@@ -31,6 +35,7 @@ function BaseLedger.kept()
     kept.plants = kept.plants or {}
     kept.animals = kept.animals or {}
     kept.pens = kept.pens or {}
+    kept.generators = kept.generators or {}
     return kept
 end
 
@@ -87,9 +92,21 @@ function BaseLedger.findStore(x, y, z, name, room, named)
     stores[tile] = { x = x, y = y, z = z, name = name, named = named or nil, room = room, lookedIn = false, foods = {} }
 end
 
--- After a look round x, y on floor z within radius: strikes out the stations and stores on those tiles that weren't
--- there (stationTiles, storeTiles: sets of the tiles found, as BaseLedger.tile gives them).
-function BaseLedger.strikeOut(x, y, z, radius, stationTiles, storeTiles)
+-- A generator at x, y, z is due to be written down again as a station is.
+function BaseLedger.generatorDue(x, y, z)
+    local sighting = BaseLedger.kept().generators[BaseLedger.tile(x, y, z)]
+    return not sighting or now() - (sighting.seenAt or 0) >= BaseLedger.RESIGHT_HOURS
+end
+
+function BaseLedger.seeGenerator(x, y, z, sighting)
+    sighting.x, sighting.y, sighting.z, sighting.seenAt = x, y, z, now()
+    BaseLedger.kept().generators[BaseLedger.tile(x, y, z)] = sighting
+end
+
+-- After a look round x, y on floor z within radius: strikes out the stations, stores and generators on those tiles
+-- that weren't there (stationTiles, storeTiles, generatorTiles: sets of the tiles found, as BaseLedger.tile gives them;
+-- generatorTiles nil leaves the generators alone).
+function BaseLedger.strikeOut(x, y, z, radius, stationTiles, storeTiles, generatorTiles)
     local kept = BaseLedger.kept()
     local function inSight(sighting)
         return sighting.z == z and math.abs(sighting.x - x) <= radius and math.abs(sighting.y - y) <= radius
@@ -99,6 +116,9 @@ function BaseLedger.strikeOut(x, y, z, radius, stationTiles, storeTiles)
     end
     for tile, sighting in pairs(kept.stores) do
         if inSight(sighting) and not storeTiles[tile] then kept.stores[tile] = nil end
+    end
+    for tile, sighting in pairs(generatorTiles and kept.generators or {}) do
+        if inSight(sighting) and not generatorTiles[tile] then kept.generators[tile] = nil end
     end
 end
 

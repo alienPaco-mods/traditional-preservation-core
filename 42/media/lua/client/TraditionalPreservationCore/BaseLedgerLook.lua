@@ -4,9 +4,11 @@
 -- it (StationReport), the food on the floor and the fluid in placed containers (an Amphora, a bucket) with how long
 -- each keeps there, and each container passed is listed as one to look in. A container's food is written down when
 -- the inventory windows show it (opened, or vanilla's loot reach beside it), and a station's when its right-click
--- menu opens (its Info window opens from there). What the player changes is noted as left, not as found (user,
--- session 96: two cultures fed still read hungry): when one of their actions ends (a walk aside), the stations and
--- floors in sight are written again at once, whatever RESIGHT_HOURS; and a station's Info window writes it on closing.
+-- menu opens (its Info window opens from there). A generator in sight is written down too
+-- (BaseLedgerLook.seeGenerator): its fuel, condition and draw, and a Fuel Barrel's litres on it. What the player
+-- changes is noted as left, not as found (user, session 96: two cultures fed still read hungry): when one of their
+-- actions ends (a walk aside), the stations and floors in sight are written again at once, whatever RESIGHT_HOURS; and
+-- a station's Info window writes it on closing.
 local UI = require "TraditionalPreservationCore/UI"
 local BaseLedger = require "TraditionalPreservationCore/BaseLedger"
 local StationReport = require "TraditionalPreservationCore/StationReport"
@@ -159,6 +161,18 @@ function BaseLedgerLook.seeStation(playerObj, station, class)
         note = holds and holds[1] or nil })
 end
 
+-- A generator written down: on or off, its tank, condition and fuel an hour, and the fluid container on it (a Fuel
+-- Barrel's, which keeps the tank topped up), read through vanilla's FluidContainer so no barrel mod is needed.
+function BaseLedgerLook.seeGenerator(generator)
+    local square = generator:getSquare()
+    if not square then return end
+    local ok, container = pcall(Container.of, generator)
+    local barrel = ok and container and { litres = container:getAmount(), capacity = container:getCapacity() } or nil
+    BaseLedger.seeGenerator(square:getX(), square:getY(), square:getZ(), {
+        on = generator:isActivated(), fuel = generator:getFuel(), maxFuel = generator:getMaxFuel(),
+        condition = generator:getCondition(), perHour = generator:getTotalPowerUsing(), barrel = barrel })
+end
+
 -- What stands on a square's floor: the food on it, and the fluid in a placed container (not a station's). One store,
 -- or nil when there is none.
 local function placedOn(square)
@@ -242,11 +256,16 @@ function BaseLedgerLook.lookAround(playerObj, fresh)
     if not BaseLedger.deskReaching(x, y) then return end
     local farmed, failure = pcall(BaseLedgerFarm.lookAround, playerObj, x, y, z, fresh)
     if not farmed then print("Base Ledger: couldn't look at the crops and animals: " .. tostring(failure)) end
-    local stations, stores = {}, {}
+    local stations, stores, generators = {}, {}, {}
     for _, one in ipairs(found) do
         local station, class = StationReport.stationOf(one.isoObject)
         local stationSquare = station and station:getSquare()
-        if stationSquare then
+        if instanceof(one.isoObject, "IsoGenerator") then
+            local there = one.square
+            local tx, ty = there:getX(), there:getY()
+            generators[BaseLedger.tile(tx, ty, z)] = true
+            if fresh or BaseLedger.generatorDue(tx, ty, z) then BaseLedgerLook.seeGenerator(one.isoObject) end
+        elseif stationSquare then
             local sx, sy, sz = stationSquare:getX(), stationSquare:getY(), stationSquare:getZ()
             local tile = BaseLedger.tile(sx, sy, sz)
             if not stations[tile] then
@@ -270,7 +289,7 @@ function BaseLedgerLook.lookAround(playerObj, fresh)
             end
         end
     end
-    BaseLedger.strikeOut(x, y, z, radius, stations, stores)
+    BaseLedger.strikeOut(x, y, z, radius, stations, stores, generators)
     strikeOutComposters(cell)
 end
 

@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.153
+- **Base Ledger notes generators** (user, 2026-12-18): a generator in sight within a desk's reach is written down
+  with the stations (`BaseLedgerLook.seeGenerator`, `kept.generators`): on or off, fuel and max fuel, condition,
+  litres an hour (the sandbox's consumption applied) and the litres and capacity of a fluid container on it (a Fuel
+  Barrel's, read through vanilla's FluidContainer, so no barrel mod is needed); struck out when gone. Not shown in the
+  window yet: the long save's snapshot reads it. Test in `test_base_ledger.lua`.
+
 ## 0.1.152
 - **Console `TPC.revealMap(...)`** (user, 2026-12-18): marks the world map known, as reading a map does
   (`WorldMapVisited`): `()` the whole map by the meta grid's cells, `(r)` within r tiles of you, `(x1, y1, x2, y2)` a

@@ -1,7 +1,8 @@
 -- Checks the Base Ledger's sightings (BaseLedger) and the look that writes them (BaseLedgerLook) on stand-ins for the
 -- world: desks noted and struck out, nothing written outside a desk's reach, a station written as its window shows it
 -- and not again within 10 minutes, containers passed listed to look in, a container's food written by its tile when
--- the inventory windows show it, food on the floor and fluid in a placed container, and what is gone struck out.
+-- the inventory windows show it, food on the floor and fluid in a placed container, a generator's fuel, condition,
+-- draw and barrel, and what is gone struck out.
 -- Run from TraditionalPreservationCore: luajit tests/test_base_ledger.lua
 local H = dofile("tests/harness.lua")
 local check, near = H.check, H.near
@@ -132,6 +133,14 @@ local milk = { kind = MILK, isEmpty = function() return false end, getAmount = f
     getPrimaryFluid = function() return { getTranslatedName = function() return "Cow's Milk" end } end }
 local amphora = placed(squares["52,51"], { fluid = milk, name = "Amphora" })
 KeepingTooltip.forecasts[amphora] = { place = "OpenAir", stale = 1, rotten = 3 }
+-- A generator at 48, 50 with a Crude Fuel Barrel's container on it (gasoline: no ageing fluid, so no floor row).
+local gasoline = { getAmount = function() return 55 end, getCapacity = function() return 60 end }
+local generator = placed(squares["48,50"], { classes = { IsoGenerator = true }, fluid = gasoline })
+function generator:isActivated() return true end
+function generator:getFuel() return 10 end
+function generator:getMaxFuel() return 10 end
+function generator:getCondition() return 97 end
+function generator:getTotalPowerUsing() return 0.0204 end
 
 local BaseLedgerLook = require "TraditionalPreservationCore/BaseLedgerLook"
 
@@ -172,6 +181,11 @@ check("the potato on the floor: count, kcal, when it goes stale and rots", floor
 local jar = kept.stores["52,51,0,placed"]
 check("the Amphora's milk: its own row, litres and holder", jar and jar.foods[1].name == "Cow's Milk, 12.5 L (Amphora)"
     and near(jar.foods[1].staleAt, 200 + 24))
+local gen = kept.generators["48,50,0"]
+check("the generator: on, tank, condition, litres an hour and the barrel's litres", gen and gen.on and gen.fuel == 10
+    and gen.maxFuel == 10 and gen.condition == 97 and near(gen.perHour, 0.0204) and gen.barrel.litres == 55
+    and gen.barrel.capacity == 60 and gen.seenAt == 200)
+check("its gasoline isn't a floor row", kept.stores["48,50,0,placed"] == nil)
 local before = renders
 H.setHours(200.05)
 BaseLedgerLook.lookAround(playerObj)
@@ -253,6 +267,17 @@ BaseLedgerLook.lookAround(playerObj)
 check("the tub picked up: struck out", kept.stations["50,51,0"] == nil)
 check("the potato eaten: struck out", kept.stores["50,49,0,placed"] == nil)
 check("the crate stays", kept.stores["49,50,0"] ~= nil)
+check("the generator seen again, half an hour on", kept.generators["48,50,0"].seenAt == 201)
+generator.fluid = nil
+H.setHours(201.5)
+BaseLedgerLook.lookAround(playerObj)
+check("a bare generator: no barrel", kept.generators["48,50,0"] and kept.generators["48,50,0"].barrel == nil)
+for i, isoObject in ipairs(squares["48,50"].objects) do
+    if isoObject == generator then table.remove(squares["48,50"].objects, i) end
+end
+H.setHours(202)
+BaseLedgerLook.lookAround(playerObj)
+check("the generator picked up: struck out", kept.generators["48,50,0"] == nil)
 desk.sprite = "fixtures_01"
 BaseLedgerLook.lookAround(playerObj)
 check("the desk picked up: struck out", kept.desks["51,50,0"] == nil)

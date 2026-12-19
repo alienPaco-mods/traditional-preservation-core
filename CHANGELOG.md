@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.154
+- `TPC.inventory`'s SOON, NOT FRESH and KEEPING lists give a row a piece, never grouped (user, 2026-12-19): a group
+  showed only its soonest piece, and one crock of potted meat 10 days from stale read as all 24. The count column is
+  gone from those lists.
+
 ## 0.1.153
 - **Base Ledger notes generators** (user, 2026-12-18): a generator in sight within a desk's reach is written down
   with the stations (`BaseLedgerLook.seeGenerator`, `kept.generators`): on or off, fuel and max fuel, condition,

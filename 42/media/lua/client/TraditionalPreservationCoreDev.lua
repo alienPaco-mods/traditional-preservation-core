@@ -919,40 +919,27 @@ function TPC.inventory(radius, match)
         local square = world and world:getSquare()
         return square and ("floor " .. squareText(square)) or "?"
     end
-    -- Adds a thing that goes off to the soon or not-fresh lists, by name, state and place.
+    -- Adds a thing that goes off to the soon or not-fresh lists: a row a piece, never grouped (user, 2026-12-19: a
+    -- group's soonest piece read as all of them).
     local function note(list, name, state, where, hours)
-        local key = name .. "|" .. state .. "|" .. where
-        local entry = list[key]
-        if not entry then
-            entry = { name = name, state = state, where = where, count = 0, hours = hours }
-            list[key] = entry
-        end
-        entry.count = entry.count + 1
-        if hours and hours < entry.hours then entry.hours = hours end
+        table.insert(list, { name = name, state = state, where = where, hours = hours })
     end
-    -- How long each food keeps where it is (KeepingTooltip.forecastOf), by name and place: the soonest of its pieces to
-    -- go stale and to rot, in days (math.huge while it doesn't age), for the KEEPING list.
+    -- How long each food keeps where it is (KeepingTooltip.forecastOf), a row a piece: when it goes stale and rots,
+    -- in days (math.huge while it doesn't age), for the KEEPING list.
     local keeping = {}
     -- base: a food's days left at its own script pace from its age, wherever it is (Food Spoilage in): what it would
     -- have on a warm shelf (raw meat's script days are 20 C's, a kept food's its keeper's reference, a 15 C cellar's),
     -- so the gap to its days here is what the place is saving (user, 2026-12-29: what to move as the seasons change).
     local rotSpeed = FluidAgeing.foodRotSpeed()
     local function keep(name, where, forecast, kcal, item)
-        local key = name .. "|" .. where
-        local entry = keeping[key]
-        if not entry then
-            entry = { name = name, where = where, count = 0, kcal = 0, stale = math.huge, rotten = math.huge,
-                baseStale = math.huge, baseRotten = math.huge }
-            keeping[key] = entry
-        end
-        entry.count, entry.kcal = entry.count + 1, entry.kcal + kcal
-        if forecast.stale then entry.stale = math.min(entry.stale, forecast.stale) else entry.staleNow = true end
-        if forecast.rotten then entry.rotten = math.min(entry.rotten, forecast.rotten) end
+        local entry = { name = name, where = where, kcal = kcal, stale = forecast.stale or math.huge,
+            staleNow = not forecast.stale, rotten = forecast.rotten or math.huge, baseStale = math.huge, baseRotten = math.huge }
         if item and instanceof(item, "Food") and rotSpeed > 0 then
             local age = item:getAge()
-            if age < item:getOffAge() then entry.baseStale = math.min(entry.baseStale, (item:getOffAge() - age) / rotSpeed) end
-            entry.baseRotten = math.min(entry.baseRotten, math.max(item:getOffAgeMax() - age, 0) / rotSpeed)
+            if age < item:getOffAge() then entry.baseStale = (item:getOffAge() - age) / rotSpeed end
+            entry.baseRotten = math.max(item:getOffAgeMax() - age, 0) / rotSpeed
         end
+        table.insert(keeping, entry)
     end
     local function judge(name, forecast, rottenNow, staleNow, where)
         if rottenNow then return note(notFresh, name, "rotten", where) end
@@ -1126,11 +1113,11 @@ function TPC.inventory(radius, match)
     local soonList, notFreshList = sorted(soon, true), sorted(notFresh)
     say(string.format("SOON: not fresh within %d h (%d)", SOON_HOURS, #soonList))
     for _, entry in ipairs(soonList) do
-        say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. fit(string.format("%s %.0f h", entry.state, entry.hours), 14) .. "  " .. entry.where)
+        say(fit(entry.name, 48) .. fit(string.format("%s %.0f h", entry.state, entry.hours), 14) .. "  " .. entry.where)
     end
     say(string.format("NOT FRESH now (%d)", #notFreshList))
     for _, entry in ipairs(notFreshList) do
-        say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. fit(entry.state, 14) .. "  " .. entry.where)
+        say(fit(entry.name, 48) .. fit(entry.state, 14) .. "  " .. entry.where)
     end
     -- Every food and fluid that ages, soonest first: days until stale (or, stale already, until rotten), as it keeps
     -- where it is; "-" while it doesn't age there (frozen, a sealed crock in the frost).
@@ -1144,11 +1131,11 @@ function TPC.inventory(radius, match)
         return a.name < b.name
     end)
     local function daysText(days) return days == math.huge and "-" or string.format("%.1f", days) end
-    say(string.format("KEEPING, soonest first (%d): count, food, kcal, days to stale and rotten here, at 1x (its own pace, a warm shelf), where", #keptList))
+    say(string.format("KEEPING, soonest first, a row a piece (%d): food, kcal, days to stale and rotten here, at 1x (its own pace, a warm shelf), where", #keptList))
     for _, entry in ipairs(keptList) do
         local base = entry.baseRotten == math.huge and "-" or
             ((entry.staleNow or entry.baseStale == math.huge) and "stale" or daysText(entry.baseStale)) .. "/" .. daysText(entry.baseRotten)
-        say(num(entry.count, 5) .. "  " .. fit(entry.name, 48) .. num(entry.kcal, 8) .. "  "
+        say(fit(entry.name, 48) .. num(entry.kcal, 8) .. "  "
             .. fit(entry.staleNow and "stale" or daysText(entry.stale), 8) .. fit(daysText(entry.rotten), 8)
             .. fit(base, 15) .. entry.where)
     end

@@ -101,7 +101,7 @@ local FIRST_HOT_LOOK = 1e-6
 --   treatments, litresPerUse, treatMenu, treatTooltip: treating by hand (FluidTreat)
 -- }
 -- enabled and speed are asked each time, so the sandbox can change them. register adds spoiledOf, plainOf,
--- stateOfFluid, heatState and isSpoiled to the fluid kind, and name and treatments (sorted) to each state.
+-- stateOfFluid, heatState, isSpoiled and isTurned to the fluid kind, and name and treatments (sorted) to each state.
 local fluidKinds = {}
 local byFluid = {}
 local lowestHeat
@@ -124,7 +124,7 @@ function FluidAgeing.register(fluidKind)
     end
     -- What each of the kind's fluids ends as: a fresh fluid, its twin and its spoiled one all end as the spoiled one.
     local claimed = {}
-    fluidKind.spoiledOf, fluidKind.plainOf, fluidKind.isSpoiled = {}, {}, {}
+    fluidKind.spoiledOf, fluidKind.plainOf, fluidKind.isSpoiled, fluidKind.isTurned = {}, {}, {}, {}
     for fresh, twin in pairs(fluidKind.fresh) do
         local spoiled = fluidKind.spoiled[fresh]
         assert(spoiled, "FluidAgeing.register: " .. fluidKind.process .. " has no spoiled fluid for " .. fresh)
@@ -133,6 +133,7 @@ function FluidAgeing.register(fluidKind)
         claim(fluidKind, claimed, spoiled)
         fluidKind.spoiledOf[fresh], fluidKind.spoiledOf[twin], fluidKind.spoiledOf[spoiled] = spoiled, spoiled, spoiled
         fluidKind.isSpoiled[spoiled] = true
+        if twin ~= fresh then fluidKind.isTurned[twin] = true end
     end
     -- Each state's treatments, sorted; no two states may have the same ones. A state's fluid ends as its fresh one's
     -- spoiled fluid, and goes back to the fresh one (plainOf) when raw is mixed in.
@@ -405,10 +406,21 @@ local function treatedIn(fluidKind, found)
 end
 
 -- A new fluidAge for the fluid in found ({ name = litres }): in the state its names say, else in the heat state if it
--- scalds.
+-- scalds; at the turn or the spoil when a share has turned or spoiled already.
 local function startFluidAge(fluidKind, found, now, place, scalds)
     local fluidAge = FluidAgeing.newFluidAge(fluidKind, fluidKind.getLedger(), now, place)
     fluidAge.treated = treatedIn(fluidKind, found)
+    -- A turned or spoiled share starts it there, not fresh: the older wins, as in a pour (user, 2026-12-20: souring whey
+    -- drained into a bucket read sweet again and its souring started over).
+    local turned, spoiled = false, false
+    for name in pairs(found) do
+        if fluidKind.isSpoiled[name] then spoiled = true elseif fluidKind.isTurned[name] then turned = true end
+    end
+    if spoiled then
+        fluidAge.age = FluidAgeing.spoilHours(fluidAge, fluidKind)
+    elseif turned and not neverTurns(fluidAge) then
+        fluidAge.age = fluidKind.turnHours
+    end
     if scalds then scaldIfFresh(fluidAge, fluidKind) end
     markState(fluidAge, fluidKind)
     return fluidAge

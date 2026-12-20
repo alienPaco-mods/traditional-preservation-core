@@ -109,6 +109,19 @@ check("spoiled, each milk is its own rotten one", bucket.fc.fluids.RottenCowMilk
 bucket.fc.fluids = { Water = 1 }
 check("a container with no milk loses its fluidAge", FluidAgeing.look(bucket, 72) == nil and bucket.md.tpFluidAge == nil)
 
+-- A container first seen with turned or spoiled milk starts there (user, 2026-12-20: souring whey drained into a
+-- bucket read sweet again).
+local sourBucket = item({ SourCowMilk = 2 })
+local sourAge = FluidAgeing.look(sourBucket, 72, "Sheltered")
+check("sour milk seen for the first time starts at the turn, still sour", sourAge and sourAge.age == 36
+    and sourBucket.fc.fluids.SourCowMilk == 2 and FluidAgeing.forecast(sourBucket, 72, "Sheltered").turned == true)
+local mixedBucket = item({ CowMilk = 1, SourCowMilk = 1 })
+check("fresh and sour together: the older wins, all sour", FluidAgeing.look(mixedBucket, 72, "Sheltered").age == 36
+    and mixedBucket.fc.fluids.SourCowMilk == 2 and mixedBucket.fc.fluids.CowMilk == nil)
+local rottenBucket = item({ RottenCowMilk = 1, CowMilk = 1 })
+check("a rotten share: all of it spoiled", FluidAgeing.look(rottenBucket, 72, "Sheltered").age == 72
+    and rottenBucket.fc.fluids.RottenCowMilk == 2)
+
 local water = item({ Water = 2 })
 check("other fluids are left alone", FluidAgeing.look(water, 0) == nil and water.md.tpFluidAge == nil)
 

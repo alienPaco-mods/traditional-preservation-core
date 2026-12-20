@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.158
+- **A container first seen with a turned or spoiled fluid starts there** (user, 2026-12-20: souring whey drained into
+  a vanilla bucket read "Sweet for 5 hours" and its souring started over). `FluidAgeing`'s new record for a container
+  it hasn't seen takes the turn's age when a share has turned and the spoil's when one has spoiled: the older wins, as
+  in a pour. `register` adds `isTurned` to the fluid kind. Tests in `test_fluid_ageing.lua`.
+
 ## 0.1.157
 - `TPC.inventory` reads a fluid that has its own words in them (user, 2026-12-20: souring whey read "stale in 5 h"):
   whey sours, limewater and lye settle, so they stay out of SOON and NOT FRESH, and their KEEPING row says what the

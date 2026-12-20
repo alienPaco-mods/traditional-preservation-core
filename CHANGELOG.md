@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.157
+- `TPC.inventory` reads a fluid that has its own words in them (user, 2026-12-20: souring whey read "stale in 5 h"):
+  whey sours, limewater and lye settle, so they stay out of SOON and NOT FRESH, and their KEEPING row says what the
+  tooltip says ("Souring: soured in 6 days here"). `KeepingTooltip.forecastOf` hands the kind's words on.
+
 ## 0.1.156
 - `TPC.inventory` gives a fluid under a litre in ml (user, 2026-12-20: 40 ml of rennet read as 0.0 L).
 

@@ -73,7 +73,7 @@ function KeepingTooltip.fluidLines(item)
     if forecast.sealed then return { getText("IGUI_TraditionalPreservationCore_KeepSealed") } end
     if not forecast.spoil then return nil end
     captured = { place = forecast.place, celsius = forecast.celsius, rate = forecast.rate, stale = forecast.turn,
-        rotten = forecast.spoil, staleNow = forecast.turned }
+        rotten = forecast.spoil, staleNow = forecast.turned, words = forecast.words }
     local keeps
     local words = forecast.words or {}
     if forecast.spoil == math.huge then

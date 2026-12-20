@@ -933,7 +933,8 @@ function TPC.inventory(radius, match)
     local rotSpeed = FluidAgeing.foodRotSpeed()
     local function keep(name, where, forecast, kcal, item)
         local entry = { name = name, where = where, kcal = kcal, stale = forecast.stale or math.huge,
-            staleNow = not forecast.stale, rotten = forecast.rotten or math.huge, baseStale = math.huge, baseRotten = math.huge }
+            staleNow = not forecast.stale, rotten = forecast.rotten or math.huge, baseStale = math.huge, baseRotten = math.huge,
+            words = forecast.words }
         if item and instanceof(item, "Food") and rotSpeed > 0 then
             local age = item:getAge()
             if age < item:getOffAge() then entry.baseStale = (item:getOffAge() - age) / rotSpeed end
@@ -943,7 +944,9 @@ function TPC.inventory(radius, match)
     end
     local function judge(name, forecast, rottenNow, staleNow, where)
         if rottenNow then return note(notFresh, name, "rotten", where) end
-        if not forecast then return end
+        -- A fluid in its kind's own words (whey sours, limewater and lye settle) never goes bad: not SOON nor NOT
+        -- FRESH (user, 2026-12-20: souring whey read "stale in 5 h").
+        if not forecast or forecast.words then return end
         if staleNow then
             note(notFresh, name, "stale", where)
             if forecast.rotten and forecast.rotten * 24 <= SOON_HOURS then note(soon, name, "rots in", where, forecast.rotten * 24) end
@@ -1137,12 +1140,24 @@ function TPC.inventory(radius, match)
     end)
     local function daysText(days) return days == math.huge and "-" or string.format("%.1f", days) end
     say(string.format("KEEPING, soonest first, a row a piece (%d): food, kcal, days to stale and rotten here, at 1x (its own pace, a warm shelf), where", #keptList))
+    -- A fluid with its kind's own words reads them ("Souring: soured in 6 days here") in place of stale and rotten.
+    local function wordsText(entry)
+        local UI = require "TraditionalPreservationCore/UI"
+        if entry.staleNow or entry.stale == math.huge then
+            return UI.say(entry.words.turned, KeepingTooltip.days(entry.rotten))
+        end
+        return UI.say(entry.words.fresh, KeepingTooltip.days(entry.stale), KeepingTooltip.days(entry.rotten))
+    end
     for _, entry in ipairs(keptList) do
-        local base = entry.baseRotten == math.huge and "-" or
-            ((entry.staleNow or entry.baseStale == math.huge) and "stale" or daysText(entry.baseStale)) .. "/" .. daysText(entry.baseRotten)
-        say(fit(entry.name, 48) .. num(entry.kcal, 8) .. "  "
-            .. fit(entry.staleNow and "stale" or daysText(entry.stale), 8) .. fit(daysText(entry.rotten), 8)
-            .. fit(base, 15) .. entry.where)
+        if entry.words then
+            say(fit(entry.name, 48) .. num(entry.kcal, 8) .. "  " .. wordsText(entry) .. "  " .. entry.where)
+        else
+            local base = entry.baseRotten == math.huge and "-" or
+                ((entry.staleNow or entry.baseStale == math.huge) and "stale" or daysText(entry.baseStale)) .. "/" .. daysText(entry.baseRotten)
+            say(fit(entry.name, 48) .. num(entry.kcal, 8) .. "  "
+                .. fit(entry.staleNow and "stale" or daysText(entry.stale), 8) .. fit(daysText(entry.rotten), 8)
+                .. fit(base, 15) .. entry.where)
+        end
     end
 end
 

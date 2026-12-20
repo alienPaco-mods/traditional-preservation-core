@@ -76,6 +76,12 @@ function PlaceKeeping.new(keepingRules)
     function keeper.recordWeather(now, temperature)
         Weather.advance(keeper.ledger(), now, temperature, keeper.processes)
     end
+    -- Every keeper is recorded at each reading by itself (user, 2026-12-20: Dairy's hard cheese keeper was never wired
+    -- into its World's reading, and its wheels stood still). A mod's own call at the same reading adds nothing
+    -- (Weather.advance: no hours since). Not on a multiplayer client, as the mods' World files.
+    if not (isClient and isClient()) then
+        Weather.onReadingOnceStarted(function(now, climate) keeper.recordWeather(now, climate:getTemperature()) end)
+    end
 
     -- How fast an item keeps at a place now: FluidAgeing's place names (Fridge, Freezer, or a Weather place).
     function keeper.rate(place, ledger)

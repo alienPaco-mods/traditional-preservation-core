@@ -1,5 +1,12 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.155
+- **Every PlaceKeeping keeper records itself at each weather reading** (user, 2026-12-20: Dairy 0.0.62's hard cheese
+  keeper was never wired into its World's reading, so its wheels stood still). `PlaceKeeping.new` registers the
+  keeper through the new `Weather.onReadingOnceStarted` (adds a recorder without starting the readings, which TP
+  Core's server side does), not on a multiplayer client. The mods' own `recordWeather` calls stay and add nothing at
+  the same reading. Test in `test_place_keeping.lua`; DEVGUIDE says to test a keeper by firing the reading.
+
 ## 0.1.154
 - `TPC.inventory`'s SOON, NOT FRESH and KEEPING lists give a row a piece, never grouped (user, 2026-12-19): a group
   showed only its soonest piece, and one crock of potted meat 10 days from stale read as all 24. The count column is

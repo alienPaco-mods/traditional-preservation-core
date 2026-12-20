@@ -169,4 +169,23 @@ check("one stale already at its first look starts on its stale clock", lootStale
 stales.age(lootStale, 3)
 check("the console's age moves its stale clock", near(lootStale.age, 53, 1e-6))
 
+-- Recorded at each reading by itself: a keeper no mod wires into its World still ages (Dairy's hard cheese, 0.0.62).
+H.installEvents()
+function getClimateManager()
+    return { isUpdated = function() return true end, getTemperature = function() return 20 end,
+        getHumidity = function() return 50 end }
+end
+local Weather = require "TraditionalPreservationCore/Weather"
+local unwired = PlaceKeeping.new({ process = "unwiredKeep", curve = { { 0, 0 }, { 20, 1 } }, ledgerKey = "UnwiredKeeper",
+    modDataKey = "tpUnwired" })
+local unwiredLedger = unwired.ledger()
+local hourBefore = unwiredLedger.lastHour
+Weather.start()
+H.setHours(hourBefore + 2)
+H.fire("EveryTenMinutes")
+check("a keeper is recorded at each reading with no mod wiring it", unwired.ledger().lastHour == hourBefore + 2
+    and (unwired.ledger().unwiredKeepBasement or 0) > 0)
+unwired.recordWeather(hourBefore + 2, 20)
+check("a mod's own call at the same reading adds nothing", unwired.ledger().lastHour == hourBefore + 2)
+
 H.done()

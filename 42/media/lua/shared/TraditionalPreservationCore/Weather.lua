@@ -452,6 +452,12 @@ function Weather.start()
     Events.EveryTenMinutes.Add(onTenMinutes)
 end
 
+-- Calls recorder(now, climate) at each reading once the readings run, without starting them (TP Core's server side
+-- does, FireWorld): for shared code that registers as it loads, where a test may have no events (PlaceKeeping).
+function Weather.onReadingOnceStarted(recorder)
+    table.insert(recorders, recorder)
+end
+
 -- Calls recorder(now, climate) at each reading.
 function Weather.onReading(recorder)
     Weather.start()

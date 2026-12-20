@@ -1,5 +1,8 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.156
+- `TPC.inventory` gives a fluid under a litre in ml (user, 2026-12-20: 40 ml of rennet read as 0.0 L).
+
 ## 0.1.155
 - **Every PlaceKeeping keeper records itself at each weather reading** (user, 2026-12-20: Dairy 0.0.62's hard cheese
   keeper was never wired into its World's reading, so its wheels stood still). `PlaceKeeping.new` registers the

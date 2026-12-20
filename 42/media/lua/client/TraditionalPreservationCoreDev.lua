@@ -1093,7 +1093,12 @@ function TPC.inventory(radius, match)
     local names = {}
     for name in pairs(fluids) do table.insert(names, name) end
     table.sort(names)
-    for _, name in ipairs(names) do say(fit("Fluid", 16) .. "       " .. fit(name, 48) .. num(fluids[name], 8, 1) .. " L") end
+    -- Under a litre in ml, so a little (40 ml of rennet) never reads as 0.0 L (user, 2026-12-20).
+    local function amountText(litres)
+        if litres < 1 then return num(litres * 1000, 8) .. " ml" end
+        return num(litres, 8, 1) .. " L"
+    end
+    for _, name in ipairs(names) do say(fit("Fluid", 16) .. "       " .. fit(name, 48) .. amountText(fluids[name])) end
     names = {}
     for name in pairs(placed) do table.insert(names, name) end
     table.sort(names)

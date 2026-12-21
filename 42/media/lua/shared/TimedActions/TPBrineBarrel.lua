@@ -1,7 +1,8 @@
 -- Traditional Preservation core: the hand jobs at a Brine Barrel (BrineBarrel.lua; Fruits and Vegetables'
 -- TPKrautBarrel until 0.1.83). "pack" packs one piece (its kind's), "unpack" takes everything packed back out before
 -- it is salted and compressed, "compress" lays the cloth, the board and the stone on it with the salt (sealing it),
--- "take" takes one piece out of a ready barrel, "empty" empties a spoiled one, and "unseal" lifts the board and stone
+-- "take" takes one piece out of a ready barrel, "empty" empties a spoiled one, "pourout" pours mouldy brine out onto the
+-- floor, and "unseal" lifts the board and stone
 -- off (they come back only so). The brine (user, 2026-11-27): "starter" pours the kind's starter of its brine from item
 -- onto a packing barrel, "draw" draws one off a ready one into item, "drain" fills item from a barrel of brine, "pour"
 -- pours item's brine into an empty barrel or one of brine, and "putback" puts a piece taken out (item) back under the
@@ -19,7 +20,7 @@ local Action = require "TraditionalPreservationCore/Action"
 local Uses = require "TraditionalPreservationCore/Uses"
 local FluidAgeing = require "TraditionalPreservationCore/FluidAgeing"
 local Brine = require "TraditionalPreservationCore/Brine"
-local DURATIONS = { pack = 120, unpack = 150, compress = 250, take = 40, empty = 150, starter = 60, draw = 60, drain = 120,
+local DURATIONS = { pack = 120, unpack = 150, compress = 250, take = 40, empty = 150, pourout = 80, starter = 60, draw = 60, drain = 120,
     pour = 120, putback = 40, unseal = 100, mix = 120, cover = 40, uncover = 40, salt = 150 }
 
 -- Brought up to the minute first, so a barrel that has just turned is seen as it is now.
@@ -100,6 +101,8 @@ function TPBrineBarrel:isValid()
         return barrel.cover == true
     elseif self.mode == "empty" then
         return stage == BrineBarrel.SPOILED
+    elseif self.mode == "pourout" then
+        return BrineBarrel.pourOutRefusal(barrel) == nil
     elseif self.mode == "salt" then
         return BrineBarrel.saltRefusal(barrel, Uses.count(self.character, ItemTag.SALT)) == nil
     end
@@ -199,6 +202,11 @@ function TPBrineBarrel:complete()
     if self.mode == "salt" then
         local took = BrineBarrel.stirInSalt(barrel, Uses.count(character, ItemTag.SALT))
         if took > 0 then Uses.take(character, ItemTag.SALT, took) end
+        if TraditionalPreservationCoreBrineBarrel then TraditionalPreservationCoreBrineBarrel.refresh(self.station) end
+        return true
+    end
+    if self.mode == "pourout" then
+        BrineBarrel.pourOut(barrel)
         if TraditionalPreservationCoreBrineBarrel then TraditionalPreservationCoreBrineBarrel.refresh(self.station) end
         return true
     end

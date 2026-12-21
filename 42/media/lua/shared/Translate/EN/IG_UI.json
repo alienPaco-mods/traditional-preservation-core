@@ -283,6 +283,7 @@
   "IGUI_TraditionalPreservationCore_BarrelStarterHelp": "Pours in old brine as a starter: at Salt and Compress the batch works %1 as fast. Unpack gives it back into a carried container with room.",
   "IGUI_TraditionalPreservationCore_BarrelDrawHelp": "Draws a starter of brine off a ready barrel, once, for the next barrel. The rest stays over what is in it.",
   "IGUI_TraditionalPreservationCore_BarrelDrainHelp": "Drains the brine into carried containers. Emptied, the barrel can be picked up and moved.",
+  "IGUI_TraditionalPreservationCore_BarrelPourOutHelp": "Pours the mouldy brine out onto the floor, no container needed. Emptied, the barrel takes fresh brine again or can be picked up and moved.",
   "IGUI_TraditionalPreservationCore_BarrelPourHelp": "Pours brine into an empty barrel. Then put pieces back under it.",
   "IGUI_TraditionalPreservationCore_BarrelPutBackHelp": "Puts fresh pieces back under the brine: room for %1 (%2 L a piece).",
   "IGUI_TraditionalPreservationCore_BarrelUnsealHelp": "Lifts the plank and stone off and gives them back, opening the barrel. With them on it stays where it is and is shut.",

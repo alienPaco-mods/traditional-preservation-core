@@ -154,6 +154,15 @@ check("a mouldy barrel drains as the mouldy fluid and takes nothing", BrineBarre
     and BrineBarrel.pourRefusal({ stage = "Brine", brine = 1, brineSpoiled = true }) == "Mouldy"
     and BrineBarrel.putBackRoom({ stage = "Brine", brine = 1, brineSpoiled = true }) == 0)
 check("pour only on an empty barrel or one of brine", BrineBarrel.pourRefusal({ stage = "Packing" }) == "Sealed")
+-- Pour Out: mouldy brine only, out with no container, the barrel empty again; not while the cover is on.
+local mouldy = { stage = "Brine", kind = barrel.kind, brine = 4.7, brineSpoiled = true, place = "Basement" }
+check("good brine can't be poured out", BrineBarrel.pourOutRefusal({ stage = "Brine", kind = barrel.kind, brine = 2 }) == "NotMouldy"
+    and BrineBarrel.pourOut({ stage = "Brine", kind = barrel.kind, brine = 2 }) == 0)
+check("covered, mouldy brine stays until the cover is off",
+    BrineBarrel.pourOutRefusal({ stage = "Brine", kind = barrel.kind, brine = 1, brineSpoiled = true, cover = true }) == "CoverOn")
+check("mouldy brine poured out: all of it, the barrel empty and takes brine again", near(BrineBarrel.pourOut(mouldy), 4.7)
+    and BrineBarrel.stage(mouldy) == "Empty" and not mouldy.brineSpoiled and BrineBarrel.pourRefusal(mouldy) == nil
+    and mouldy.place == "Basement")
 
 -- Older records
 check("a barrel sealed before it kept brine has the kind's sealed brine", near(BrineBarrel.brineOf({ stage = "Ready", sealedWith = 4 }), 2))
@@ -203,6 +212,13 @@ check("packing: Salt and Compress greyed without salt, then Unpack (2)", #button
     and buttons[2].title == "Unpack (2)")
 buttons = BrineBarrelUI.buttons({ stage = "Brine", brine = 2 }, { drainRoom = false }, function() end)
 check("brine only: Drain Brine, greyed with no container", #buttons == 1 and buttons[1].enabled == false)
+local poured
+buttons = BrineBarrelUI.buttons({ stage = "Brine", brine = 4.7, brineSpoiled = true }, { drainRoom = false },
+    function(mode) poured = mode end)
+check("mouldy brine: Drain Brine greyed with no container, Pour Out the Mouldy Brine there anyway", #buttons == 2
+    and buttons[1].enabled == false and buttons[2].enabled == true and buttons[2].title:find("4.7", 1, true) ~= nil)
+buttons[2].onClick()
+check("Pour Out queues the pour-out", poured == "pourout")
 check("no buttons while it works", #BrineBarrelUI.buttons({ stage = "Fermenting" }, {}, function() end) == 0)
 check("the starter slot: empty while packing, used once sealed", BrineBarrelUI.starterSlot({ stage = "Packing" }).look == "empty"
     and BrineBarrelUI.starterSlot({ stage = "Fermenting" }).look == "pending")

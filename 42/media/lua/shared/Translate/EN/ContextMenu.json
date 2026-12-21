@@ -46,6 +46,7 @@
   "ContextMenu_TraditionalPreservationCore_BarrelAddStarter": "Add Starter (%1 L)",
   "ContextMenu_TraditionalPreservationCore_BarrelDrawStarter": "Draw Starter (%1 L)",
   "ContextMenu_TraditionalPreservationCore_BarrelDrainBrine": "Drain Brine (%1 L)",
+  "ContextMenu_TraditionalPreservationCore_BarrelPourOut": "Pour Out the Mouldy Brine (%1 L)",
   "ContextMenu_TraditionalPreservationCore_BarrelPourBrine": "Pour In Brine",
   "ContextMenu_TraditionalPreservationCore_BarrelPourFrom": "%1 (%2 L)",
   "ContextMenu_TraditionalPreservationCore_BarrelPutBack": "Put Back %1",

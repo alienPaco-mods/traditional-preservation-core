@@ -518,6 +518,19 @@ function BrineBarrel.drainBrine(barrel, litres)
     return took, fluid, fluidAge
 end
 
+-- Pour Out (user, 2026-12-21): mouldy brine, and only that, goes out onto the floor with no container to drain it
+-- into. Why a barrel's brine can't be poured out ("NotMouldy", or what shuts the barrel), or nil.
+function BrineBarrel.pourOutRefusal(barrel)
+    if BrineBarrel.stage(barrel) ~= BrineBarrel.BRINE or not barrel.brineSpoiled then return "NotMouldy" end
+    return BrineBarrel.shutBy(barrel)
+end
+
+-- Pours a barrel's mouldy brine out; emptied, the barrel is empty again. Returns the litres, or 0.
+function BrineBarrel.pourOut(barrel)
+    if BrineBarrel.pourOutRefusal(barrel) then return 0 end
+    return (BrineBarrel.drainBrine(barrel))
+end
+
 -- True for a ready barrel of a put-in kind with nothing laid on it: more of its liquid tops it up.
 function BrineBarrel.topsUpBrine(barrel, kind)
     kind = kind or BrineBarrel.batchKind(barrel)

@@ -1,5 +1,11 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.159
+- **Pour Out the Mouldy Brine** on a Brine Barrel holding only brine gone mouldy (user, 2026-12-21: no way to empty it
+  without carrying a container). The menu row and an Info window button pour it onto the floor with no container;
+  the barrel is empty again (takes fresh brine, can be moved). Greyed while the cover or press is on.
+  `BrineBarrel.pourOutRefusal` / `pourOut`, the action's `pourout` mode. Tests in `test_brine_barrel.lua`.
+
 ## 0.1.158
 - **A container first seen with a turned or spoiled fluid starts there** (user, 2026-12-20: souring whey drained into
   a vanilla bucket read "Sweet for 5 hours" and its souring started over). `FluidAgeing`'s new record for a container

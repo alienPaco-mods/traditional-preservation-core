@@ -124,8 +124,8 @@ stone (Build menu, Furniture, Carpentry 3: 6 planks, 10 nails, 4 twine; hammer a
 Vegetables' Kraut Barrel; it is TP Core's so other mods can use it too (ROADMAP section 9). What it holds, the mods
 give it: Fruits and Vegetables' sauerkraut and sauer turnips, and Dairy's brined cheese. Everything is on its
 right-click menu and its **Brine Barrel Info** window: pack it, Unpack, Salt and Compress, take pieces out, Add Starter,
-Draw Starter, Drain Brine, Pour In Brine, Put Back, Unseal for the plank and stone back. Its time goes by the place it
-stands in, by a fire too. A barrel holding anything, brine included, or with its plank and stone on, can't be picked
+Draw Starter, Drain Brine, Pour Out the Mouldy Brine (brine gone mouldy, onto the floor with no container), Pour In
+Brine, Put Back, Unseal for the plank and stone back. Its time goes by the place it stands in, by a fire too. A barrel holding anything, brine included, or with its plank and stone on, can't be picked
 up. With no mod giving it anything it can be built, but it takes nothing.
 
 **One kind to a barrel.** The first thing that goes in (a piece, a starter, brine) makes the barrel that kind's until it

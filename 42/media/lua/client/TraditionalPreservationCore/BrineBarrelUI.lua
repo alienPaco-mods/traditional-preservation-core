@@ -37,6 +37,7 @@ local CORE_WORDS = {
     title = "IGUI_CraftingWindow_BrineBarrel", info = MENU .. "BarrelInfo", one = MENU .. "BarrelOne", all = MENU .. "BarrelAll",
     unpack = MENU .. "BarrelUnpack", take = MENU .. "BarrelTake", empty = MENU .. "BarrelEmpty", compress = MENU .. "BarrelCompress",
     addStarter = MENU .. "BarrelAddStarter", drawStarter = MENU .. "BarrelDrawStarter", drainBrine = MENU .. "BarrelDrainBrine",
+    pourOut = MENU .. "BarrelPourOut", pourOutHelp = KEY .. "BarrelPourOutHelp",
     pourBrine = MENU .. "BarrelPourBrine", pourFrom = MENU .. "BarrelPourFrom", putBack = MENU .. "BarrelPutBack",
     unseal = MENU .. "BarrelUnseal",
     stage = KEY .. "BarrelStage", help = KEY .. "BarrelHelp", note = KEY .. "BarrelNote", nothing = KEY .. "BarrelNothing",
@@ -313,6 +314,16 @@ local function addDrainMenu(menu, playerObj, station, barrel)
     tooltipFor(option, getText(WORDS.drainHelp))
 end
 
+-- Pour Out on a barrel of mouldy brine (user, 2026-12-21): onto the floor, no container needed; greyed while shut.
+local function addPourOutMenu(menu, playerObj, station, barrel)
+    local option = menu:addOption(say(WORDS.pourOut, litresText(barrel.brine)))
+    option.iconTexture = getTexture(RETURNED_ICON)
+    local refusal = BrineBarrel.pourOutRefusal(barrel)
+    if refusal then return refuse(option, refusalText(refusal, barrel)) end
+    option.target, option.onSelect, option.param1, option.param2, option.param3 = playerObj, queue, station, "pourout", nil
+    tooltipFor(option, getText(WORDS.pourOutHelp))
+end
+
 -- Pour In Brine on an empty barrel or one of brine: a row per container of the kind's brine in reach.
 local function addPourMenu(menu, playerObj, station, barrel, kind)
     local holders = brineHolders(playerObj, 0.01, kind)
@@ -545,6 +556,7 @@ local function addBarrelMenu(context, playerObj, station)
         addPourMenu(menu, playerObj, station, barrel, kind)
         addSaltMenu(menu, playerObj, station, barrel, kind)
         addDrainMenu(menu, playerObj, station, barrel)
+        if barrel.brineSpoiled then addPourOutMenu(menu, playerObj, station, barrel) end
     elseif stage == BrineBarrel.SPOILED then
         menu:addOption(getText(WORDS.empty), playerObj, queue, station, "empty", nil)
     end
@@ -732,7 +744,7 @@ end
 
 -- The window's buttons (kraut_info_mock): while packing Salt and Compress (greyed with the reason, as the menu's) and
 -- Unpack (n); once ready one button a product left, opening One and All (n) (user, session 72), and Draw Starter;
--- brine only, Drain Brine; spoiled, Empty; Unseal while the press is on, once it is done. act(mode, pieces, which)
+-- brine only, Drain Brine (and Pour Out when it is mouldy); spoiled, Empty; Unseal while the press is on, once it is done. act(mode, pieces, which)
 -- does it; kit is compressKit's while packing, else { drawRoom, drainRoom }: whether a container in reach has room for
 -- a starter or for the brine (false greys the button, as the menu's red row).
 function BrineBarrelUI.buttons(barrel, kit, act)
@@ -799,6 +811,11 @@ function BrineBarrelUI.buttons(barrel, kit, act)
         local refusal = BrineBarrel.shutBy(barrel) or (kit.drainRoom == false and "NoContainer") or nil
         table.insert(buttons, { title = say(WORDS.drainBrine, litresText(barrel.brine)), icon = BRINE_ICON, enabled = refusal == nil,
             tooltip = refusal and refusalText(refusal, barrel) or getText(WORDS.drainHelp), onClick = function() act("drain") end })
+        if barrel.brineSpoiled then
+            local shut = BrineBarrel.pourOutRefusal(barrel)
+            table.insert(buttons, { title = say(WORDS.pourOut, litresText(barrel.brine)), icon = RETURNED_ICON, enabled = shut == nil,
+                tooltip = shut and refusalText(shut, barrel) or getText(WORDS.pourOutHelp), onClick = function() act("pourout") end })
+        end
     elseif stage == BrineBarrel.SPOILED then
         table.insert(buttons, { title = getText(WORDS.empty), icon = RETURNED_ICON, enabled = true,
             onClick = function() act("empty") end })

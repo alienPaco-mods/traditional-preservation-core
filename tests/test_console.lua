@@ -130,6 +130,63 @@ for _, command in ipairs({ "cauldronInfo", "cauldron", "fuel", "hot" }) do
 end
 
 
+-- inventory with a match: the matching items, then WHERE each one is (carried, a container and its square, the floor).
+do
+    local function item(name, extra)
+        local o = { name = name }
+        function o:getDisplayName() return self.name end
+        function o:getDisplayCategory() return "Material" end
+        function o:getUnequippedWeight() return 1 end
+        function o:getFluidContainer() return nil end
+        function o:IsDrainable() return false end
+        function o:IsLiterature() return false end
+        function o:getOutermostContainer() return self.container end
+        function o:getWorldItem() return self.world end
+        for k, v in pairs(extra or {}) do o[k] = v end
+        return o
+    end
+    local function list(items) return { size = function() return #items end, get = function(_, i) return items[i + 1] end } end
+    local function square(x, y, z) return { getX = function() return x end, getY = function() return y end, getZ = function() return z end } end
+    local crateSquare, floorSquare = square(5716, 5724, -1), square(5700, 5720, 0)
+    local crate = { getType = function() return "crate" end, getParent = function() return { getSquare = function() return crateSquare end } end }
+    local carried = { getType = function() return "none" end, getParent = function() return nil end }
+    local hooks = { item("Large Hook"), item("Large Hook"), item("Large Hook") }
+    for _, hook in ipairs(hooks) do hook.container = crate end
+    crate.getItems = function() return list(hooks) end
+    local onFloor = item("Large Hook", { world = { getSquare = function() return floorSquare end } })
+    local held = item("Large Hook")
+    held.container = carried
+    carried.getItems = function() return list({ held, item("Nails", { container = carried }) }) end
+    local invPlayer = { getX = function() return 5700.5 end, getY = function() return 5720.5 end,
+        getInventory = function() return carried end }
+    local realGetPlayer, realGetCell, realGameTime = getPlayer, getCell, getGameTime
+    getGameTime = function() return { getMonth = function() return 4 end, getDay = function() return 21 end,
+        getHour = function() return 12 end, getMinutes = function() return 0 end, getWorldAgeHours = function() return 7000 end } end
+    getPlayer = function() return invPlayer end
+    getCell = function()
+        return { getVehicles = function() return { iterator = function() return { hasNext = function() return false end } end } end,
+            getGridSquare = function(_, x, y, z)
+                if x == 5700 and y == 5720 and z == 0 then
+                    return { getObjects = function() return list({ { getContainerCount = function() return 1 end,
+                        getContainerByIndex = function() return crate end, getFluidContainer = function() return nil end,
+                        getSprite = function() return nil end, isFloor = function() return false end } }) end,
+                        getWorldObjects = function() return list({ { getItem = function() return onFloor end } }) end }
+                end
+            end }
+    end
+    GameEntity = { getDefaultEntityDisplayName = function() return "x" end }
+    Translator = { getEntityText = function() return "x" end }
+    instanceof = function() return false end
+    package.preload["TraditionalPreservationCore/KeepingTooltip"] = function() return {} end
+    local out = run("inventory", 1, "hook")
+    check("inventory with a match lists only the matching items", out:find("Large Hook", 1, true) ~= nil and out:find("Nails", 1, true) == nil)
+    check("and WHERE each is: carried, the crate and its square, the floor", out:find("WHERE (3 places)", 1, true) ~= nil
+        and out:find("carried", 1, true) ~= nil and out:find("crate 5716,5724,-1", 1, true) ~= nil
+        and out:find("floor 5700,5720,0", 1, true) ~= nil and out:find("3  crate 5716,5724,-1", 1, true) ~= nil)
+    check("no WHERE without a match", run("inventory", 1):find("WHERE", 1, true) == nil)
+    getPlayer, getCell, getGameTime = realGetPlayer, realGetCell, realGameTime
+end
+
 -- A fluid the game doesn't have, or the arguments out of order, are refused before anything is poured.
 local realFluid = Fluid
 Fluid = { Get = function(name) return name == "CowMilk" and {} or nil end }

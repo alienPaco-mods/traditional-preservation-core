@@ -50,7 +50,7 @@ function TPC.help()
     say(string.format("TPC.food(r)          food on you and in containers within r tiles (default %d), summed by name and state: count, weight, kcal, hunger; totals, days at %d kcal, salt uses. Remembers each container for TPC.foodTotal()", FOOD_RADIUS, DAY_KCAL))
     say("TPC.foodTotal()      everything TPC.food() has read so far (each container as last seen) plus what is on you, summed; TPC.foodReset() forgets them")
     say("TPC.ledger()         the Base Ledger's sightings: its desks, each station as last seen (band, how long ago, its times said as of now) and each store (looked in or not, its food rows)")
-    say("TPC.inventory(r, m)  everything within r tiles (default 80): you, containers and the bags in them, the floor, vehicles; by category: count, weight, kcal, uses left; fluids; placed things. m: only names containing it")
+    say("TPC.inventory(r, m)  everything within r tiles (default 80): you, containers and the bags in them, the floor, vehicles; by category: count, weight, kcal, uses left; fluids; placed things. m: only names containing it, and WHERE each one is")
     say("TPC.crops(r)         living crops within r tiles (default 60) by kind: plants, stages, ready dates, expected yield and its kcal, hunger and weight at Farming now")
     say("TPC.pieceList(n)     a sample info window with n made-up pieces (default 14) in Core's scrolling list, on the floor you stand on: scroll, sort switch, tabs, warnings, hover popups")
 end
@@ -902,6 +902,8 @@ function TPC.inventory(radius, match)
     local px, py = math.floor(player:getX()), math.floor(player:getY())
     local cell, rows, fluids = getCell(), {}, {}
     local soon, notFresh = {}, {}
+    -- With a match, where each matching item is (user, 2026-12-22: "where are the hooks"): name -> place -> count.
+    local found = {}
     local function squareText(square) return string.format("%d,%d,%d", square:getX(), square:getY(), square:getZ()) end
     -- Where an item is: carried, a container (its type) and its square, a vehicle, or the floor.
     local function whereOf(item)
@@ -1001,6 +1003,11 @@ function TPC.inventory(radius, match)
                 rows[name] = row
             end
             row.count, row.weight = row.count + 1, row.weight + item:getUnequippedWeight()
+            if match then
+                local where = whereOf(item)
+                found[name] = found[name] or {}
+                found[name][where] = (found[name][where] or 0) + 1
+            end
             if instanceof(item, "Food") or item:getFluidContainer() then
                 local food = instanceof(item, "Food")
                 local forecast = (not food or not item:isRotten()) and KeepingTooltip.forecastOf(item) or nil
@@ -1108,6 +1115,20 @@ function TPC.inventory(radius, match)
     for _, name in ipairs(names) do say(fit("Placed", 16) .. num(placed[name], 5) .. "  " .. name) end
     say(string.format("TOTAL %d items in %d kinds, %.1f weight", count, #list, weight))
     if skipped > 0 then say(string.format("(%d vehicles couldn't be read and are left out)", skipped)) end
+    -- With a match, WHERE: each matching item by name and place (carried, a container's type and square, a vehicle,
+    -- the floor), how many there.
+    if match then
+        local places = {}
+        for name, at in pairs(found) do
+            for where, n in pairs(at) do table.insert(places, { name = name, where = where, n = n }) end
+        end
+        table.sort(places, function(a, b)
+            if a.name ~= b.name then return a.name < b.name end
+            return a.where < b.where
+        end)
+        say(string.format("WHERE (%d places)", #places))
+        for _, place in ipairs(places) do say(fit(place.name, 48) .. num(place.n, 5) .. "  " .. place.where) end
+    end
     local function sorted(list, byHours)
         local out = {}
         for _, entry in pairs(list) do table.insert(out, entry) end

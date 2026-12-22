@@ -1,5 +1,10 @@
 # Changelog: Traditional Preservation (Core)
 
+## 0.1.160
+- `TPC.inventory(r, m)` with a match ends with **WHERE**: each matching item by name and place (carried, a
+  container's type and square, a vehicle, the floor) and how many are there (user, 2026-12-22: "where are the
+  hooks"; tools and materials had only a count). Tests in `test_console.lua`.
+
 ## 0.1.159
 - **Pour Out the Mouldy Brine** on a Brine Barrel holding only brine gone mouldy (user, 2026-12-21: no way to empty it
   without carrying a container). The menu row and an Info window button pour it onto the floor with no container;
